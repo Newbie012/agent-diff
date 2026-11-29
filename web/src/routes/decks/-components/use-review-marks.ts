@@ -1,0 +1,111 @@
+import { useState } from 'react'
+
+import { markReviewFile } from '@/lib/decks.functions'
+import type { RenderedReview, ReviewLayer } from '@/lib/view-types'
+
+interface ReviewMarksInput {
+  deck: string
+  point: string
+  block: RenderedReview
+  refresh: () => Promise<void>
+  /** Takes the layers adiff answers a mark with (null without layers), so they show at once. */
+  onLayers: (layers: ReviewLayer[] | null) => void
+}
+
+const WHOLE = '*'
+
+const flipKey = (layer: number | null, path: string) =>
+  `${layer === null ? WHOLE : String(layer)}:${path}`
+
+const describeFailure = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+const countHolding = (block: RenderedReview, path: string) =>
+  block.layers.filter((layer) => layer.files.includes(path)).length
+
+type Marked = Awaited<ReturnType<typeof markReviewFile>>
+
+/** The files adiff calls reviewed, with the reviewer's marks still on their way laid over them. */
+const countReviewed = (block: RenderedReview, isReviewed: (path: string) => boolean) =>
+  new Set([...block.reviewed, ...block.order].filter((path) => isReviewed(path))).size
+
+const useReviewMarks = ({ deck, point, block, refresh, onLayers }: ReviewMarksInput) => {
+  const [flips, setFlips] = useState<ReadonlyMap<string, boolean>>(new Map())
+  const [failure, setFailure] = useState<string | null>(null)
+
+  const isReviewed = (path: string) =>
+    flips.get(flipKey(null, path)) ?? block.reviewed.includes(path)
+
+  /** A file marked reviewed whose content changed after the mark, unless it was marked again. */
+  const getSince = (path: string) =>
+    isReviewed(path) ? undefined : block.since.find((since) => since.path === path)
+
+  const isReadIn = (layer: number, path: string) => {
+    const whole = flips.get(flipKey(null, path))
+
+    if (whole !== undefined) {
+      return whole
+    }
+
+    return (
+      flips.get(flipKey(layer, path)) ??
+      (isReviewed(path) || block.layers[layer]?.read.includes(path) === true)
+    )
+  }
+
+  /** Whether a layer's part of a file is read: adiff's `parts`, under a mark still on its way. */
+  const isPartRead = (layer: number, path: string) =>
+    flips.get(flipKey(layer, path)) ??
+    flips.get(flipKey(null, path)) ??
+    block.layers[layer]?.parts.find((part) => part.path === path)?.isRead === true
+
+  const flip = async (key: string, wanted: boolean, call: () => Promise<Marked>) => {
+    setFailure(null)
+    setFlips((all) => new Map([...all, [key, wanted]]))
+
+    try {
+      const { layers } = await call()
+
+      onLayers(layers)
+      await refresh()
+
+      return layers
+    } catch (error) {
+      setFailure(`The file was not marked: ${describeFailure(error)}`)
+
+      return null
+    } finally {
+      setFlips((all) => new Map([...all].filter(([one]) => one !== key)))
+    }
+  }
+
+  /** Marks a file, or its part in a layer, and answers with the layers after the mark, if any. */
+  const toggle = (path: string, layer: number | null) => {
+    const isShared = layer !== null && countHolding(block, path) > 1
+    // The version on screen, so the mark is on what was read even if an agent writes meanwhile.
+    const blob = block.files.find((file) => file.path === path)?.blob ?? ''
+    const target = { deck, point, branch: block.branch, path, blob }
+
+    return isShared
+      ? flip(flipKey(layer, path), !isReadIn(layer, path), () =>
+          markReviewFile({ data: { ...target, layer: layer + 1 } }),
+        )
+      : flip(flipKey(null, path), !isReviewed(path), () =>
+          markReviewFile({ data: { ...target, layer: null } }),
+        )
+  }
+
+  return {
+    isReviewed,
+    getSince,
+    isReadIn,
+    isPartRead,
+    toggle,
+    count: countReviewed(block, isReviewed),
+    failure,
+    handleDismissFailure: () => {
+      setFailure(null)
+    },
+  }
+}
+
+export { useReviewMarks }

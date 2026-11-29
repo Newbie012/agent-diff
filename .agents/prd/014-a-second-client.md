@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-11-25
+- **Last updated:** 2026-11-29
 
 ## Problem Statement
 
@@ -282,16 +282,16 @@ comment; a line that is not a request is answered and the next request still is.
 
 ## Parity with the terminal
 
-The review deck's review block is the second client this PRD was written for. What it does that the
+[The page](CONTEXT.md#page) is the second client this PRD was written for ([PRD 016](016-the-page.md)). What it does that the
 terminal's review does (`has`), does differently (`partial`), lacks (`missing`), or leaves to the
 browser (`N/A`):
 
-| Terminal | Key | Review deck |
+| Terminal | Key | The page |
 | --- | --- | --- |
 | File tree, move, next and previous file | `j` `k` `]` `[` | has |
 | Mark reviewed, and mark and go on | `m` `M` | has, through `file review` |
 | Hide read files | `f` | has |
-| Show or hide the file list | `t` | missing; the deck zooms with `z` instead |
+| Show or hide the file list | `t` | missing; the page zooms with `z` instead |
 | Close and open a folder | `h` `l` | partial: layers only; folders open on click |
 | Layers rail, summary, read counts, stale banner | `s` | has, through `layers show` |
 | Ask for a new reading order | `L` | has, through `layers ask` |
@@ -320,5 +320,6 @@ browser (`N/A`):
 
 ## Out of Scope
 
-- The browser page itself. It lives in its own repository and speaks only these commands.
+- The browser page itself. It lives in `web/`, speaks only these commands, and
+  [PRD 016](016-the-page.md) owns how it uses them.
 - Writing layers from a second client. `layers set` exists and is the agent's.

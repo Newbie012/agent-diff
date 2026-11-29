@@ -76,6 +76,9 @@ The store's internal layout ([PRD 004](004-comment-delivery.md)); command option
   does not see an untracked file in the checkout beside it, so a skill written into
   `./<agent>/skills/` never reaches the agent it was installed for unless it is committed.
   Committing it is a decision a team makes, not a default.
+- **A second skill, `skills/adiff-web/SKILL.md`, teaches an agent the page**
+  ([PRD 016](016-the-page.md)): starting it, handing a reviewer a link and starting a headless
+  agent. `--skill adiff-web` on the same command installs it.
 - **Updating the skill belongs to the tool that installed it.** `npx skills update` does it. adiff
   had a `skill refresh` of its own, which looked in `.claude/skills/adiff/SKILL.md` and nowhere
   else, so it did nothing at all for a reader on Codex, Cursor, OpenCode or anything else, and said

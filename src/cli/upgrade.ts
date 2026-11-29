@@ -222,7 +222,7 @@ const attempted = (found: UpgradeFound, ran: boolean): string => {
 }
 
 export const SAY_SKILL_TOO =
-  "Run `npx skills update adiff` to bring the skill up with it."
+  "Run `npx skills update adiff adiff-web` to bring both skills up with it."
 
 export const upgradeReport = (
   found: UpgradeFound,

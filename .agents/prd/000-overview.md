@@ -103,6 +103,7 @@ reached the agent that wrote the code.
 | [013](013-review-remarks.md) | Reading the pull request's own review, and deciding each remark | `service/forge`, `service/store`, `tui` |
 | [014](014-a-second-client.md) | A second client reading and writing the same review: the diff as JSON, comments filed elsewhere | `cli`, `review`, `tui` |
 | [015](015-an-mcp-server.md) | `adiff mcp`: the agent's commands as MCP tools, a channel event for a new comment, the packaged skills | `mcp`, `cli` |
+| [016](016-the-page.md) | The page: the review in a browser, read through `adiff serve` | `web/` |
 
 ### Cross-cutting concerns every PRD inherits
 

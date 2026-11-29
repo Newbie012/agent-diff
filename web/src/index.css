@@ -1,0 +1,1833 @@
+@import 'tailwindcss';
+@import 'shadcn/tailwind.css';
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.1875rem;
+  --shadow-pinned: 0 8px 12px -10px var(--scope-shadow);
+  --shadow-sheet:
+    0 1px 0 0 color-mix(in oklch, var(--foreground) 4%, transparent) inset,
+    0 24px 64px -16px color-mix(in oklch, var(--scope-shadow) 78%, transparent);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-subtle: var(--subtle);
+  --color-wash: var(--wash);
+  --color-bubble: var(--bubble);
+  --color-bubble-mine: var(--bubble-mine);
+  --color-composer: var(--composer);
+  --color-success: var(--success);
+  --color-claude: var(--claude);
+  --color-line-del: var(--line-del);
+  --color-line-add: var(--line-add);
+  --color-line-selected: var(--line-selected);
+  --color-sign-del: var(--sign-del);
+  --color-sign-add: var(--sign-add);
+  --color-row-hover: var(--row-hover);
+  --color-shot: var(--shot);
+  --color-overlay: var(--overlay);
+  --color-pr-open: var(--pr-open);
+  --color-pr-merged: var(--pr-merged);
+  --color-pr-draft: var(--pr-draft);
+  --color-pr-closed: var(--pr-closed);
+  --color-stand-filed: var(--stand-filed);
+  --color-stand-waiting: var(--stand-waiting);
+  --color-stand-answered: var(--stand-answered);
+  --color-stand-asked: var(--stand-asked);
+  --color-stand-settled: var(--stand-settled);
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+}
+
+/*
+ * Three themes share every token: warm (the default), black (the deck as it first shipped) and
+ * light. `data-theme` on <html> picks one; the theme script in __root sets it before first paint.
+ */
+:root {
+  --radius: 0.375rem;
+  --bar-height: 3.5rem;
+  /* Motion: a strong ease-out for most changes, ease-in-out for things that cross the screen,
+     the iOS drawer curve for sheets. See DESIGN.md, Motion. */
+  --e-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --e-inout: cubic-bezier(0.77, 0, 0.175, 1);
+  --e-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root,
+[data-theme='warm'] {
+  color-scheme: dark;
+  --background: oklch(0.17 0.006 70);
+  --foreground: oklch(0.94 0.01 70);
+  --muted-foreground: oklch(0.75 0.014 70);
+  --subtle: oklch(0.64 0.014 70);
+  --card: oklch(0.23 0.008 70);
+  --card-foreground: oklch(0.94 0.01 70);
+  --popover: oklch(0.23 0.008 70);
+  --popover-foreground: oklch(0.94 0.01 70);
+  --primary: oklch(0.94 0.01 70);
+  --primary-foreground: oklch(0.23 0.008 70);
+  --secondary: oklch(0.28 0.009 70);
+  --secondary-foreground: oklch(0.94 0.01 70);
+  --muted: oklch(0.25 0.008 70);
+  --wash: oklch(0.195 0.007 70);
+  --row-hover: oklch(0.21 0.007 70);
+  --bubble: oklch(0.24 0.008 70);
+  --bubble-mine: oklch(0.3 0.009 70);
+  --composer: oklch(0.255 0.008 70);
+  --border: oklch(0.26 0.008 70);
+  --input: oklch(0.33 0.01 70);
+  --accent: oklch(0.55 0.2 255);
+  --accent-foreground: oklch(0.98 0 0);
+  --ring: oklch(0.55 0.2 255);
+  --destructive: oklch(0.65 0.2 25);
+  --success: #62c073;
+  --claude: #52a8ff;
+  --line-add: rgba(70, 200, 110, 0.1);
+  --line-del: rgba(255, 70, 70, 0.1);
+  --line-selected: rgba(0, 112, 243, 0.16);
+  --row-add: rgb(22, 33, 22);
+  --row-del: rgb(41, 20, 18);
+  --row-selected: rgb(14, 31, 49);
+  --sign-add: #62c073;
+  --sign-del: #ff6b6b;
+  --scope-add: rgb(22, 33, 22);
+  --scope-add-hover: rgb(29, 56, 34);
+  --scope-shadow: rgba(8, 6, 4, 0.9);
+  --shot: #ffffff;
+  --overlay: rgba(12, 10, 8, 0.85);
+  --pr-open: #3fb950;
+  --pr-merged: #ab7df8;
+  --pr-draft: #9198a1;
+  --pr-closed: #f85149;
+  --stand-filed: oklch(0.7 0.012 70);
+  --stand-waiting: oklch(0.78 0.012 70);
+  --stand-answered: #52a8ff;
+  --stand-asked: #ffb224;
+  --stand-settled: #62c073;
+  --tk-comment: oklch(0.64 0.014 70);
+  --tk-keyword: #ff4d8d;
+  --tk-string: #62c073;
+  --tk-number: #ffb224;
+  --tk-function: #52a8ff;
+  --tk-attr: #bf7af0;
+  --tk-punct: oklch(0.76 0.012 70);
+}
+
+[data-theme='black'] {
+  color-scheme: dark;
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.93 0 0);
+  --muted-foreground: oklch(0.65 0 0);
+  --subtle: #707070;
+  --card: oklch(0.16 0 0);
+  --card-foreground: oklch(0.93 0 0);
+  --popover: oklch(0.16 0 0);
+  --popover-foreground: oklch(0.93 0 0);
+  --primary: oklch(0.93 0 0);
+  --primary-foreground: oklch(0.16 0 0);
+  --secondary: oklch(0.22 0 0);
+  --secondary-foreground: oklch(0.93 0 0);
+  --muted: oklch(0.2 0 0);
+  --wash: #0a0a0a;
+  --row-hover: #111111;
+  --bubble: #1a1a1a;
+  --bubble-mine: #2a2a2a;
+  --composer: #1f1f1f;
+  --border: oklch(0.27 0 0);
+  --input: oklch(0.27 0 0);
+  --accent: oklch(0.55 0.2 255);
+  --accent-foreground: oklch(0.98 0 0);
+  --ring: oklch(0.55 0.2 255);
+  --destructive: oklch(0.65 0.2 25);
+  --success: #62c073;
+  --claude: #52a8ff;
+  --line-add: rgba(70, 200, 110, 0.14);
+  --line-del: rgba(255, 70, 70, 0.14);
+  --line-selected: rgba(0, 112, 243, 0.16);
+  --row-add: rgb(10, 28, 15);
+  --row-del: rgb(36, 10, 10);
+  --row-selected: rgb(0, 18, 39);
+  --sign-add: #62c073;
+  --sign-del: #ff6b6b;
+  --scope-add: rgb(10, 28, 15);
+  --scope-add-hover: rgb(17, 40, 23);
+  --scope-shadow: rgba(0, 0, 0, 0.9);
+  --shot: #ffffff;
+  --overlay: rgba(0, 0, 0, 0.85);
+  --pr-open: #3fb950;
+  --pr-merged: #ab7df8;
+  --pr-draft: #9198a1;
+  --pr-closed: #f85149;
+  --stand-filed: #8f8f8f;
+  --stand-waiting: #a1a1a1;
+  --stand-answered: #52a8ff;
+  --stand-asked: #ffb224;
+  --stand-settled: #62c073;
+  --tk-comment: #707070;
+  --tk-keyword: #ff4d8d;
+  --tk-string: #62c073;
+  --tk-number: #ffb224;
+  --tk-function: #52a8ff;
+  --tk-attr: #bf7af0;
+  --tk-punct: #a1a1a1;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --background: oklch(0.985 0.003 70);
+  --foreground: oklch(0.21 0.008 70);
+  --muted-foreground: oklch(0.44 0.012 70);
+  --subtle: oklch(0.52 0.012 70);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.008 70);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.008 70);
+  --primary: oklch(0.21 0.008 70);
+  --primary-foreground: oklch(0.985 0.003 70);
+  --secondary: oklch(0.93 0.006 70);
+  --secondary-foreground: oklch(0.21 0.008 70);
+  --muted: oklch(0.95 0.005 70);
+  --wash: oklch(0.965 0.005 70);
+  --row-hover: oklch(0.955 0.005 70);
+  --bubble: oklch(0.95 0.005 70);
+  --bubble-mine: oklch(0.915 0.007 70);
+  --composer: oklch(0.975 0.004 70);
+  --border: oklch(0.9 0.006 70);
+  --input: oklch(0.82 0.008 70);
+  --accent: oklch(0.55 0.2 255);
+  --accent-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.55 0.2 255);
+  --destructive: oklch(0.55 0.2 25);
+  --success: #17702f;
+  --claude: #0757b8;
+  --line-add: rgba(46, 160, 67, 0.12);
+  --line-del: rgba(207, 34, 46, 0.09);
+  --line-selected: rgba(9, 105, 218, 0.1);
+  --row-add: rgb(227, 239, 226);
+  --row-del: rgb(247, 230, 230);
+  --row-selected: rgb(227, 235, 245);
+  --sign-add: #1a7f37;
+  --sign-del: #cf222e;
+  --scope-add: rgb(227, 239, 226);
+  --scope-add-hover: rgb(210, 232, 212);
+  --scope-shadow: rgba(40, 32, 24, 0.14);
+  --shot: #ffffff;
+  --overlay: rgba(40, 34, 28, 0.32);
+  --pr-open: #1a7f37;
+  --pr-merged: #8250df;
+  --pr-draft: #6e7781;
+  --pr-closed: #cf222e;
+  --stand-filed: #6a727b;
+  --stand-waiting: #57606a;
+  --stand-answered: #0969da;
+  --stand-asked: #9a6700;
+  --stand-settled: #1a7f37;
+  --tk-comment: #555c64;
+  --tk-keyword: #b11f2a;
+  --tk-string: #0a3069;
+  --tk-number: #0550ae;
+  --tk-function: #6639ba;
+  --tk-attr: #953800;
+  --tk-punct: #57606a;
+}
+
+@utility diff-row {
+  display: grid;
+  grid-template-columns: var(
+    --row-columns,
+    var(--gutter-lead, 0px) var(--old-w, var(--num-w, 3.5em))
+      calc(var(--new-w, var(--num-w, 3.5em)) + var(--mark-w, 0px)) var(--sign-w, 1.5em) max-content
+  );
+  min-width: 100%;
+  position: relative;
+  --row-bg: var(--background);
+  background: var(--row-bg);
+
+  &[data-op='del'] {
+    --row-bg: var(--row-del);
+    background: var(--line-del);
+  }
+
+  &[data-op='add'] {
+    --row-bg: var(--row-add);
+    background: var(--line-add);
+  }
+
+  &[data-quiet] {
+    --row-bg: var(--background);
+    background: var(--row-bg);
+    color: color-mix(in oklab, var(--subtle) 62%, var(--background));
+
+    :is([data-code] .token, .diff-at-sign, .diff-at-old, .diff-at-new, [data-line-link]) {
+      color: inherit;
+    }
+  }
+
+  &[data-selected='true'] {
+    --row-bg: var(--row-selected);
+    background: var(--line-selected);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+}
+
+@utility diff-sticky {
+  position: sticky;
+  z-index: 1;
+  background: var(--row-bg);
+}
+
+@utility diff-at-old {
+  left: var(--gutter-lead, 0px);
+}
+
+@utility diff-at-new {
+  left: calc(var(--gutter-lead, 0px) + var(--old-w, var(--num-w, 3.5em)));
+}
+
+/* After both number columns; a new file on a phone has no old one (`--old-w: 0`). */
+@utility diff-at-sign {
+  left: calc(
+    var(--gutter-lead, 0px) + var(--old-w, var(--num-w, 3.5em)) +
+      var(--new-w, var(--num-w, 3.5em)) + var(--mark-w, 0px)
+  );
+}
+
+/* A file with runs another layer explains gives the new line number a column for the layer's. */
+@utility diff-quiet-runs {
+  --mark-w: 2em;
+
+  .diff-at-new {
+    padding-inline-end: calc(0.5rem + var(--mark-w));
+  }
+}
+
+/* A layer's fold of lines another layer explains: its last column runs to the row's end. */
+@utility diff-fold-row {
+  --row-columns: var(--gutter-lead, 0px) var(--old-w, var(--num-w, 3.5em))
+    calc(var(--new-w, var(--num-w, 3.5em)) + var(--mark-w, 0px)) var(--sign-w, 1.5em) 1fr;
+}
+
+/* A fold's line range ends where the line numbers do, in the faint ink of the lines it stands for. */
+@utility diff-fold-range {
+  padding-inline-end: calc(0.5rem + var(--mark-w, 0px));
+  color: color-mix(in oklab, var(--subtle) 62%, var(--background));
+}
+
+/* The layer's number, or its hairline, in that column at the end of the new line number. */
+@utility diff-quiet-slot {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: var(--mark-w);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+@utility diff-at-lead {
+  left: 0;
+  grid-column-start: 1;
+  grid-row-start: 1;
+}
+
+@utility diff-file-head {
+  position: sticky;
+  top: var(--bar-height);
+  z-index: 4;
+}
+
+/* A row of a thread card's code: its mark, the old and new line numbers, the sign, the code. */
+@utility thread-code-row {
+  display: grid;
+  grid-template-columns: 1rem 2.25rem 2.25rem 1rem minmax(0, 1fr);
+}
+
+@utility source-rows {
+  --row-columns: 0 var(--num-w, 3.5em) max-content;
+}
+
+@utility chat-scroll {
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
+
+  &[data-fade-top='true'] {
+    --fade-top: 24px;
+  }
+
+  &[data-fade-bottom='true'] {
+    --fade-bottom: 24px;
+  }
+}
+
+@utility queue-scroll {
+  --fade-start: 0px;
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 var(--fade-start),
+    transparent var(--fade-start),
+    #000 calc(var(--fade-start) + var(--fade-top)),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
+
+  &[data-fade-top='true'] {
+    --fade-top: 28px;
+  }
+
+  &[data-fade-bottom='true'] {
+    --fade-bottom: 28px;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes settle {
+  0% {
+    scale: 0.96;
+  }
+
+  60% {
+    scale: 1.01;
+  }
+}
+
+@utility animate-enter {
+  animation: enter 160ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: enter-fade;
+  }
+}
+
+@keyframes leave-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+@utility animate-fade-in {
+  animation: enter-fade 160ms ease-out;
+}
+
+@utility animate-fade-out {
+  animation: leave-fade 160ms ease-out forwards;
+}
+
+@utility animate-settle {
+  animation: settle 200ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: enter-fade 160ms ease-out;
+  }
+}
+
+@keyframes room-open {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+
+@utility room-panel {
+  height: var(--collapsible-panel-height);
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  transition: height 200ms var(--ease-out);
+
+  &[data-starting-style] {
+    height: 0;
+  }
+
+  &[data-ending-style] {
+    height: 0;
+    transition-delay: 100ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 120ms ease-out;
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      height: var(--collapsible-panel-height);
+      opacity: 0;
+      transition-delay: 0ms;
+    }
+  }
+}
+
+@utility room-content {
+  transition:
+    opacity 160ms var(--ease-out) 180ms,
+    translate 160ms var(--ease-out) 180ms;
+
+  :where([data-starting-style], [data-ending-style]) > & {
+    opacity: 0;
+    translate: 0 4px;
+  }
+
+  :where([data-ending-style]) > & {
+    transition-duration: 120ms;
+    transition-delay: 0ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    :where([data-starting-style], [data-ending-style]) > & {
+      opacity: 1;
+      translate: none;
+    }
+  }
+}
+
+@utility room-enter {
+  display: grid;
+  grid-template-rows: 1fr;
+
+  & > * {
+    min-height: 0;
+    overflow: clip;
+    overflow-clip-margin: 4px;
+  }
+
+  &[data-new='true'] {
+    animation: room-open 200ms var(--ease-out) 100ms backwards;
+  }
+
+  &[data-new='true'] > * > * {
+    animation: enter 160ms var(--ease-out) 280ms backwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-new='true'] {
+      animation: none;
+    }
+
+    &[data-new='true'] > * > * {
+      animation: enter-fade 120ms ease-out;
+    }
+  }
+}
+
+@utility marquee {
+  overflow: hidden;
+  white-space: nowrap;
+
+  & > span {
+    display: inline-block;
+    transition: translate 240ms ease-out;
+  }
+
+  &[data-overflow='true'] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  }
+
+  :where(.group\/row:hover, .group\/row:focus-visible) &[data-overflow='true'] {
+    mask-image: linear-gradient(to right, transparent, #000 16px);
+  }
+
+  :where(.group\/row:hover, .group\/row:focus-visible) &[data-overflow='true'] > span {
+    translate: var(--marquee-shift, 0) 0;
+    transition: translate var(--marquee-duration, 0ms) linear 300ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(.group\/row:hover, .group\/row:focus-visible) &[data-overflow='true'] > span {
+      translate: 0 0;
+    }
+  }
+}
+
+@utility hold-fill {
+  transform-origin: left center;
+  scale: 0 1;
+  transition: scale 200ms ease-out;
+
+  &[data-holding='true'] {
+    scale: 1 1;
+    transition: scale 0.5s linear;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-holding='true'] {
+      transition-timing-function: steps(4, end);
+    }
+  }
+}
+
+@utility deck-table-scroll {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
+
+@utility compare-after {
+  clip-path: inset(0 0 0 var(--split, 50%));
+}
+
+@utility compare-divider {
+  left: var(--split, 50%);
+  translate: -50% 0;
+  transition: width 150ms ease-out;
+}
+
+@utility hover-text {
+  color: var(--muted-foreground);
+  transition: color 150ms ease-out;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--foreground);
+  }
+}
+
+@utility hover-border {
+  transition: border-color 150ms ease-out;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--foreground);
+  }
+}
+
+@utility hover-outline {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 150ms ease-out;
+
+  &:hover {
+    outline-color: var(--muted-foreground);
+  }
+
+  &:focus-visible {
+    outline-color: var(--ring);
+  }
+}
+
+@utility hover-outline-group {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 150ms ease-out;
+
+  .group:hover & {
+    outline-color: var(--muted-foreground);
+  }
+
+  .group:focus-visible & {
+    outline-color: var(--ring);
+  }
+}
+
+/* Typography's colours from the theme tokens, so slide Markdown reads in every theme. */
+@utility prose-tokens {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--claude);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--subtle);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--muted-foreground);
+  --tw-prose-quote-borders: var(--border);
+  --tw-prose-captions: var(--subtle);
+  --tw-prose-kbd: var(--foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--foreground);
+  --tw-prose-pre-bg: var(--wash);
+  --tw-prose-th-borders: var(--border);
+  --tw-prose-td-borders: var(--border);
+}
+
+@utility prose-links {
+  & a {
+    text-decoration-color: var(--subtle);
+    transition:
+      color 150ms ease-out,
+      text-decoration-color 150ms ease-out;
+  }
+
+  & a:hover,
+  & a:focus-visible {
+    color: var(--claude);
+    text-decoration-color: currentColor;
+  }
+}
+
+@utility prose-code-chips {
+  & :not(pre) > code {
+    padding: 0.125em 0.375em;
+    border-radius: var(--radius-sm);
+    background: var(--secondary);
+    color: var(--foreground);
+    font-size: 0.875em;
+    font-weight: 500;
+  }
+}
+
+@utility video-height {
+  max-height: 70vh;
+}
+
+@utility recording-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  width: min(100%, 100rem);
+
+  @media (width >= 64rem) {
+    grid-template-columns: minmax(0, 1fr) 30rem;
+  }
+}
+
+@utility recording-fit {
+  max-height: calc(100vh - 9rem);
+  object-fit: contain;
+}
+
+@utility recording-panel {
+  @media (width >= 64rem) {
+    max-height: calc(100vh - 9rem);
+  }
+}
+
+@utility review-height {
+  height: min(42rem, 75vh);
+}
+
+/* The review's columns: the rail, the diff and the panel. The panel's track is always there, at
+   no width when the panel is closed, so opening it widens the track over 200ms and the diff gives
+   way smoothly instead of jumping. */
+@utility review-columns {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr) 0px;
+  transition: grid-template-columns 200ms var(--e-out);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+@utility review-columns-panel {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr) clamp(16rem, 28vw, 26rem);
+  transition: grid-template-columns 200ms var(--e-out);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* A review that kept its place stays hidden until the place is back (`restore-cover.ts`). */
+:root[data-restoring] [data-phone-view] {
+  visibility: hidden;
+}
+
+/* A phone shows the review one screen at a time: the file list, the diff or the review panel, as
+   `data-phone-view` says. The others stay laid out under it, hidden, so each keeps its scroll. */
+/* A new file has no old lines and a deleted one no new lines: the empty number column gives the
+   code its room, in the rows and in the scope pinned above them. A quiet run's layer number, at
+   the end of the new number, stays. */
+[data-new-file],
+[data-review-diff]:has([data-new-file]) [data-review-scope] {
+  --old-w: 0px;
+}
+
+[data-gone-file],
+[data-review-diff]:has([data-gone-file]) [data-review-scope] {
+  --new-w: 0px;
+}
+
+:is([data-new-file], [data-review-diff]:has([data-new-file]) [data-review-scope]) .diff-at-old,
+:is([data-gone-file], [data-review-diff]:has([data-gone-file]) [data-review-scope]) .diff-at-new {
+  visibility: hidden;
+}
+
+.diff-at-new .diff-quiet-slot {
+  visibility: visible;
+}
+
+@media (max-width: 767px) {
+  .review-columns,
+  .review-columns-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-phone-view='files'] > :not([data-review-rail], [data-review-rail-box]),
+  [data-phone-view='diff'] > :not([data-review-diff]),
+  [data-phone-view='panel'] > :not([data-review-panel]) {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* The floating bar sits over the end of each list, so each can scroll its last rows above it. */
+  [data-review-rail],
+  [data-review-diff],
+  [data-review-panel] {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
+  }
+
+  /* A wrapped line hangs its continuation 2ch in, so where a line starts stays plain. */
+  [data-review-diff] .whitespace-pre-wrap {
+    padding-inline-start: 2ch;
+    text-indent: -2ch;
+  }
+
+  /* Touch has no lasting selection in the file list: the diff covers it once a file is open. */
+  [data-review-rail] li > button[aria-current='true'] {
+    background: transparent;
+  }
+
+  /* Narrower line numbers leave the code more of a narrow screen. */
+  [data-review-diff] {
+    --num-w: 2.75em;
+    --sign-w: 1.25em;
+  }
+
+  /* A comment sits under its lines, which may be wider than the screen: it fits the screen. */
+  [data-review-diff] .thread-width {
+    width: min(40rem, calc(100% - 1.5rem), calc(100vw - 1.75rem));
+  }
+
+  /* Safari zooms the page into a text box whose text is under 16px. */
+  [data-owns-keys] textarea,
+  [data-owns-keys] input,
+  [role='dialog'] textarea,
+  [role='dialog'] input {
+    font-size: 16px;
+  }
+}
+
+/* A long diff's rows come in chunks the browser lays out and paints only near the view. Off
+   screen a chunk keeps its last size, or one line per row and its widest line before it is shown. */
+@utility diff-chunk {
+  content-visibility: auto;
+  contain-intrinsic-size: auto
+    calc(
+      var(--gutter-lead, 0px) + 2 * var(--num-w, 3.5em) + var(--sign-w, 1.5em) + var(--chars) *
+        1ch + 1rem
+    )
+    auto calc(var(--rows) * 1lh);
+}
+
+/* Rows of a long diff that have not mounted yet hold their height, one line each. */
+@utility diff-rows-later {
+  height: calc(var(--rows) * 1lh);
+}
+
+/* The diff is a sheet laid on the review's chrome: its own background, a hairline and rounded top
+   corners where it meets the file list and, when it is open, the review panel. */
+@utility review-diff {
+  --review-gap: 0px;
+  --gutter-lead: 1.25em;
+  --bar-height: calc(-1 * var(--review-gap));
+  padding: var(--review-gap);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--background);
+
+  @media (min-width: 768px) {
+    border-block-start: 1px solid var(--border);
+    border-inline-start: 1px solid var(--border);
+    border-start-start-radius: 0.75rem;
+
+    .review-columns-panel > & {
+      border-inline-end: 1px solid var(--border);
+      border-start-end-radius: 0.75rem;
+    }
+  }
+}
+
+@utility type-hover {
+  width: max-content;
+  max-width: min(40rem, calc(100vw - 2rem));
+  max-height: min(24rem, 60vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@utility review-cursor {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* A tree row steps in 0.75rem a level, with a hairline guide down each level it sits in. */
+@utility review-indent {
+  padding-inline-start: calc(0.5rem + var(--depth, 0) * 0.75rem);
+  background-image: repeating-linear-gradient(90deg, var(--border) 0 1px, transparent 1px 0.75rem);
+  background-size: calc(var(--depth, 0) * 0.75rem) 100%;
+  background-repeat: no-repeat;
+  background-position: calc(0.5rem + 7px) 0;
+}
+
+/* A progress bar's fill: `--fill` is its width, set from the count; it grows into a new one. */
+@utility progress-fill {
+  display: block;
+  height: 100%;
+  width: var(--fill, 0%);
+  border-radius: inherit;
+  background: var(--success);
+  transition: width 400ms var(--e-out);
+}
+
+/* Motion. Each change moves only as far and as long as it needs to say where it came from:
+   menus and tooltips grow from their trigger, a toast rises, a sheet slides up. Keys never wait
+   on an animation: moving the cursor, a file or a comment with the keyboard is instant. Reduced
+   motion keeps the fades and colour changes and drops the movement and the scaling. */
+
+/* A menu or popover grows from its trigger: 160ms in, 120ms out. */
+@utility pop-menu {
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 160ms var(--e-out),
+    scale 160ms var(--e-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.97;
+  }
+
+  &[data-ending-style] {
+    transition-duration: 120ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-starting-style],
+    &[data-ending-style] {
+      scale: none;
+    }
+  }
+}
+
+/* A tooltip fades in from its trigger; once one is open, the next opens at once. */
+@utility pop-tip {
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 125ms var(--e-out),
+    scale 125ms var(--e-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.97;
+  }
+
+  &[data-instant] {
+    transition-duration: 0ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-starting-style],
+    &[data-ending-style] {
+      scale: none;
+    }
+  }
+}
+
+/* The review's code, at the size the viewer pinched it to (`use-code-pinch.ts`); 14px otherwise. */
+@utility code-size {
+  font-size: var(--code-size, 0.875rem);
+  line-height: 1.625;
+}
+
+/* The code size slider: a thin track in the hairline colour, the thumb an iOS slider's white knob. */
+@utility code-size-range {
+  appearance: none;
+  height: 2.75rem;
+  background: transparent;
+
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+      to right,
+      var(--accent) var(--fill, 50%),
+      var(--secondary) var(--fill, 50%)
+    );
+  }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -12px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: oklch(1 0 0);
+    box-shadow:
+      0 0.5px 4px oklch(0 0 0 / 0.3),
+      0 3px 8px oklch(0 0 0 / 0.15);
+  }
+}
+
+/* A page keeps its content clear of the status bar and a landscape phone's notch; the band under
+   the status bar shows the page's own background. */
+@utility safe-page {
+  padding-top: env(safe-area-inset-top);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+/* Where toasts appear: low on a wide screen; on a phone above the floating bar, clear of it. */
+@utility toast-spot {
+  bottom: 1.5rem;
+
+  @media (max-width: 767px) {
+    bottom: calc(env(safe-area-inset-bottom) + 4.75rem);
+    max-width: calc(100vw - 2rem);
+  }
+}
+
+/* A toast rises 8px into place and sinks back out. */
+@utility pop-toast {
+  transition:
+    opacity 220ms var(--e-out),
+    translate 220ms var(--e-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+
+  &[data-ending-style] {
+    transition-duration: 160ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-starting-style],
+    &[data-ending-style] {
+      translate: none;
+    }
+  }
+}
+
+/* One icon gives way to another through a short blur, so the two never read as separate. */
+@utility icon-swap {
+  transition:
+    opacity 160ms ease,
+    filter 160ms ease,
+    scale 160ms var(--e-out);
+
+  &[data-off] {
+    opacity: 0;
+    filter: blur(2px);
+    scale: 0.6;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-off] {
+      scale: none;
+      filter: none;
+    }
+  }
+}
+
+/* A segmented control's pill slides to the chosen segment; `--at` is its index. */
+@utility segment-pill {
+  view-transition-name: theme-pill;
+  width: calc((100% - 0.25rem) / 3);
+  translate: calc(var(--at, 0) * 100%) 0;
+  transition: translate 240ms var(--e-inout);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* A theme change: the page cross-fades over 200ms; the switch's pill moves on its own. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+
+::view-transition-group(theme-pill) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--e-inout);
+}
+
+/* The review panel slides in from the right edge it sits against. */
+@keyframes panel-in {
+  from {
+    translate: 1.5rem 0;
+    opacity: 0.4;
+  }
+}
+
+/* A phone screen pushes in from the right, as iOS does; going back slides in from the left. */
+@keyframes push-in {
+  from {
+    translate: 100% 0;
+  }
+}
+
+@keyframes back-in {
+  from {
+    translate: -28% 0;
+    opacity: 0.6;
+  }
+}
+
+@media (min-width: 768px) {
+  [data-review-panel] {
+    animation: panel-in 200ms var(--e-out);
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  /* Switching the rail between the file tree and the layers fades the new one in. */
+  [data-review-rail] {
+    animation: enter-fade 120ms ease;
+  }
+}
+
+@media (max-width: 767px) {
+  [data-phone-view='diff'] > [data-review-diff],
+  [data-phone-view='panel'] > [data-review-panel] {
+    animation: push-in 360ms var(--e-drawer);
+  }
+
+  [data-phone-view='files'] > [data-review-rail] {
+    animation: back-in 360ms var(--e-drawer);
+  }
+}
+
+/* The edge swipe back (`use-edge-back.ts`): the screen it goes back to shows under the one the
+   finger drags, and once it lets go the screens' own slide-in does not play the move again. */
+@media (max-width: 767px) {
+  [data-back-drag='files'] > [data-review-rail],
+  [data-back-drag='diff'] > [data-review-diff],
+  [data-back-drag='panel'] > [data-review-panel] {
+    visibility: visible;
+  }
+
+  [data-back-drag] > * {
+    will-change: translate;
+  }
+
+  [data-back-drag] > [data-back-top] {
+    z-index: 1;
+    box-shadow: -12px 0 32px -12px var(--scope-shadow);
+  }
+
+  [data-swiped] > * {
+    animation-duration: 0s !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-review-panel],
+  [data-review-rail],
+  [data-phone-view] > * {
+    animation: enter-fade 150ms ease !important;
+  }
+}
+
+/* Anything pressable gives under the finger: colour eases on hover, the press scales in at once. */
+@utility press {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    scale 120ms var(--e-out);
+
+  &:active:not(:disabled) {
+    scale: 0.97;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled) {
+      scale: none;
+    }
+  }
+}
+
+/* An entry's actions in the review panel show on the entry the pointer or focus is on. A touch
+   screen has no hover, so there they always show. */
+@utility panel-actions {
+  @media (hover: hover) {
+    li:not(:hover, :focus-within) > & {
+      display: none;
+    }
+  }
+}
+
+/* The keyboard's place in the file list or the layers: a short accent tick inside the row. */
+@utility tree-cursor {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 6px;
+    inset-inline-start: 3px;
+    width: 2px;
+    border-radius: 2px;
+    /* Blue is for comments; the keyboard's place is a quiet foreground tick. */
+    background: color-mix(in oklch, var(--foreground) 70%, transparent);
+  }
+
+  /* A phone has no keyboard cursor to show. */
+  @media (max-width: 767px) {
+    &::before {
+      content: none;
+    }
+  }
+}
+
+/* One layer in the branch map: as wide as its share of the files, green as far as they are read.
+   The layer being read is a lighter grey, so where you are shows without a ring. */
+@utility layer-seg {
+  position: relative;
+  flex: var(--size, 1) 1 0;
+  min-width: 4px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--secondary);
+
+  &[data-here] {
+    background: color-mix(in oklch, var(--foreground) 38%, transparent);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--fill, 0%);
+    background: var(--success);
+    transition: width 400ms var(--e-out);
+  }
+}
+
+/* A file name that cuts in the middle, keeping the 12 characters that tell siblings apart
+   (`public-api-con…decorator.ts`). The head snaps to whole characters, so the ellipsis sits
+   right against the tail. */
+/* A section that opens and closes: its height eases between nothing and its content (grid rows),
+   with a fade, over 180ms. Closed, its content is `inert`, so focus and the reader skip it. */
+@utility fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 180ms var(--e-out),
+    opacity 180ms ease;
+
+  &[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  /* Clip, not hidden: hidden makes each fold its own scroll container, and a row pinned inside
+     one (the open layer under the read-layers fold) would offset itself within the fold.
+     min-width 0: a grid item is otherwise as wide as its longest unbreakable line, which pushed
+     the layers rail wider than itself and gave it a sideways scroll. */
+  & > * {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: clip;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 180ms ease;
+  }
+}
+
+/* A disclosure chevron turns a quarter as its section opens, instead of swapping icons. */
+@utility turn {
+  transition: rotate 180ms var(--e-out);
+
+  [aria-expanded='true'] > * > &,
+  [aria-expanded='true'] > & {
+    rotate: 90deg;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* A pinned band reaches the rail's edges, past its 0.5rem padding, so nothing scrolls by beside
+   it; its content keeps the column of the rows above and below. */
+@utility bleed {
+  width: calc(100% + 1rem) !important;
+  margin-inline: -0.5rem;
+  padding-inline: 1rem !important;
+  border-block-end: 1px solid var(--border);
+}
+
+/* The card that offers the next layer at the end of one: text on the left, its arrow on the right. */
+@utility next-layer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: calc(100% - 1.5rem);
+}
+
+@utility name-fit {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  container-type: inline-size;
+}
+
+@utility name-head {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: calc(round(down, calc(100cqw - 12ch), 1ch) + 0.5px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@utility fit-viewport {
+  max-width: calc(100vw - 4rem);
+  max-height: calc(100vh - 9rem);
+  object-fit: contain;
+}
+
+@utility fit-half-viewport {
+  max-width: calc((100vw - 5.5rem) / 2);
+}
+
+@utility deck-table {
+  width: 100%;
+  margin-block: 0.5rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+
+  & th {
+    padding: 0.375rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  & td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted-foreground);
+    vertical-align: top;
+  }
+
+  & tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  & tbody tr:hover td {
+    background: var(--row-hover);
+  }
+
+  & td:first-child {
+    color: var(--foreground);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  & [data-align='right'] {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  &[data-index='true'] td:first-child {
+    width: 1%;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
+  }
+
+  &[data-index='true'] td:nth-child(2) {
+    color: var(--foreground);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+}
+
+@utility thread-width {
+  width: min(40rem, calc(100% - 1.5rem));
+}
+
+@utility pre-tab {
+  tab-size: 2;
+}
+
+@utility rtl-ellipsis {
+  direction: rtl;
+  text-align: left;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  /* Touch, as an app feels: no grey flash on a tap, no 300ms wait for a double tap, no page
+     bounce behind the review's own scrolling, no callout or text selection on a long press of a
+     control. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+
+  body {
+    overscroll-behavior: none;
+  }
+
+  :is(button, a[href], label, summary, [role='button'], [role='tab'], [role='menuitem']) {
+    touch-action: manipulation;
+  }
+
+  :is(button, [role='button'], [role='tab'], [role='menuitem']) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  :is(button, a[href], [role='button'], [role='radio'], [role='menuitem'], summary):not(
+    :disabled,
+    [aria-disabled='true'],
+    [data-disabled]
+  ) {
+    cursor: pointer;
+  }
+
+  .token.comment {
+    color: var(--tk-comment);
+  }
+
+  .token.keyword,
+  .token.boolean,
+  .token.atrule,
+  .token.important,
+  .token.tag,
+  .token.selector,
+  .token.title {
+    color: var(--tk-keyword);
+  }
+
+  .token.string,
+  .token.template-string,
+  .token.attr-value,
+  .token.url,
+  .token.regex {
+    color: var(--tk-string);
+  }
+
+  .token.number,
+  .token.unit {
+    color: var(--tk-number);
+  }
+
+  .token.function,
+  .token.class-name,
+  .token.builtin,
+  .token.property {
+    color: var(--tk-function);
+  }
+
+  .token.attr-name,
+  .token.variable,
+  .token.decorator,
+  .token.annotation {
+    color: var(--tk-attr);
+  }
+
+  .token.punctuation,
+  .token.operator {
+    color: var(--tk-punct);
+  }
+}
+
+@utility scope-stack {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  overflow: hidden;
+  padding-bottom: 0.75rem;
+  pointer-events: none;
+}
+
+@utility scope-line {
+  --row-bg: var(--background);
+  pointer-events: auto;
+  background: var(--row-bg);
+  transition: background-color 150ms ease-out;
+
+  &[data-scope-op='add'] {
+    --row-bg: var(--scope-add);
+  }
+
+  &:hover {
+    --row-bg: var(--row-hover);
+  }
+
+  &[data-scope-op='add']:hover {
+    --row-bg: var(--scope-add-hover);
+  }
+
+  &[data-scope-last] {
+    box-shadow:
+      0 1px 0 var(--border),
+      0 6px 10px -6px var(--scope-shadow);
+  }
+}
+
+/* A sheet: on a wide screen a dialog that fades in centred near the top; on a phone a card that
+   floats a little above Safari's bar and slides up from the bottom edge, as iOS sheets do. */
+@utility dialog-sheet {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  translate: -50% 0;
+  transform-origin: top center;
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: min(42rem, 76vh);
+  transition:
+    opacity 200ms var(--e-out),
+    scale 200ms var(--e-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.98;
+  }
+
+  @media (max-width: 767px) {
+    top: auto;
+    left: 0.5rem;
+    right: 0.5rem;
+    /* Above the keyboard while one is up (`--kb`, from useKeyboardInset), else above Safari's bar. */
+    bottom: max(calc(var(--kb, 0px) + 0.5rem), calc(env(safe-area-inset-bottom) + 0.75rem));
+    translate: 0 0;
+    width: auto;
+    max-height: min(36rem, 72dvh, calc(100dvh - var(--kb, 0px) - 4rem));
+    border-radius: 2.125rem;
+    border: 1px solid color-mix(in oklch, var(--foreground) 9%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklch, var(--foreground) 10%, transparent),
+      0 24px 64px -16px color-mix(in oklch, var(--scope-shadow) 80%, transparent);
+    background: color-mix(in oklch, var(--wash) 86%, transparent);
+    backdrop-filter: blur(22px) saturate(1.7);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    transition: translate 320ms var(--e-drawer);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 1;
+      scale: none;
+      translate: 0 calc(100% + 2rem);
+    }
+
+    &[data-ending-style] {
+      transition-duration: 220ms;
+    }
+
+    /* The last rows fade under the sheet's rounded foot rather than stop at a hard edge. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      height: 2.5rem;
+      pointer-events: none;
+      background: linear-gradient(transparent, color-mix(in oklch, var(--wash) 96%, transparent));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      scale: none;
+      translate: 0 0;
+    }
+
+    @media (max-width: 767px) {
+      transition: opacity 200ms ease;
+    }
+  }
+}
+
+/* A button's key, hidden until ⌘ or ctrl is held alone (`useKeyReveal`); tooltips still name it. */
+@utility key-hint {
+  display: none;
+
+  :root[data-keys] & {
+    display: inline-flex;
+  }
+}
+
+/* An icon button's key while the keys show: a small badge on its corner. */
+@utility key-badge {
+  position: absolute;
+  inset-block-start: -0.375rem;
+  inset-inline-end: -0.375rem;
+  z-index: 1;
+  background: var(--popover);
+}
+
+/* The list of a line's settled threads, floating over the code under the line. */
+@utility settled-pop {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: min(32rem, 60vh);
+}
+
+@utility stand-slot {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1rem;
+  height: 1lh;
+}
+
+/* Clear of the iPhone's home indicator when the page reaches the screen's bottom edge. */
+/* A phone's floating controls: frosted, with a hairline and a soft shadow under them. */
+@utility glass {
+  background: color-mix(in oklch, var(--wash) 72%, transparent);
+  backdrop-filter: blur(22px) saturate(1.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  border: 1px solid color-mix(in oklch, var(--foreground) 9%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--foreground) 10%, transparent),
+    0 12px 32px -10px color-mix(in oklch, var(--scope-shadow) 80%, transparent);
+}
+
+/* The phone's bar floats over the bottom of the screen; it slides away while the reader scrolls
+   down or a sheet is open, and back when they scroll up. */
+@utility phone-bar {
+  position: fixed;
+  inset-inline: max(1rem, calc(env(safe-area-inset-left) + 0.5rem));
+  /* Over the home indicator's band, as iOS's own floating bars sit, never on the indicator. */
+  bottom: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.5rem));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  transition:
+    translate 240ms var(--e-out),
+    opacity 240ms var(--e-out);
+
+  &[data-hidden] {
+    translate: 0 130%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-hidden] {
+      translate: none;
+    }
+  }
+}
+
+/* A group of rows in a phone sheet: one rounded card, a hairline between its rows. */
+@utility more-group {
+  overflow: hidden;
+  border-radius: 1.125rem;
+  background: color-mix(in oklch, var(--foreground) 6%, transparent);
+
+  & > li + li {
+    box-shadow: inset 0 1px 0 color-mix(in oklch, var(--foreground) 7%, transparent);
+  }
+}
+
+/* An iOS switch's thumb, which slides to the end of its track when the switch is on. */
+@utility switch-thumb {
+  transition: translate 240ms var(--e-inout);
+
+  [data-on] > & {
+    translate: 1.375rem 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* A new comment on a phone floats just above the keyboard; `--kb` is the height it covers. */
+@utility phone-composer {
+  position: fixed;
+  inset-inline: 0.5rem;
+  bottom: max(calc(var(--kb, 0px) + 0.5rem), calc(env(safe-area-inset-bottom) + 0.5rem));
+  z-index: 25;
+  border-radius: 1.625rem;
+  transition: bottom 200ms var(--e-out);
+
+  @starting-style {
+    translate: 0 1rem;
+    opacity: 0;
+  }
+
+  transition-property: bottom, translate, opacity;
+}
+
+/* JSDoc tags under a hovered name: the tag's name, then its text. */
+@utility tag-rows {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+/* A tab in the phone bar's capsule; the one shown, or a toggle that is on, gets a lit pill. */
+@utility phone-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4375rem;
+  height: 2.5rem;
+  min-width: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+
+  &[aria-current='page'] {
+    color: var(--foreground);
+    background: color-mix(in oklch, var(--foreground) 10%, transparent);
+  }
+}
+
+/* The phone's Files and Review tabs share one lit pill that slides to the tab shown (240ms). */
+@utility tab-pill {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0.25rem;
+    inset-inline-start: 0;
+    width: var(--pill-w, 0px);
+    translate: var(--pill-x, 0px) 0;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--foreground) 10%, transparent);
+    transition:
+      translate 240ms var(--e-inout),
+      width 240ms var(--e-inout);
+  }
+
+  & > [aria-current='page'] {
+    position: relative;
+    background: transparent;
+  }
+
+  & > * {
+    position: relative;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before {
+      transition: none;
+    }
+  }
+}
+
+@utility tree-pin {
+  background: var(--background);
+  transition: color 150ms ease-out;
+
+  &[data-tree-pin-last] {
+    box-shadow:
+      0 1px 0 var(--border),
+      0 6px 10px -6px var(--scope-shadow);
+  }
+}
+
+@utility row-bg {
+  background: var(--row-bg);
+}
+
+/* Safari zooms the page into any text box under 16px when it takes the focus; on a phone every
+   box is at least that. Outside a layer, so it wins over a box's own text size. */
+@media (max-width: 767px) {
+  :is(textarea, input:not([type='range'], [type='checkbox'], [type='radio'], [type='file'])) {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* A layer's intro over its first file: the note, then how to read it beside it. */
+@utility layer-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14.5rem;
+  column-gap: 2rem;
+
+  @media (width < 48rem) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1rem;
+  }
+}
+
+/* A file's own note sits as wide as its words, never across the whole diff. */
+@utility file-note {
+  width: fit-content;
+  max-width: min(45rem, calc(100% - 2.5rem));
+
+  @media (width < 48rem) {
+    max-width: calc(100% - 1.5rem);
+  }
+}
+
+/* A name from code inside a note: a mono chip the eye can find. */
+@utility note-code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: var(--color-foreground);
+  padding: 0.0625rem 0.25rem;
+  border-radius: 0.25rem;
+  background: color-mix(in oklch, var(--color-foreground) 8%, transparent);
+}

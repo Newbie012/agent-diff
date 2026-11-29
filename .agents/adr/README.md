@@ -19,6 +19,7 @@ the way it is, why it is tested the way it is. ADRs explain choices that outlive
 | [ADR-006](ADR-006-the-terminal-runs-on-effect.md) | The terminal runs on Effect |
 | [ADR-007](ADR-007-model-with-effect-not-only-run-on-it.md) | Model with Effect, not only run on it |
 | [ADR-008](ADR-008-adiff-speaks-mcp.md) | adiff speaks MCP, on the official SDK |
+| [ADR-009](ADR-009-the-page-lives-in-this-repository.md) | The page lives in this repository, with its own toolchain |
 
 ## Writing one
 
