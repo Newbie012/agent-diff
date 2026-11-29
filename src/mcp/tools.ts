@@ -28,7 +28,7 @@ const HOLDS_THE_TURN: ReadonlySet<string> = new Set(["wait"])
 
 const WHOLE_NUMBERS: ReadonlySet<string> = new Set(["line", "number"])
 
-const DOCUMENT = "file|-"
+const DOCUMENT = "path|-"
 
 const READ_FROM_PIPE = "-"
 
