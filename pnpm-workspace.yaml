@@ -18,3 +18,5 @@ allowBuilds:
 versioning:
   lanes:
     "@eliya-oss/agent-diff": alpha
+patchedDependencies:
+  '@tanstack/start-server-core@1.169.37': patches/@tanstack__start-server-core@1.169.37.patch

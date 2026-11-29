@@ -91,7 +91,8 @@ chose, and the menu beside it offers:
   listening.
 - **Agent settings…**: choose the agent and edit its commands.
 
-A headless run starts the agent's command in the review's worktree, in the user's interactive shell,
+A headless run starts the agent's command in the review's worktree, in the user's interactive shell
+(with no input, and with oh-my-zsh's update prompt turned off, so the shell does not stop to ask),
 with a prompt to take comments, act on each, answer each by id, and stop after three empty waits
 with nothing owed. The header shows its last line, **Log** opens its last lines, and **Stop** ends
 it. The page never starts one by itself, and refuses a second while one runs or an agent listens.
