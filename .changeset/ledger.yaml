@@ -576,6 +576,10 @@
   dir: ""
   intents:
     - more-context-keeps-the-layer
+"@eliya-oss/agent-diff@0.1.0-alpha.215":
+  dir: ""
+  intents:
+    - a-code-block-in-a-comment-scrolls-on-its-own
 "@eliya-oss/agent-diff@0.1.0-alpha.22":
   dir: ""
   intents:
