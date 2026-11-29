@@ -92,25 +92,25 @@ const watchListener = (address: Address, say: Say) => {
     timer: undefined as ReturnType<typeof setTimeout> | undefined,
   }
 
-  const check = async () => {
-    clearTimeout(kept.timer)
+  const isStopped = () => kept.isStopped
 
-    if (kept.isStopped) {
-      return
-    }
-
-    const now = await getListener(address).catch(() => null)
-
-    if (now === null || kept.isStopped) {
-      return
-    }
-
-    const text = JSON.stringify(now)
-
+  const tell = (text: string) => {
     if (text !== kept.told) {
       kept.told = text
       say(`event: listener\ndata: ${text}\n\n`)
     }
+  }
+
+  const check = async () => {
+    clearTimeout(kept.timer)
+
+    const now = isStopped() ? null : await getListener(address).catch(() => null)
+
+    if (now === null || isStopped()) {
+      return
+    }
+
+    tell(JSON.stringify(now))
 
     if (now.isListening || now.run?.state === 'running') {
       kept.timer = setTimeout(() => void check(), LISTENER_MS)
@@ -142,6 +142,41 @@ const onChanged = (say: Say, listener: ReturnType<typeof watchListener>) => (wha
 }
 
 /**
+ * Starts everything a review's stream listens to and returns how to stop each. A watch adiff loses
+ * falls back to polling, but only while the stream is still open.
+ */
+const watchAll = (address: Address, say: Say, isOpen: () => boolean, stops: (() => void)[]) => {
+  const listener = watchListener(address, say)
+  const changed = onChanged(say, listener)
+
+  const everything = () => {
+    changed([...PARTS, 'other'])
+  }
+
+  const beat = setInterval(() => {
+    say(': still here\n\n')
+  }, BEAT_MS)
+
+  return [
+    watchMoves(address, () => {
+      say('event: moved\ndata: {}\n\n')
+    }),
+    listener.stop,
+    () => {
+      clearInterval(beat)
+    },
+    watchReview(address, {
+      onChange: changed,
+      onLost: () => {
+        if (isOpen()) {
+          stops.push(pollStamp(address, everything))
+        }
+      },
+    }) ?? pollStamp(address, everything),
+  ]
+}
+
+/**
  * The stream ends once, whichever comes first: the browser cancels it (it closed the page, reloaded
  * or let the stream go) or the request aborts. Ending stops every timer and watcher and releases
  * adiff's watch, and nothing is written to the stream after it.
@@ -162,34 +197,21 @@ const streamFor = (address: Address, signal: AbortSignal) => {
     })
   }
 
+  const sayOn = (controller: ReadableStreamDefaultController<Uint8Array>) => (text: string) => {
+    if (!kept.isOpen) {
+      return
+    }
+
+    try {
+      controller.enqueue(encoder.encode(text))
+    } catch {
+      end()
+    }
+  }
+
   return new ReadableStream<Uint8Array>({
     start: (controller) => {
-      const say = (text: string) => {
-        if (!kept.isOpen) {
-          return
-        }
-
-        try {
-          controller.enqueue(encoder.encode(text))
-        } catch {
-          end()
-        }
-      }
-
-      const listener = watchListener(address, say)
-      const changed = onChanged(say, listener)
-
-      const moved = () => {
-        say('event: moved\ndata: {}\n\n')
-      }
-
-      const everything = () => {
-        changed([...PARTS, 'other'])
-      }
-
-      const beat = setInterval(() => {
-        say(': still here\n\n')
-      }, BEAT_MS)
+      const say = sayOn(controller)
 
       const onAbort = () => {
         if (kept.isOpen) {
@@ -198,24 +220,9 @@ const streamFor = (address: Address, signal: AbortSignal) => {
         }
       }
 
-      stops.push(
-        watchMoves(address, moved),
-        listener.stop,
-        () => {
-          clearInterval(beat)
-        },
-        () => {
-          signal.removeEventListener('abort', onAbort)
-        },
-        watchReview(address, {
-          onChange: changed,
-          onLost: () => {
-            if (kept.isOpen) {
-              stops.push(pollStamp(address, everything))
-            }
-          },
-        }) ?? pollStamp(address, everything),
-      )
+      stops.push(...watchAll(address, say, () => kept.isOpen, stops), () => {
+        signal.removeEventListener('abort', onAbort)
+      })
 
       signal.addEventListener('abort', onAbort)
 
