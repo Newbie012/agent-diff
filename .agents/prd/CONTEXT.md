@@ -200,6 +200,17 @@ listens per worktree. Starting a second one makes it the listening
 wait, and the first is **replaced**: it ends at once, hands over nothing, and answers with
 `"replaced": true`.
 
+### Tool
+
+One command of the [agent](#agent)'s side of a review, offered by `adiff mcp` to an MCP client. It
+takes the command's options as named fields and answers with the command's answer.
+
+### Push
+
+`adiff mcp --push` handing each comment new to a review to a Claude Code session as a channel
+event. The server listens in place of a [wait](#wait), on the same claim, so one of the two
+listens on a worktree at a time.
+
 ---
 
 ## Layers

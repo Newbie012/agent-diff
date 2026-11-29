@@ -4,7 +4,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-08-20
+- **Last updated:** 2026-11-29
 
 ## Problem Statement
 
@@ -102,6 +102,7 @@ reached the agent that wrote the code.
 | [012](012-reviewing-someone-elses-work.md) | Reviewing a branch you did not write | `service/git`, `tui` |
 | [013](013-review-remarks.md) | Reading the pull request's own review, and deciding each remark | `service/forge`, `service/store`, `tui` |
 | [014](014-a-second-client.md) | A second client reading and writing the same review: the diff as JSON, comments filed elsewhere | `cli`, `review`, `tui` |
+| [015](015-an-mcp-server.md) | `adiff mcp`: the agent's commands as MCP tools, a channel event for a new comment, the packaged skills | `mcp`, `cli` |
 
 ### Cross-cutting concerns every PRD inherits
 
