@@ -107,6 +107,28 @@ A backgrounded wait that is killed rather than expiring is not the reviewer goin
 reason to stop listening. A kill loses nothing: taking is what records a comment as handed over, so a
 comment that arrived after the kill is still new to the next wait. Arm a new one.
 
+## When adiff is connected as an MCP server
+
+Your client may list adiff's tools: `comment_take`, `comment_answer`, `comment_doing`,
+`comment_list`, `layers_show`, `layers_set`, `layers_ask`, `review_progress`, `patch_show` and
+`patch_since`. Each is the command of the same name. It takes the command's options as fields and
+answers with the same JSON as structured content, so there is nothing to parse and nothing to trim
+but `fields`. With no address a tool acts on the worktree the server started in. Prefer a tool to
+the same command in a shell. Every other command in this skill is still a shell command.
+
+No tool waits. `comment_take` is the plain take, which collects everything still owed an answer.
+
+When the server was started with `--push` and your session loaded its channel, a new comment
+arrives on its own as a `<channel source="adiff">` event. Its first line says how many comments it
+carries, and the JSON under it holds them in the shape `comment take` answers. The event is the
+hand-over, so act on each comment and answer it by its id. What changes for you:
+
+- Run no background wait. The server is listening for this worktree, and a wait you start takes
+  the listening away from it.
+- Start the session with one `comment_take`, as you would with a plain take.
+- If the user says they left a comment and no event came, call `comment_take`. The session was
+  probably started without the channel, so arm the background wait as described above.
+
 ## Answering a comment
 
 Say what you did, against the comment you were handed:

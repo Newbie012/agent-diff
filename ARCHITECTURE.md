@@ -44,6 +44,7 @@ src/
     store/         review state, inbox, what is owed      PRD 004
   review/          use cases over the services, shared by the CLI and the terminal
   cli/             parsing, help, the exit report          PRD 007
+  mcp/             the MCP server: tools, push, skills     PRD 015
   tui/             the review terminal                    PRD 003
     app.ts         the App: one intent queue, one scope, the action table
     state.ts …     the model by what it describes: state, layout, files, layerview, notes, panel, cursor
@@ -74,6 +75,9 @@ into the other's internals and the shared surface is a single reviewable file. S
 
 Effect v4 (`4.0.0-beta.*`). `effect/unstable/*` may break in minor releases; treat those imports as
 a liability and keep them behind a module boundary.
+
+`src/mcp` is the only module that imports the MCP SDK
+([ADR-008](.agents/adr/ADR-008-adiff-speaks-mcp.md)).
 
 - Services are `Context.Service<Self, Shape>()("Name")`, provided with `Layer`
 - Every service method is `Effect.fn("Service.method")`, so spans are named

@@ -20,6 +20,7 @@ export type CommandSpec = {
   readonly group: string
   readonly addresses: Addresses
   readonly safety: "read" | "write"
+  readonly agent: boolean
   readonly options: ReadonlyArray<OptionSpec>
   readonly dataKey: string
   readonly example: string
@@ -114,12 +115,14 @@ const FOLLOW_UP = "Follow up"
 const DRAFTS = "Draft a review of somebody else's pull request"
 const SET_UP = "Set up"
 
+type Written = Omit<CommandSpec, "agent"> & { readonly agent?: true }
+
 const withFields = (command: CommandSpec): CommandSpec =>
   command.dataKey.length === 0
     ? command
     : { ...command, options: [...command.options, fieldsOption] }
 
-const commands: ReadonlyArray<CommandSpec> = [
+const commands: ReadonlyArray<Written> = [
   {
     name: "branch list",
     audience: "anyone",
@@ -197,6 +200,7 @@ const commands: ReadonlyArray<CommandSpec> = [
     group: READ_A_BRANCH,
     addresses: "review",
     safety: "read",
+    agent: true,
     options: [
       ...based,
       { name: "file", required: false, value: "path", about: "Answer for this one file only" },
@@ -218,6 +222,7 @@ const commands: ReadonlyArray<CommandSpec> = [
     group: READ_A_BRANCH,
     addresses: "review",
     safety: "read",
+    agent: true,
     options: [
       ...based,
       file,
@@ -297,6 +302,7 @@ const commands: ReadonlyArray<CommandSpec> = [
     group: READ_A_BRANCH,
     addresses: "review",
     safety: "read",
+    agent: true,
     options: [...based],
     dataKey: "reviewed",
     example: "adiff review progress --repo . --branch add-invitations",
@@ -341,6 +347,7 @@ const commands: ReadonlyArray<CommandSpec> = [
     group: ANSWER_COMMENTS,
     addresses: "review",
     safety: "read",
+    agent: true,
     options: [
       ...addressing,
       {
@@ -360,6 +367,7 @@ const commands: ReadonlyArray<CommandSpec> = [
     group: ANSWER_COMMENTS,
     addresses: "review",
     safety: "write",
+    agent: true,
     options: [
       ...addressing,
       {
@@ -394,6 +402,7 @@ const commands: ReadonlyArray<CommandSpec> = [
     group: ANSWER_COMMENTS,
     addresses: "review",
     safety: "write",
+    agent: true,
     options: [
       ...addressing,
       {
@@ -419,6 +428,7 @@ const commands: ReadonlyArray<CommandSpec> = [
     group: ANSWER_COMMENTS,
     addresses: "review",
     safety: "write",
+    agent: true,
     options: [
       ...based,
       {
@@ -439,6 +449,7 @@ const commands: ReadonlyArray<CommandSpec> = [
     group: ANSWER_COMMENTS,
     addresses: "review",
     safety: "read",
+    agent: true,
     options: [...based],
     dataKey: "layers",
     example: "adiff layers show --worktree . --fields layers,uncovered",
@@ -525,6 +536,7 @@ const commands: ReadonlyArray<CommandSpec> = [
     group: FOLLOW_UP,
     addresses: "review",
     safety: "read",
+    agent: true,
     options: [...based],
     dataKey: "comments",
     example: "adiff comment list --worktree . --fields id,body,settled",
@@ -757,6 +769,32 @@ const commands: ReadonlyArray<CommandSpec> = [
     example: 'echo \'{"id":1,"args":["comment","list","--worktree","."]}\' | adiff serve',
   },
   {
+    name: "mcp",
+    audience: "anyone",
+    about:
+      "Serve the agent's side of a review to an MCP client on stdin and stdout: a tool for each command marked `agent` here, and the skills adiff ships. With --push it also tells a Claude Code session when a new comment is waiting",
+    group: SET_UP,
+    addresses: "none",
+    safety: "read",
+    options: [
+      {
+        name: "worktree",
+        required: false,
+        value: "path",
+        about: "The worktree a tool acts on when its call names none. Defaults to the folder the server starts in",
+      },
+      {
+        name: "push",
+        required: false,
+        value: "flag",
+        about:
+          "Send a channel event when a comment new to this review is waiting. The server then speaks only the earlier MCP handshake, the one Claude Code registers a channel on",
+      },
+    ],
+    dataKey: "",
+    example: "claude mcp add adiff -- adiff mcp",
+  },
+  {
     name: "resume",
     audience: "reviewer",
     about:
@@ -791,7 +829,9 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
 ]
 
-export const catalog: ReadonlyArray<CommandSpec> = commands.map(withFields)
+const sided = (command: Written): CommandSpec => ({ ...command, agent: command.agent === true })
+
+export const catalog: ReadonlyArray<CommandSpec> = commands.map(sided).map(withFields)
 
 export const commandNames: ReadonlyArray<string> = catalog.map((command) => command.name)
 

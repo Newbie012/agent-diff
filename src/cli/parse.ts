@@ -1,9 +1,17 @@
 import { text as readStream } from "node:stream/consumers"
-import { Effect, Option } from "effect"
+import { Context, Effect, Layer, Option } from "effect"
 import { WAIT_MOST } from "./catalog.ts"
 import { BadOption, MissingOption, UnknownOption } from "./error.ts"
 
 export type Options = Readonly<Record<string, string>>
+
+export class Piped extends Context.Service<Piped, { readonly text: Effect.Effect<string> }>()(
+  "adiff/Piped",
+) {}
+
+export const fromStdin: Layer.Layer<Piped> = Layer.succeed(Piped)({
+  text: Effect.promise(() => readStream(process.stdin)),
+})
 
 const FLAG = /^--(?<name>[^=]+)(?:=(?<value>[\s\S]*))?$/
 
@@ -14,6 +22,8 @@ type Taken = {
 }
 
 const REPEATED: ReadonlySet<string> = new Set(["choice"])
+
+export const repeats = (name: string): boolean => REPEATED.has(name)
 
 const MANY = "\n"
 
@@ -94,7 +104,7 @@ const STDIN = "-"
 
 export const text = Effect.fn("Cli.text")(function* (options: Options, name: string) {
   const given = yield* required(options, name)
-  const said = given === STDIN ? yield* Effect.promise(() => readStream(process.stdin)) : given
+  const said = given === STDIN ? yield* (yield* Piped).text : given
   return yield* said.trim().length > 0
     ? Effect.succeed(given === STDIN ? said.trimEnd() : said)
     : new BadOption({ option: name, given, allowed: ["text, or - with the text on stdin"] })

@@ -103,3 +103,16 @@ jobs:
           '
           echo "::notice::$ASSET reports $VERSION and answers describe with no runtime on PATH."
 
+      - name: check it serves its skill over MCP
+        env:
+          ASSET: ${{ matrix.asset }}
+        run: |
+          META='"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}'
+          (printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"skills/list\",\"params\":{$META}}"; sleep 3) \
+            | env -i "PATH=/usr/bin:/bin" "./$ASSET" mcp > served.jsonl
+          node -e '
+            const served = require("fs").readFileSync("served.jsonl", "utf8")
+            if (!served.includes("skill://review/SKILL.md")) { throw new Error("adiff mcp listed no review skill: " + served) }
+          '
+          echo "::notice::$ASSET serves skill://review/SKILL.md with no skills folder beside it."
+

@@ -13,7 +13,7 @@ const grammarsCopied = {
 export default defineConfig({
   input: "src/main.ts",
   platform: "node",
-  external: ["@opentui/core", "web-tree-sitter", /\.(wasm|scm)$/],
+  external: ["@opentui/core", "web-tree-sitter", /\.(wasm|scm|md)$/],
   transform: { target: "node22" },
   plugins: [grammarsCopied],
   output: {

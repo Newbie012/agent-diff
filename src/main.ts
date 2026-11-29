@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { readFile } from "node:fs/promises"
-import { text as readStream } from "node:stream/consumers"
+import { fileURLToPath } from "node:url"
 import { Cause, Effect, Layer, Option } from "effect"
 import {
   addressing,
@@ -57,6 +57,8 @@ import {
   Replies,
   serve,
   toStdout,
+  fromStdin,
+  Piped,
   type Options,
 } from "./cli/index.ts"
 import {
@@ -74,6 +76,7 @@ import {
   Vouch,
 } from "./review/index.ts"
 import { banner, help, helpFor, helpUnder, usageOf, version } from "./cli/help.ts"
+import { mcp } from "./mcp/index.ts"
 import { GitLive, type Worktree } from "./service/git/index.ts"
 import { SyntaxLive } from "./service/syntax/index.ts"
 import { ForgeLive } from "./service/forge/index.ts"
@@ -410,8 +413,9 @@ const reviewStatus = Effect.fn("Main.reviewStatus")(function* (options: Options)
 })
 
 const documentAt = Effect.fn("Main.documentAt")(function* (source: string) {
+  if (source === "-") return yield* (yield* Piped).text
   return yield* Effect.tryPromise({
-    try: () => (source === "-" ? readStream(process.stdin) : readFile(source, "utf8")),
+    try: () => readFile(source, "utf8"),
     catch: (cause) => new MalformedLayers({ reason: String(cause) }),
   })
 })
@@ -739,6 +743,19 @@ const folderOf = Effect.fn("Main.folderOf")(function* (args: ReadonlyArray<strin
 
 const serving = () => serve({ nameOf, run, folderOf })
 
+const PACKAGED_SKILLS = fileURLToPath(new URL("../skills", import.meta.url))
+
+const mcpServing = (options: Options) =>
+  mcp(
+    { nameOf, run, folderOf, pushed: Comment.pushed },
+    {
+      worktree: options["worktree"],
+      push: options["push"] !== undefined,
+      skills: PACKAGED_SKILLS,
+      version: version(),
+    },
+  )
+
 const argv = process.argv.slice(2)
 
 const ASKS: Readonly<Record<string, () => string>> = {
@@ -774,7 +791,7 @@ if (said !== undefined) {
   process.exit(0)
 }
 
-const layer = Layer.mergeAll(ForgeLive, toStdout, storeAt(storeRoot()), SyntaxLive).pipe(
+const layer = Layer.mergeAll(ForgeLive, toStdout, fromStdin, storeAt(storeRoot()), SyntaxLive).pipe(
   Layer.provideMerge(GitLive),
 )
 
@@ -787,8 +804,14 @@ const reportFailure = (cause: Cause.Cause<unknown>): Effect.Effect<void> =>
 
 const called = opening ? "review open" : nameOf(argv)
 
-const started =
-  called === "serve" ? serving() : run(called, opening ? ["review", "open", "--repo", "."] : argv)
+const startedAs = () => {
+  if (called === "serve") return serving()
+  if (called === "mcp")
+    return onlyKnown(optionsFrom(argv.slice(1), valuedIn(called)), knownIn(called)).pipe(Effect.flatMap(mcpServing))
+  return run(called, opening ? ["review", "open", "--repo", "."] : argv)
+}
+
+const started = startedAs()
 
 Effect.runFork(
   started.pipe(
