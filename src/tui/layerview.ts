@@ -204,7 +204,7 @@ const partCard = (
   room: LayerRoom,
   shown: ReadonlySet<number>,
 ): ReadonlyArray<LayerRow> =>
-  layerCard(state, index, setIn(room), shown).map((row) => ({ ...row, inset: PART_INSET }))
+  layerCard(state, index, setIn(room), shown).map((row) => Object.assign({}, row, { inset: PART_INSET }))
 
 const openSaid = (state: TuiState, ticket: ReportedTicket): string => {
   if (!ticketShut(state, ticket)) return ""

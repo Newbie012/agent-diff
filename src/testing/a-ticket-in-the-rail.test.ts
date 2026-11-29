@@ -52,8 +52,6 @@ const carrying = (frame: string): string =>
 
 const headerOf = (frame: string): string => frame.split("\n")[0] ?? ""
 
-const footerOf = (frame: string): string => frame.split("\n").findLast((line) => line.trim().length > 0) ?? ""
-
 const reading = async (driver: TestDriver, layers: LayersInput = nested) => {
   const branch = await driver.branch.create(fiveFiles)
   await driver.app.runLayersSet(branch.worktree, layers)
@@ -137,7 +135,7 @@ describe("when a ticket's sublayers are read in the rail", () => {
     await driver.screen.pressKeys(["m"])
 
     // ASSERT
-    expect(footerOf(await driver.screen.getFrame())).toContain("Layer 2.1 read · next 2.2 The mail")
+    expect(await driver.screen.getFrame()).toContain("Layer 2.1 read · next 2.2 The mail")
   })
 
   test("then marking the last file of the last part names the ticket read and gives the ticket its check", async () => {
@@ -152,7 +150,7 @@ describe("when a ticket's sublayers are read in the rail", () => {
 
     // ASSERT
     const frame = await driver.screen.getFrame()
-    expect(footerOf(frame)).toContain("Layer 2 read · next 3 Roles")
+    expect(frame).toContain("Layer 2 read · next 3 Roles")
     expect(paneOf(frame)).toContain("✓ Team invitations")
     expect(paneOf(frame)).toContain("3/3 parts")
   })

@@ -275,6 +275,16 @@ const nothingFound = {
   paletteIndex: 0,
 }
 
+const noLayers = {
+  layers: [] as ReadonlyArray<ReportedLayer>,
+  tickets: [] as ReadonlyArray<ReportedTicket>,
+  shutTickets: [] as ReadonlyArray<number>,
+  layersStale: false,
+  summary: "",
+  layerIndex: 0,
+  openLayers: [] as ReadonlyArray<number>,
+}
+
 export const initialState = (branches: ReadonlyArray<BranchSummary>): TuiState => ({
   ...nothingReviewed,
   screen: "branches",
@@ -311,15 +321,9 @@ export const initialState = (branches: ReadonlyArray<BranchSummary>): TuiState =
   wrap: false,
   sticky: true,
   pan: 0,
-  layers: [],
-  tickets: [],
-  shutTickets: [],
-  layersStale: false,
-  summary: "",
+  ...noLayers,
   pulls: {},
   forge: "asking",
-  layerIndex: 0,
-  openLayers: [],
   ...nothingFound,
   counted: { file: 0, branch: 0, worktree: 0 },
   leftOut: 0,
