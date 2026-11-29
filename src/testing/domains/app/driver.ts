@@ -57,6 +57,9 @@ const parse = (text: string): unknown => {
   return line === undefined ? undefined : JSON.parse(line)
 }
 
+const fieldsAsked = (fields?: ReadonlyArray<string>): ReadonlyArray<string> =>
+  fields === undefined || fields.length === 0 ? [] : ["--fields", fields.join(",")]
+
 export class AppTestDriver {
   private readonly state: DriverState
 
@@ -247,11 +250,11 @@ export class AppTestDriver {
   runLayersSet(worktree: string, layers: LayersInput | string): Promise<CliResult> {
     if (typeof layers !== "string") this.state.tracer.sawLayers(layers)
     const document = typeof layers === "string" ? layers : JSON.stringify(layers)
-    return this.runWith(["layers", "set", "--worktree", worktree, "--json", "-"], document)
+    return this.runWith(["layers", "set", "--worktree", worktree, "--file", "-"], document)
   }
 
   runLayersShow(worktree: string, fields?: ReadonlyArray<string>): Promise<CliResult> {
-    return this.run(["layers", "show", "--worktree", worktree, ...(fields ?? [])])
+    return this.run(["layers", "show", "--worktree", worktree, ...fieldsAsked(fields)])
   }
 
   runAnswer(options: {
@@ -295,7 +298,7 @@ export class AppTestDriver {
   }
 
   runThreads(branch: string, fields?: ReadonlyArray<string>): Promise<CliResult> {
-    return this.run(["comment", "list", "--repo", this.state.repo, "--branch", branch, ...(fields ?? [])])
+    return this.run(["comment", "list", "--repo", this.state.repo, "--branch", branch, ...fieldsAsked(fields)])
   }
 
   runRemarks(branch: string): Promise<CliResult> {
@@ -429,7 +432,7 @@ export class AppTestDriver {
   }
 
   runBranches(fields?: ReadonlyArray<string>): Promise<CliResult> {
-    return this.run(["branch", "list", "--repo", this.state.repo, ...(fields ?? [])])
+    return this.run(["branch", "list", "--repo", this.state.repo, ...fieldsAsked(fields)])
   }
 
   runVouch(options: { readonly branch: string; readonly file: string }): Promise<CliResult> {

@@ -36,6 +36,11 @@ export class UnknownComment extends Data.TaggedError("UnknownComment")<{
   readonly id: string
 }> {}
 
+export class AmbiguousId extends Data.TaggedError("AmbiguousId")<{
+  readonly id: string
+  readonly matches: ReadonlyArray<string>
+}> {}
+
 export class UnknownRemark extends Data.TaggedError("UnknownRemark")<{
   readonly id: string
   readonly known: ReadonlyArray<string>

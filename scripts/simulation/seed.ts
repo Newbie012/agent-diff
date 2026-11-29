@@ -261,7 +261,7 @@ const layersOn = (space: Workspace, worktree: string, reading: unknown): Promise
   new Promise((resolve, reject) => {
     const child = execFile(
       NODE,
-      runArgs(["layers", "set", "--worktree", worktree, "--json", "-"]),
+      runArgs(["layers", "set", "--worktree", worktree, "--file", "-"]),
       { env: { ...process.env, ADIFF_ROOT: space.storeRoot }, encoding: "utf8" },
       (error, _stdout, stderr) => {
         if (error === null) return resolve()

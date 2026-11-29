@@ -149,7 +149,8 @@ adiff comment doing --worktree . --id <id> --body "Editing driver.ts"
 ```
 
 The reviewer sees the latest line on the comment. Your answer clears it, so there is nothing to
-take back when you finish. Keep it to what you are doing now, not a plan.
+take back when you finish. Keep it to what you are doing now, not a plan. Without `--body` the line
+reads "Working on it".
 
 ## When the reviewer writes back
 
@@ -193,7 +194,19 @@ what kind of problem it is: `2` the request was malformed, `3` the branch or fil
 `1` something unexpected.
 
 Every command that acts on a review takes either `--worktree <path>` or `--repo <path>` with
-`--branch <name>`. Standing in the worktree, `--worktree .` is always enough.
+`--branch <name>`. Standing anywhere inside the worktree you can leave both out, and the command
+acts on that worktree.
+
+An id can be given bare, as in `adiff comment answer <id> --body "…"`, and the first characters of
+an id are enough when no other id starts the same way. A command takes one id, so run it once for
+each comment.
+
+Every answer is JSON already, so no command but `upgrade` takes `--json`. `--fields` narrows an
+answer, and `--fields ok` narrows it to `{"ok":true}`.
+
+`adiff describe` marks each command with an `audience`. A command marked `reviewer` speaks for the
+person reviewing: settling, removing or sending a comment, marking a file reviewed, changing a
+preference. Leave those to them unless they ask you to run one.
 
 Read `suggestion` before doing anything else — it names the command that resolves the failure.
 Retry only when `retriable` is true. `UnknownBranch` means this worktree is not one adiff knows
@@ -268,7 +281,7 @@ When they do ask, write **layers**: an ordered set over the diff, each one a cla
 code. The reviewer then walks the argument instead of the filesystem.
 
 ```bash
-adiff layers set --worktree . --json - <<'JSON'
+adiff layers set --worktree . --file - <<'JSON'
 {
   "summary": "Team invitations, end to end",
   "layers": [

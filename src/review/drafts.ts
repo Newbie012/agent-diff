@@ -2,6 +2,7 @@ import { Effect } from "effect"
 import { Forge, type ForgeComment } from "../service/forge/index.ts"
 import { Store, type StoredDraft } from "../service/store/index.ts"
 import { NothingDrafted, PartlySent, PullMoved, UnknownDraft } from "./error.ts"
+import { startingWith } from "./ids.ts"
 import type { Side } from "../domain/patch/index.ts"
 import type { Worktree } from "../service/git/index.ts"
 import { anchor } from "./patches.ts"
@@ -96,6 +97,12 @@ export type Rewrite = {
   readonly at: string
   readonly by: "reviewer" | "agent"
 }
+
+export const idStarting = Effect.fn("Review.Draft.idStarting")(function* (worktree: Worktree, given: string) {
+  const store = yield* Store
+  const held = yield* store.drafts(worktree.path)
+  return yield* startingWith(held.map((one) => one.id), given)
+})
 
 export const edit = Effect.fn("Review.Draft.edit")(function* (worktree: Worktree, rewrite: Rewrite) {
   const store = yield* Store

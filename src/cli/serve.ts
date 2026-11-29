@@ -3,8 +3,6 @@ import { createInterface } from "node:readline"
 import { Context, Effect, Layer, Cause } from "effect"
 import { BadRequest, NotServed } from "./error.ts"
 import { failure } from "./report.ts"
-import { optionsFrom, type Options } from "./parse.ts"
-import { valuedIn } from "./catalog.ts"
 
 export class Replies extends Context.Service<
   Replies,
@@ -30,8 +28,8 @@ type Request = {
 
 export type Serving<E, R> = {
   readonly nameOf: (args: ReadonlyArray<string>) => string
-  readonly run: (name: string, options: Options) => Effect.Effect<void, E, R | Replies>
-  readonly folderOf: (options: Options) => Effect.Effect<string, E, R>
+  readonly run: (name: string, args: ReadonlyArray<string>) => Effect.Effect<void, E, R | Replies>
+  readonly folderOf: (args: ReadonlyArray<string>) => Effect.Effect<string, E, R>
 }
 
 const refused = (cause: unknown): Answered => {
@@ -47,7 +45,7 @@ const answering = <E, R>(serving: Serving<E, R>, args: ReadonlyArray<string>) =>
   const name = serving.nameOf(args)
   if (NOT_SERVED.has(name)) return Effect.succeed(refused(new NotServed({ command: name })))
   const heard: Array<string> = []
-  return serving.run(name, optionsFrom(args, valuedIn(name))).pipe(
+  return serving.run(name, args).pipe(
     Effect.provideService(Replies, { say: (line) => Effect.sync(() => void heard.push(line)) }),
     Effect.map((): Answered => ({ exit: 0, answer: JSON.parse(heard.at(-1) ?? "{}") as unknown })),
     Effect.catchCause((cause) => Effect.succeed(refused(Cause.squash(cause)))),
@@ -95,7 +93,7 @@ const watching = <E, R>(
   request: Request,
   watchers: Map<unknown, FSWatcher>,
 ) =>
-  serving.folderOf(optionsFrom(request.watch ?? [], valuedIn("comment list"))).pipe(
+  serving.folderOf(request.watch ?? []).pipe(
     Effect.map((folder): Answered => {
       watchers.get(request.id)?.close()
       watchers.set(request.id, settled(folder, (what) => write({ id: request.id, event: "changed", what })))

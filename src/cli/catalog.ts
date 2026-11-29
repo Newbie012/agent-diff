@@ -9,8 +9,13 @@ export type Addresses = "review" | "repo" | "none"
 
 export const WAIT_MOST = 86_400
 
+export const DOING_BY_DEFAULT = "Working on it"
+
+export type Audience = "reviewer" | "agent" | "anyone"
+
 export type CommandSpec = {
   readonly name: string
+  readonly audience: Audience
   readonly about: string
   readonly group: string
   readonly addresses: Addresses
@@ -24,7 +29,7 @@ const worktreeOf: OptionSpec = {
   name: "worktree",
   required: false,
   value: "path",
-  about: "The worktree under review. Give this, or --repo with --branch",
+  about: "The worktree under review. Give this, or --repo with --branch, or neither from inside the worktree",
 }
 
 const repoOf: OptionSpec = {
@@ -117,6 +122,7 @@ const withFields = (command: CommandSpec): CommandSpec =>
 const commands: ReadonlyArray<CommandSpec> = [
   {
     name: "branch list",
+    audience: "anyone",
     about: "Branches with changes against their merge base, and how large each is",
     group: READ_A_BRANCH,
     addresses: "repo",
@@ -127,6 +133,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "review open",
+    audience: "reviewer",
     about:
       "Open the review terminal. With --branch it opens on that branch rather than the worktree list. The only command that does not answer in JSON",
     group: READ_A_BRANCH,
@@ -138,6 +145,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "review pane",
+    audience: "reviewer",
     about:
       "Open the review beside the conversation, in whichever multiplexer is running. With --branch it opens on that branch. Answers with the command when none is",
     group: READ_A_BRANCH,
@@ -149,6 +157,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "pull show",
+    audience: "anyone",
     about:
       "The pull request opened from a branch: its address, its state, and whether somebody else opened it",
     group: READ_A_BRANCH,
@@ -160,6 +169,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "base list",
+    audience: "anyone",
     about: "The refs worth comparing a branch against: its last few commits, then every other ref",
     group: READ_A_BRANCH,
     addresses: "review",
@@ -170,6 +180,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "branch search",
+    audience: "anyone",
     about: "Search a branch's files, changed files first and declarations before uses",
     group: READ_A_BRANCH,
     addresses: "review",
@@ -180,6 +191,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "patch show",
+    audience: "anyone",
     about:
       "A branch's diff as rows with line numbers on both sides, read from the same parse the terminal draws, with the scope each line of a file sits in. Binary and generated files are listed and flagged",
     group: READ_A_BRANCH,
@@ -200,6 +212,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "patch since",
+    audience: "anyone",
     about:
       "One file's diff from the version the reviewer marked reviewed to the file now, in the shape of one file of `patch show`. The old side counts the marked version's lines",
     group: READ_A_BRANCH,
@@ -220,6 +233,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "file review",
+    audience: "reviewer",
     about: "Toggle a file as reviewed. Lapses on its own when the file changes",
     group: READ_A_BRANCH,
     addresses: "review",
@@ -247,6 +261,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "base set",
+    audience: "reviewer",
     about: "Remember the ref this branch is diffed against, so it is not retyped on every command",
     group: READ_A_BRANCH,
     addresses: "review",
@@ -265,6 +280,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "base clear",
+    audience: "reviewer",
     about: "Forget a remembered base, so the branch goes back to using the one it is stacked on",
     group: READ_A_BRANCH,
     addresses: "review",
@@ -275,6 +291,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "review progress",
+    audience: "anyone",
     about:
       "Which files of a review are marked reviewed, which changed since they were marked and by how much, and how many files there are",
     group: READ_A_BRANCH,
@@ -286,6 +303,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "comment send",
+    audience: "reviewer",
     about:
       "Send one comment against a line range, straight to the agent. Name the range with --start and --end, or with the rows a reader picked, --from and --to",
     group: WRITE_COMMENTS,
@@ -298,6 +316,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "comment reply",
+    audience: "reviewer",
     about: "Write back to a comment already sent, continuing its thread",
     group: WRITE_COMMENTS,
     addresses: "review",
@@ -317,6 +336,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "comment take",
+    audience: "agent",
     about: "Collect the comments this review is still owed an answer on. Repeats until answered",
     group: ANSWER_COMMENTS,
     addresses: "review",
@@ -335,6 +355,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "comment answer",
+    audience: "agent",
     about: "Say what was done about a comment, or ask the reviewer something back",
     group: ANSWER_COMMENTS,
     addresses: "review",
@@ -367,6 +388,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "comment doing",
+    audience: "agent",
     about:
       "Say in one line what you are doing on a comment you took. Replaces the last line; an answer clears it",
     group: ANSWER_COMMENTS,
@@ -380,13 +402,19 @@ const commands: ReadonlyArray<CommandSpec> = [
         value: "id",
         about: "The comment being worked on, as `comment take` reported it",
       },
-      { name: "body", required: true, value: "text", about: "One short line, such as Editing driver.ts" },
+      {
+        name: "body",
+        required: false,
+        value: "text",
+        about: `One short line, such as Editing driver.ts. Without it the line reads ${DOING_BY_DEFAULT}`,
+      },
     ],
     dataKey: "doing",
-    example: 'adiff comment doing --worktree . --id c1 --body "Editing driver.ts"',
+    example: 'adiff comment doing c1 --body "Editing driver.ts"',
   },
   {
     name: "layers set",
+    audience: "agent",
     about: "Write the reading order for this review's diff: ordered layers over spans of files",
     group: ANSWER_COMMENTS,
     addresses: "review",
@@ -394,18 +422,19 @@ const commands: ReadonlyArray<CommandSpec> = [
     options: [
       ...based,
       {
-        name: "json",
+        name: "file",
         required: true,
-        value: "file|-",
+        value: "path|-",
         about:
           "The document, as a file path or - to read stdin: {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"note\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}. A layer may carry blocks instead of spans, interleaving {\"kind\":\"prose\",\"markdown\":\"…\"} with {\"kind\":\"code\",\"path\":\"…\",\"start\":1,\"end\":9}",
       },
     ],
     dataKey: "layers",
-    example: "adiff layers set --worktree . --json -",
+    example: "adiff layers set --file -",
   },
   {
     name: "layers show",
+    audience: "anyone",
     about: "The layers of a review, with the hunks no layer claims",
     group: ANSWER_COMMENTS,
     addresses: "review",
@@ -416,6 +445,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "layers ask",
+    audience: "reviewer",
     about: "Ask the agent for a reading order, or a new one, as `L` does in the terminal",
     group: WRITE_COMMENTS,
     addresses: "review",
@@ -426,6 +456,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "draft list",
+    audience: "anyone",
     about: "The comments held for this pull request, in the order they were written",
     group: DRAFTS,
     addresses: "review",
@@ -436,6 +467,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "draft add",
+    audience: "anyone",
     about:
       "Hold one comment against a line range, to be sent with the rest. Name the range with --start and --end, or with the rows a reader picked, --from and --to",
     group: DRAFTS,
@@ -448,6 +480,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "draft edit",
+    audience: "anyone",
     about: "Rewrite a held comment before it is sent",
     group: DRAFTS,
     addresses: "review",
@@ -462,6 +495,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "draft drop",
+    audience: "anyone",
     about: "Throw away a held comment rather than sending it",
     group: DRAFTS,
     addresses: "review",
@@ -475,6 +509,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "draft send",
+    audience: "reviewer",
     about: "Send every held comment to the pull request, as one review",
     group: DRAFTS,
     addresses: "review",
@@ -485,6 +520,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "comment list",
+    audience: "anyone",
     about: "Every comment on a review, with its answers and whether it is settled",
     group: FOLLOW_UP,
     addresses: "review",
@@ -495,6 +531,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "remark list",
+    audience: "anyone",
     about: "Every remark on the branch's pull request, with who left it and whether it is triaged",
     group: FOLLOW_UP,
     addresses: "review",
@@ -505,6 +542,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "remark accept",
+    audience: "reviewer",
     about: "Take a remark on as your own comment, so the agent picks it up",
     group: FOLLOW_UP,
     addresses: "review",
@@ -524,6 +562,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "remark reply",
+    audience: "reviewer",
     about: "Answer a remark in its thread on the pull request",
     group: FOLLOW_UP,
     addresses: "review",
@@ -538,6 +577,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "remark dismiss",
+    audience: "reviewer",
     about: "Take a remark out of this review. It stays on the pull request",
     group: FOLLOW_UP,
     addresses: "review",
@@ -551,6 +591,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "remark restore",
+    audience: "reviewer",
     about: "Put a dismissed remark back into this review",
     group: FOLLOW_UP,
     addresses: "review",
@@ -564,6 +605,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "comment resolve",
+    audience: "reviewer",
     about: "Mark a comment settled. Only the reviewer who raised it can",
     group: FOLLOW_UP,
     addresses: "review",
@@ -583,6 +625,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "comment read",
+    audience: "reviewer",
     about: "Mark the answers on a comment read, as reading them in the terminal does",
     group: FOLLOW_UP,
     addresses: "review",
@@ -596,6 +639,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "comment remove",
+    audience: "reviewer",
     about: "Take a comment out of the review, leaving what was already delivered on the record",
     group: FOLLOW_UP,
     addresses: "review",
@@ -609,6 +653,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "comment restore",
+    audience: "reviewer",
     about: "Put a removed comment back into the review",
     group: FOLLOW_UP,
     addresses: "review",
@@ -622,6 +667,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "comment reopen",
+    audience: "reviewer",
     about: "Take a settled comment back into the review, so the agent is owed an answer again",
     group: FOLLOW_UP,
     addresses: "review",
@@ -635,6 +681,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "config list",
+    audience: "anyone",
     about: "Every preference adiff keeps, with its value and what it does",
     group: SET_UP,
     addresses: "none",
@@ -645,6 +692,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "config get",
+    audience: "anyone",
     about: "What one preference is set to",
     group: SET_UP,
     addresses: "none",
@@ -657,6 +705,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "config set",
+    audience: "reviewer",
     about: "Turn one preference on or off, for every repository on this machine",
     group: SET_UP,
     addresses: "none",
@@ -670,6 +719,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "upgrade",
+    audience: "reviewer",
     about:
       "Upgrade this install to the newest build, using whatever installed it. Answers a person in plain text, and a caller in JSON with --json",
     group: SET_UP,
@@ -688,7 +738,7 @@ const commands: ReadonlyArray<CommandSpec> = [
         required: false,
         value: "flag",
         about:
-          "Answer with the usual envelope instead of plain text. This is the only command that needs it",
+          "Answer with the usual envelope instead of plain text. This is the only command that takes it",
       },
     ],
     dataKey: "upgrade",
@@ -696,6 +746,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "serve",
+    audience: "anyone",
     about:
       "Answer commands one JSON line at a time on stdin and stdout, and report changes to the reviews a client watches. For a program that asks adiff often, such as a review page",
     group: SET_UP,
@@ -707,6 +758,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "resume",
+    audience: "reviewer",
     about:
       "Open the review you left last in this repository. Opens the terminal, like `review open`, on the branch it was opened on most recently",
     group: SET_UP,
@@ -726,6 +778,7 @@ const commands: ReadonlyArray<CommandSpec> = [
   },
   {
     name: "describe",
+    audience: "anyone",
     about: "This catalog, as JSON",
     group: SET_UP,
     addresses: "none",
@@ -747,17 +800,18 @@ export const findCommand = (name: string): CommandSpec | undefined =>
 
 const VALUED_ANYWHERE: ReadonlyArray<string> = ["fields", "id", "at"]
 
-const KNOWN_ANYWHERE: ReadonlyArray<string> = [...VALUED_ANYWHERE, "help", "json", "run", "quiet"]
+const KNOWN_ANYWHERE: ReadonlyArray<string> = [...VALUED_ANYWHERE, "help", "run", "quiet"]
 
 export const valuedIn = (name: string): ReadonlySet<string> =>
   new Set([
     ...VALUED_ANYWHERE,
+    ...renamedFrom(name),
     ...(findCommand(name)?.options ?? [])
       .filter((option) => option.value !== "flag")
       .map((option) => option.name),
   ])
 
-type Retired = { readonly reason: string; readonly meantWith: string }
+type Retired = { readonly reason: string; readonly meantWith: string; readonly renamedTo?: string }
 
 const RETIRED: Readonly<Record<string, Readonly<Record<string, Retired>>>> = {
   "comment take": {
@@ -767,9 +821,28 @@ const RETIRED: Readonly<Record<string, Readonly<Record<string, Retired>>>> = {
       meantWith: "wait",
     },
   },
+  "layers set": {
+    json: {
+      reason:
+        "layers set reads its document from --file: give --file <path>, or --file - to read stdin.",
+      meantWith: "file",
+      renamedTo: "file",
+    },
+  },
 }
 
-const retiredOf = (name: string): Readonly<Record<string, Retired>> => RETIRED[name] ?? {}
+const ANSWERS_JSON: Retired = {
+  reason: "This command answers in JSON with or without --json. Run it again without --json.",
+  meantWith: "",
+}
+
+const takesJson = (name: string): boolean =>
+  (findCommand(name)?.options ?? []).some((option) => option.name === "json")
+
+const retiredOf = (name: string): Readonly<Record<string, Retired>> => ({
+  ...(takesJson(name) ? {} : { json: ANSWERS_JSON }),
+  ...RETIRED[name],
+})
 
 export const removedIn = (
   name: string,
@@ -777,7 +850,10 @@ export const removedIn = (
 ): { readonly option: string; readonly reason: string } | undefined => {
   const retired = retiredOf(name)
   const option = given.find(
-    (one) => Object.hasOwn(retired, one) && !given.includes(retired[one]?.meantWith ?? ""),
+    (one) =>
+      Object.hasOwn(retired, one) &&
+      retired[one]?.renamedTo === undefined &&
+      !given.includes(retired[one]?.meantWith ?? ""),
   )
   return option === undefined ? undefined : { option, reason: retired[option]?.reason ?? "" }
 }
@@ -785,8 +861,32 @@ export const removedIn = (
 export const retiredIn = (name: string, given: ReadonlyArray<string>): ReadonlyArray<string> =>
   given.filter((one) => Object.hasOwn(retiredOf(name), one))
 
+export const renamedIn = (
+  name: string,
+  given: ReadonlyArray<string>,
+): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    given.flatMap((one) => {
+      const to = retiredOf(name)[one]?.renamedTo
+      return to === undefined || given.includes(to) ? [] : [[one, to]]
+    }),
+  )
+
+const renamedFrom = (name: string): ReadonlyArray<string> =>
+  Object.entries(RETIRED[name] ?? {})
+    .filter(([, retired]) => retired.renamedTo !== undefined)
+    .map(([old]) => old)
+
 export const knownIn = (name: string): ReadonlySet<string> =>
   new Set([...KNOWN_ANYWHERE, ...(findCommand(name)?.options ?? []).map((option) => option.name)])
+
+export const takesId = (command: CommandSpec): boolean =>
+  command.options.some((option) => option.name === "id")
+
+export const optionsOf = (command: CommandSpec): ReadonlyArray<string> => [
+  ...command.options.map((option) => option.name),
+  "help",
+]
 
 export const verbsUnder = (noun: string): ReadonlyArray<string> =>
   commandNames.filter((name) => name.startsWith(`${noun} `))
@@ -812,13 +912,47 @@ const distance = (left: string, right: string): number => {
 
 const CHARS_PER_EDIT = 3
 
+const SAME_VERB: Readonly<Record<string, ReadonlyArray<string>>> = {
+  get: ["show", "list"],
+  view: ["show", "list"],
+  ls: ["list"],
+  delete: ["remove", "drop"],
+  rm: ["remove", "drop"],
+}
+
+const sameVerb = (name: string, under: ReadonlyArray<string>): string | undefined => {
+  const [noun = "", verb = ""] = name.split(" ")
+  return (SAME_VERB[verb] ?? []).map((same) => `${noun} ${same}`).find((known) => under.includes(known))
+}
+
+const nearest = (given: string, candidates: ReadonlyArray<string>, room: number): string | undefined => {
+  const scored = candidates
+    .map((known) => ({ known, gap: distance(given, known) }))
+    .toSorted((left, right) => left.gap - right.gap)[0]
+  return scored !== undefined && scored.gap <= room ? scored.known : undefined
+}
+
 export const nearestCommand = (name: string): string | undefined => {
   const noun = name.split(" ")[0] ?? ""
   const under = verbsUnder(noun)
   const candidates = under.length === 0 ? commandNames : under
   const room = Math.max(MIN_EDITS, Math.floor(name.length / CHARS_PER_EDIT))
-  const scored = candidates
-    .map((known) => ({ known, gap: distance(name, known) }))
-    .toSorted((left, right) => left.gap - right.gap)[0]
-  return scored !== undefined && scored.gap <= room ? scored.known : undefined
+  return sameVerb(name, under) ?? nearest(name, candidates, room)
+}
+
+const SAME_OPTION: Readonly<Record<string, ReadonlyArray<string>>> = {
+  comment: ["id"],
+  "comment-id": ["id"],
+  thread: ["id"],
+  message: ["body"],
+  text: ["body"],
+  path: ["file", "worktree"],
+}
+
+const OPTION_EDITS = 2
+
+export const nearestOption = (command: CommandSpec, given: string): string | undefined => {
+  const taken = command.options.map((option) => option.name)
+  const same = (SAME_OPTION[given] ?? []).find((known) => taken.includes(known))
+  return same ?? nearest(given, taken, Math.min(OPTION_EDITS, Math.floor(given.length / 2)))
 }

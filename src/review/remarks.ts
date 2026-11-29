@@ -11,6 +11,7 @@ import { Forge, type ForgeRemark } from "../service/forge/index.ts"
 import type { Worktree } from "../service/git/index.ts"
 import { Store, type StoredRemark } from "../service/store/index.ts"
 import { NothingSaid, RemarkTaken, UnknownRemark } from "./error.ts"
+import { startingWith } from "./ids.ts"
 import type { BranchReading } from "./branches.ts"
 
 const VERSION = 1
@@ -198,6 +199,11 @@ export const against = Effect.fn("Review.Remark.against")(function* (
 
 export const list = Effect.fn("Review.Remark.list")(function* (reading: BranchReading) {
   return yield* against(reading.worktree, reading.patches)
+})
+
+export const idStarting = Effect.fn("Review.Remark.idStarting")(function* (worktree: Worktree, given: string) {
+  const kept = yield* held(worktree)
+  return yield* startingWith(kept.map((one) => one.id), given)
 })
 
 const named = Effect.fn("Review.Remark.named")(function* (worktree: Worktree, id: string) {
