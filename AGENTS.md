@@ -40,6 +40,13 @@ pnpm shot --local --keys "enter" --label "a branch open"   # the same, printing 
 
 Node 26 or newer, always started with `--experimental-ffi` (ADR-001). Every entry point passes it.
 
+## The page
+
+`web/` is the review page for the browser, a workspace package with its own toolchain (ADR-009).
+Every rule in this file stops at `web/`: its rules are in `web/AGENTS.md`, and `pnpm check` runs
+both. The page reaches adiff only through `adiff serve`, and adiff owns every number, state and rule
+of a review (PRD 016).
+
 ## Rules the linter enforces
 
 - **No comments in `src/`.** Only `// ARRANGE`, `// ACT`, `// ASSERT`, only in `*.test.ts`. A
@@ -90,3 +97,4 @@ public PR.
 | What adiff is for | `.agents/prd/000-overview.md` |
 | How the code is laid out | `ARCHITECTURE.md` |
 | What an agent in a worktree should do | `skills/adiff/SKILL.md` |
+| How to work on the page in `web/` | `web/AGENTS.md` |

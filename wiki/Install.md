@@ -86,7 +86,7 @@ checkout is not adiff's to pull. Both print why, name the command that does it, 
 reports the same finding and runs nothing. It always exits `0`. `--run` is still accepted and does
 nothing, because it named what now happens by default.
 
-`adiff upgrade` also prints `npx skills update adiff`, so the skill comes up with the tool. An agent
+`adiff upgrade` also prints `npx skills update adiff adiff-web`, so both skills come up with the tool. An agent
 holding a skill one version behind gets a refused command with a `suggestion` naming the fix.
 
 Inside the terminal, the footer mentions a newer version once and never again for that version. It
