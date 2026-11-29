@@ -159,4 +159,4 @@ const LayersMap = (props: LayersViewProps & { here: Here }) => {
   )
 }
 
-export { getHere, getTicket, isHereIn, LayersMap }
+export { getHere, isHereIn, LayersMap }

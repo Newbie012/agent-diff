@@ -3,14 +3,11 @@ import { isPhone } from '@/hooks/use-is-phone'
 import type { Extras } from '@/hooks/use-review-extras'
 import { getDoneSaid } from '@/lib/layer-done'
 import type { LiveState } from '@/lib/live-schema'
-import { foldReadLayers, getEntryGroups, getLayerGroups, getRailEntries } from '@/lib/review-rail'
-import type { LayerGroup, RailEntry } from '@/lib/review-rail'
-import { getLayerAt, getTreeOrder, getTreeRows, READ_LAYERS } from '@/lib/review-tree'
-import type { TreeRow } from '@/lib/review-tree'
 import { getFileMark } from '@/lib/thread-stand'
 import type { LayerFields, PointView, RenderedReview, RenderedReviewFile } from '@/lib/view-types'
 
-import { isEntryOpen, isLayerOpen, pickRow, showOnPhone } from './review-state'
+import { getLayout, getRailLayer, openEveryLayer } from './review-layout'
+import { pickRow, showOnPhone } from './review-state'
 import type { ReviewState } from './review-state'
 import { useReviewMarks } from './use-review-marks'
 
@@ -37,55 +34,6 @@ interface ReviewPaneProps {
     modeOf: (path: string) => 'since' | 'full' | null
     setMode: (path: string, mode: 'since' | 'full') => void
   }
-}
-
-interface LayoutInput {
-  state: ReviewState
-  present: string[]
-  shown: string[]
-  /** In the layers rail, whether a layer lists a file: hiding read files hides read parts. */
-  isShownIn: (index: number, path: string) => boolean
-}
-
-const NO_GROUPS: LayerGroup[] = []
-
-const NO_ENTRIES: RailEntry[] = []
-
-/** A ticket is read once adiff calls every sublayer read; only then does it fold away. */
-const isEntryDone = (block: RenderedReview, entry: RailEntry) =>
-  entry.kind === 'ticket'
-    ? block.tickets.find((ticket) => ticket.number === entry.number)?.isDone === true
-    : block.layers[entry.index]?.isDone === true
-
-const getLayout = (block: RenderedReview, { state, present, shown, isShownIn }: LayoutInput) => {
-  if (!state.isLayered || block.layers.length === 0) {
-    return {
-      rows: getTreeRows(shown, state.collapsed),
-      order: getTreeOrder(shown),
-      groups: NO_GROUPS,
-      entries: NO_ENTRIES,
-      done: NO_ENTRIES,
-    }
-  }
-
-  const groups = getLayerGroups(block.layers, { present, isShown: isShownIn })
-  const entries = getRailEntries(groups, block.tickets)
-  const here = getLayerAt(state.cursor)
-
-  const isDone = (entry: RailEntry) => isEntryDone(block, entry)
-
-  // A read entry under the cursor stays in its place among the read ones, which open around it.
-  const folded = foldReadLayers(entries, {
-    isDone,
-    isOpen: (entry) => isEntryOpen(state, entry),
-    isReadOpen:
-      isLayerOpen(state, READ_LAYERS) ||
-      entries.some(
-        (entry) => isDone(entry) && getEntryGroups(entry).some((group) => group.index === here),
-      ),
-  })
-
-  return { rows: folded.rows, order: folded.order, groups, entries, done: folded.done }
 }
 
 const useReviewModel = (props: ReviewPaneProps) => {
@@ -116,11 +64,7 @@ const useReviewModel = (props: ReviewPaneProps) => {
     )
 
   // Every file, read layers unfolded, so the position is in the whole walk.
-  const everything = layoutOf({
-    ...state,
-    isHidingReviewed: false,
-    layerOpen: { ...state.layerOpen, [READ_LAYERS]: true },
-  }).order
+  const everything = layoutOf(openEveryLayer(state)).order
 
   const at = everything.indexOf(state.isLayered ? state.cursor : state.selected)
 
@@ -132,11 +76,11 @@ const useReviewModel = (props: ReviewPaneProps) => {
     entries,
     done,
     hasLayers: block.layers.length > 0,
-    rowsFor: (next: ReviewState): TreeRow[] => layoutOf(next).rows,
+    rowsFor: (next: ReviewState) => layoutOf(next).rows,
     layerOf,
     /** Whether a file reads as reviewed: in the layers rail, the open layer's part of it. */
     isReadHere: (path: string) => {
-      const open = state.isLayered ? getLayerAt(state.cursor) : null
+      const open = getRailLayer(state)
 
       return open === null ? marks.isReviewed(path) : marks.isReadIn(open, path)
     },
@@ -163,7 +107,7 @@ const useReviewModel = (props: ReviewPaneProps) => {
 
       setState(isPhone() ? showOnPhone(opened) : opened)
     },
-    handlePick: (row: TreeRow) => {
+    handlePick: (row: Parameters<typeof pickRow>[1]) => {
       const picked = pickRow(state, row, entries)
 
       setState(row.kind === 'file' && isPhone() ? showOnPhone(picked) : picked)

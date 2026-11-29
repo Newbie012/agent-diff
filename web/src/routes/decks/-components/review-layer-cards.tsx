@@ -7,7 +7,6 @@ import type { ReviewTicket } from '@/lib/view-types'
 import { RailLead, TicketLead } from './layer-intro'
 import { getLayerSize, LayerFiles, LayerRow } from './review-layer-card'
 import { NextLayer } from './review-layer-notices'
-import { getTicket } from './review-layers-map'
 import type { LayersViewProps, Register } from './review-layers-props'
 import { isEntryOpen, isLayerOpen } from './review-state'
 import { getTicketSize, TicketRow } from './review-ticket-row'
@@ -211,7 +210,7 @@ const EntryCard = ({ entry, ...rest }: EntryProps & { entry: RailEntry }) => {
     return <GroupCard group={entry} {...rest} />
   }
 
-  const ticket = getTicket(rest.props.block, entry.number)
+  const ticket = rest.props.block.tickets.find((one) => one.number === entry.number)
 
   if (ticket === undefined) {
     return null
