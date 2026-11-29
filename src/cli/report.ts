@@ -47,7 +47,7 @@ const ADVICE: Readonly<Record<string, Advice>> = {
   UnknownWorktree: {
     exit: NOT_FOUND,
     suggestion:
-      "--worktree takes the path of a worktree of the repository under review. The error lists the ones that exist; pass one of those, or run the command from inside it with `--worktree .`.",
+      "--worktree takes the path of a worktree of the repository under review. The error lists the ones that exist; pass one of those, or run the command from inside the worktree with no --worktree.",
     retriable: false,
   },
   MalformedLayers: {
@@ -127,6 +127,27 @@ const ADVICE: Readonly<Record<string, Advice>> = {
   RemovedOption: {
     exit: USAGE,
     suggestion: "This command no longer takes that option. Run it again without the option; the reason is named above.",
+    retriable: false,
+  },
+  UnexpectedArgument: {
+    exit: USAGE,
+    suggestion:
+      "This command takes options only, each written as --name. Run `adiff <command> --help` for the ones it takes.",
+    retriable: false,
+  },
+  SeveralIds: {
+    exit: USAGE,
+    suggestion: "This command takes one id. Run it once for each id.",
+    retriable: false,
+  },
+  IdGivenTwice: {
+    exit: USAGE,
+    suggestion: "The id was given twice, once bare and once with --id. Give it one way.",
+    retriable: false,
+  },
+  AmbiguousId: {
+    exit: USAGE,
+    suggestion: "Several ids start that way. They are listed under matches; give enough of one to tell it apart.",
     retriable: false,
   },
   BadOption: {
@@ -239,8 +260,16 @@ export const fieldsOf = (options: Options): ReadonlyArray<string> => {
   return raw === undefined || raw === "true" ? [] : raw.split(",").map((field) => field.trim())
 }
 
+const OK = "ok"
+
+const beyondOk = (fields: ReadonlyArray<string>): ReadonlyArray<string> =>
+  fields.filter((field) => field !== OK)
+
+export const onlyOk = (fields: ReadonlyArray<string>): boolean =>
+  fields.length > 0 && beyondOk(fields).length === 0
+
 export const narrow = (value: unknown, fields: ReadonlyArray<string>): unknown =>
-  fields.length === 0 ? value : project(value, fields)
+  fields.length === 0 ? value : project(value, beyondOk(fields))
 
 const keysIn = (value: unknown): ReadonlyArray<string> => {
   if (Array.isArray(value)) return value.flatMap((one) => keysIn(one))
@@ -255,29 +284,54 @@ export const strangeField = (
   if (fields.length === 0) return undefined
   const known = [...new Set(Object.values(body).flatMap((value) => keysIn(value)))]
   if (known.length === 0) return undefined
-  const field = fields.find((one) => !known.includes(one))
+  const field = beyondOk(fields).find((one) => !known.includes(one))
   return field === undefined ? undefined : { field, known: known.toSorted() }
 }
 
-const sharpen = (
-  tag: string,
-  detail: Readonly<Record<string, unknown>>,
-  fallback: string,
-): string => {
-  const meant = detail["didYouMean"]
-  const named = detail["name"]
-  const command = detail["command"]
-  if (tag === "UnknownCommand" && typeof meant === "string") {
-    return `Run \`adiff ${meant} --help\` for what it needs, or \`adiff --help\` for every command.`
-  }
-  if (tag === "UnknownCommand" && Array.isArray(detail["verbs"]) && typeof named === "string") {
-    return `\`${named}\` needs a verb after it. Run \`adiff ${named} --help\` for the ones it has.`
-  }
-  if (tag === "MissingOption" && typeof command === "string") {
-    return `Run \`adiff ${command} --help\` for what it needs.`
-  }
-  return fallback
+type Detail = Readonly<Record<string, unknown>>
+
+const wordIn = (detail: Detail, key: string): string | undefined => {
+  const found = detail[key]
+  return typeof found === "string" ? found : undefined
 }
+
+const unknownCommand = (detail: Detail): string | undefined => {
+  const meant = wordIn(detail, "didYouMean")
+  const named = wordIn(detail, "name")
+  if (meant !== undefined) {
+    return `Did you mean \`adiff ${meant}\`? Run \`adiff ${meant} --help\` for what it needs, or \`adiff --help\` for every command.`
+  }
+  return Array.isArray(detail["verbs"]) && named !== undefined
+    ? `\`${named}\` needs a verb after it. Run \`adiff ${named} --help\` for the ones it has.`
+    : undefined
+}
+
+const unknownOption = (detail: Detail): string | undefined => {
+  const command = wordIn(detail, "command")
+  const meant = wordIn(detail, "didYouMean")
+  if (command === undefined) return undefined
+  if (meant !== undefined) {
+    return `Did you mean \`--${meant}\`? The options \`${command}\` takes are listed under known.`
+  }
+  return `The options \`${command}\` takes are listed under known. Run \`adiff ${command} --help\` for what each one does.`
+}
+
+const naming =
+  (write: (command: string) => string) =>
+  (detail: Detail): string | undefined => {
+    const command = wordIn(detail, "command")
+    return command === undefined ? undefined : write(command)
+  }
+
+const SHARPER: Readonly<Record<string, (detail: Detail) => string | undefined>> = {
+  UnknownCommand: unknownCommand,
+  UnknownOption: unknownOption,
+  SeveralIds: naming((command) => `\`${command}\` takes one id. Run it once for each id.`),
+  MissingOption: naming((command) => `Run \`adiff ${command} --help\` for what it needs.`),
+}
+
+const sharpen = (tag: string, detail: Detail, fallback: string): string =>
+  SHARPER[tag]?.(detail) ?? fallback
 
 export const failure = (cause: unknown): { readonly line: string; readonly exit: number } => {
   const tag = tagOf(cause)

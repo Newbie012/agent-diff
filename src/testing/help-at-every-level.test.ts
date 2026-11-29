@@ -12,10 +12,10 @@ describe("when a command is asked what it does", () => {
     // ASSERT
     expect(result.code).toBe(0)
     expect(result.stdout.startsWith("{")).toBe(false)
-    expect(result.stdout).toContain("adiff comment take (--worktree <path> | --repo <path> --branch <name>)")
+    expect(result.stdout).toContain("adiff comment take [--worktree <path> | --repo <path> --branch <name>]")
     expect(result.stdout).toContain("--wait <seconds>")
     expect(result.stdout).toContain("from 1 to 86400")
-    expect(result.stdout).toContain("Naming the review is required")
+    expect(result.stdout).toContain("With neither, the review is the worktree this command is run in")
   })
 
   test("then the example, the fields flag and the required options show", async () => {
@@ -145,7 +145,7 @@ describe("when a command is missing an option it needs", () => {
     await using driver = await TestDriver.create()
 
     // ACT
-    const result = await driver.app.run(["comment", "take"])
+    const result = await driver.app.run(["comment", "take"], {}, driver.app.elsewhere())
 
     // ASSERT
     expect(result.code).toBe(2)

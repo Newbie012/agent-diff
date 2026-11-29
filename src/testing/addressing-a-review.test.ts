@@ -140,12 +140,12 @@ describe("when an agent names the review it is standing in", () => {
     expect(found?.answers).toEqual([])
   })
 
-  test("then adiff refuses with neither spelling and names both", async () => {
+  test("then adiff run outside any worktree refuses with neither spelling and names both", async () => {
     // ARRANGE
     await using driver = await TestDriver.create()
 
     // ACT
-    const result = await driver.app.run(["comment", "list"])
+    const result = await driver.app.run(["comment", "list"], {}, driver.app.elsewhere())
 
     // ASSERT
     expect(result.code).toBe(2)

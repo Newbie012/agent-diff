@@ -80,7 +80,7 @@ inside one ([PRD 002](002-diff-and-anchoring.md)).
   title handed over is the one they carry then — see [PRD 004](004-comment-delivery.md).
 - **A layers is optional and additive.** Every behavior in PRDs 001–005 works identically with no
   layers present.
-- **An agent writes a layers for its own worktree.** `adiff layers set --worktree . --json <file|->`
+- **An agent writes a layers for its own worktree.** `adiff layers set --file <file|->`
   takes a summary and ordered layers, each a title with prose and spans of files. adiff assigns the
   version, the parent, and the commit; the agent supplies only the argument.
 - **The answer to writing a layers is its coverage.** `layers set` and `layers show` both answer

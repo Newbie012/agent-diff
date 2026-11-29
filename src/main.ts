@@ -5,12 +5,25 @@ import { Cause, Effect, Layer, Option } from "effect"
 import {
   addressing,
   around,
+  bareIn,
   catalog,
+  DOING_BY_DEFAULT,
+  IdGivenTwice,
+  nearestOption,
+  onlyOk,
+  optionsOf,
+  SeveralIds,
+  takesId,
+  UnexpectedArgument,
+  UnknownOption,
+  worktreeAbove,
+  type CommandSpec,
   choices,
   oneLine,
   knownIn,
   removedIn,
   retiredIn,
+  renamedIn,
   RemovedOption,
   valuedIn,
   failure,
@@ -72,9 +85,9 @@ const answer = Effect.fn("Main.answer")(function* (options: Options, body: Recor
   const fields = fieldsOf(options)
   const strange = strangeField(body, fields)
   if (strange !== undefined) return yield* new UnknownField(strange)
-  const narrowed = Object.fromEntries(
-    Object.entries(body).map(([key, value]) => [key, narrow(value, fields)]),
-  )
+  const narrowed = onlyOk(fields)
+    ? {}
+    : Object.fromEntries(Object.entries(body).map(([key, value]) => [key, narrow(value, fields)]))
   const replies = yield* Replies
   return yield* replies.say(JSON.stringify({ ok: true, ...narrowed }))
 })
@@ -93,6 +106,22 @@ const readingIn = Effect.fn("Main.readingIn")(function* (options: Options) {
 
 const worktreeNamed = Effect.fn("Main.worktreeNamed")(function* (options: Options) {
   return yield* Branch.worktreeAt(yield* required(options, "worktree"))
+})
+
+const commentIn = Effect.fn("Main.commentIn")(function* (
+  worktree: Worktree,
+  options: Options,
+  name = "id",
+) {
+  return yield* Thread.idStarting(worktree, yield* required(options, name))
+})
+
+const draftIn = Effect.fn("Main.draftIn")(function* (worktree: Worktree, options: Options) {
+  return yield* Draft.idStarting(worktree, yield* required(options, "id"))
+})
+
+const remarkIn = Effect.fn("Main.remarkIn")(function* (worktree: Worktree, options: Options) {
+  return yield* Remark.idStarting(worktree, yield* required(options, "id"))
 })
 
 const stamp = (options: Options): string => options["at"] ?? new Date().toISOString()
@@ -162,8 +191,9 @@ const draftAdd = Effect.fn("Main.draftAdd")(function* (options: Options) {
 })
 
 const draftEdit = Effect.fn("Main.draftEdit")(function* (options: Options) {
-  const draft = yield* Draft.edit(yield* worktreeIn(options), {
-    id: yield* required(options, "id"),
+  const worktree = yield* worktreeIn(options)
+  const draft = yield* Draft.edit(worktree, {
+    id: yield* draftIn(worktree, options),
     body: yield* text(options, "body"),
     at: stamp(options),
     by: "agent",
@@ -172,7 +202,8 @@ const draftEdit = Effect.fn("Main.draftEdit")(function* (options: Options) {
 })
 
 const draftDrop = Effect.fn("Main.draftDrop")(function* (options: Options) {
-  const dropped = yield* Draft.drop(yield* worktreeIn(options), yield* required(options, "id"))
+  const worktree = yield* worktreeIn(options)
+  const dropped = yield* Draft.drop(worktree, yield* draftIn(worktree, options))
   yield* answer(options, { dropped })
 })
 
@@ -182,8 +213,9 @@ const draftSend = Effect.fn("Main.draftSend")(function* (options: Options) {
 })
 
 const commentReply = Effect.fn("Main.commentReply")(function* (options: Options) {
-  const batch = yield* Comment.reply(yield* worktreeIn(options), {
-    to: yield* required(options, "to"),
+  const worktree = yield* worktreeIn(options)
+  const batch = yield* Comment.reply(worktree, {
+    to: yield* commentIn(worktree, options, "to"),
     body: yield* text(options, "body"),
     id: options["id"] ?? randomUUID(),
     at: stamp(options),
@@ -214,8 +246,9 @@ const commentTake = Effect.fn("Main.commentTake")(function* (options: Options) {
 })
 
 const commentAnswer = Effect.fn("Main.commentAnswer")(function* (options: Options) {
-  const report = yield* Thread.answer(yield* worktreeNamed(options), {
-    id: yield* required(options, "id"),
+  const worktree = yield* worktreeNamed(options)
+  const report = yield* Thread.answer(worktree, {
+    id: yield* commentIn(worktree, options),
     body: yield* text(options, "body"),
     asks: options["question"] !== undefined,
     at: stamp(options),
@@ -225,9 +258,10 @@ const commentAnswer = Effect.fn("Main.commentAnswer")(function* (options: Option
 })
 
 const commentDoing = Effect.fn("Main.commentDoing")(function* (options: Options) {
-  const report = yield* Thread.doing(yield* worktreeNamed(options), {
-    id: yield* required(options, "id"),
-    body: yield* oneLine(options, "body"),
+  const worktree = yield* worktreeNamed(options)
+  const report = yield* Thread.doing(worktree, {
+    id: yield* commentIn(worktree, options),
+    body: options["body"] === undefined ? DOING_BY_DEFAULT : yield* oneLine(options, "body"),
     at: stamp(options),
   })
   yield* answer(options, report)
@@ -239,8 +273,9 @@ const remarkList = Effect.fn("Main.remarkList")(function* (options: Options) {
 })
 
 const remarkAccept = Effect.fn("Main.remarkAccept")(function* (options: Options) {
-  const report = yield* Remark.accept(yield* readingIn(options), {
-    id: yield* required(options, "id"),
+  const reading = yield* readingIn(options)
+  const report = yield* Remark.accept(reading, {
+    id: yield* remarkIn(reading.worktree, options),
     body: options["body"] === undefined ? undefined : yield* text(options, "body"),
     at: stamp(options),
     commentId: options["comment"] ?? randomUUID(),
@@ -249,26 +284,25 @@ const remarkAccept = Effect.fn("Main.remarkAccept")(function* (options: Options)
 })
 
 const remarkReply = Effect.fn("Main.remarkReply")(function* (options: Options) {
+  const worktree = yield* worktreeIn(options)
   const report = yield* Remark.answer(
     yield* required(options, "repo"),
-    yield* worktreeIn(options),
-    yield* required(options, "id"),
+    worktree,
+    yield* remarkIn(worktree, options),
     yield* text(options, "body"),
   )
   yield* answer(options, { answered: report.answered })
 })
 
 const remarkDismiss = Effect.fn("Main.remarkDismiss")(function* (options: Options) {
-  const report = yield* Remark.dismiss(
-    yield* worktreeIn(options),
-    yield* required(options, "id"),
-    stamp(options),
-  )
+  const worktree = yield* worktreeIn(options)
+  const report = yield* Remark.dismiss(worktree, yield* remarkIn(worktree, options), stamp(options))
   yield* answer(options, { dismissed: report.dismissed })
 })
 
 const remarkRestore = Effect.fn("Main.remarkRestore")(function* (options: Options) {
-  const report = yield* Remark.restore(yield* worktreeIn(options), yield* required(options, "id"))
+  const worktree = yield* worktreeIn(options)
+  const report = yield* Remark.restore(worktree, yield* remarkIn(worktree, options))
   yield* answer(options, { restored: report.restored })
 })
 
@@ -289,7 +323,8 @@ const resolveRead = Effect.fn("Main.resolveRead")(function* (options: Options) {
 })
 
 const commentRead = Effect.fn("Main.commentRead")(function* (options: Options) {
-  const report = yield* Comment.markRead(yield* worktreeIn(options), yield* required(options, "id"))
+  const worktree = yield* worktreeIn(options)
+  const report = yield* Comment.markRead(worktree, yield* commentIn(worktree, options))
   yield* answer(options, { read: report.id, unread: report.unread })
 })
 
@@ -322,30 +357,26 @@ const layersAsk = Effect.fn("Main.layersAsk")(function* (options: Options) {
 
 const commentResolve = Effect.fn("Main.commentResolve")(function* (options: Options) {
   if (options["read"] !== undefined) return yield* resolveRead(options)
-  const report = yield* Thread.settle(
-    yield* worktreeIn(options),
-    yield* required(options, "id"),
-    stamp(options),
-  )
+  const worktree = yield* worktreeIn(options)
+  const report = yield* Thread.settle(worktree, yield* commentIn(worktree, options), stamp(options))
   return yield* answer(options, { settled: report.settled })
 })
 
 const commentRemove = Effect.fn("Main.commentRemove")(function* (options: Options) {
-  const report = yield* Thread.remove(
-    yield* worktreeIn(options),
-    yield* required(options, "id"),
-    stamp(options),
-  )
+  const worktree = yield* worktreeIn(options)
+  const report = yield* Thread.remove(worktree, yield* commentIn(worktree, options), stamp(options))
   yield* answer(options, { removed: report.removed })
 })
 
 const commentRestore = Effect.fn("Main.commentRestore")(function* (options: Options) {
-  const report = yield* Thread.restore(yield* worktreeIn(options), yield* required(options, "id"))
+  const worktree = yield* worktreeIn(options)
+  const report = yield* Thread.restore(worktree, yield* commentIn(worktree, options))
   yield* answer(options, { restored: report.restored })
 })
 
 const commentReopen = Effect.fn("Main.commentReopen")(function* (options: Options) {
-  const report = yield* Thread.unsettle(yield* worktreeIn(options), yield* required(options, "id"))
+  const worktree = yield* worktreeIn(options)
+  const report = yield* Thread.unsettle(worktree, yield* commentIn(worktree, options))
   yield* answer(options, { reopened: report.unsettled })
 })
 
@@ -386,7 +417,7 @@ const documentAt = Effect.fn("Main.documentAt")(function* (source: string) {
 })
 
 const layersSet = Effect.fn("Main.layersSet")(function* (options: Options) {
-  const document = yield* documentAt(yield* required(options, "json"))
+  const document = yield* documentAt(yield* required(options, "file"))
   const layers = yield* Layers.set(yield* worktreeNamed(options), document, stamp(options))
   yield* answer(options, { layers })
 })
@@ -526,9 +557,11 @@ const unknown = (name: string): UnknownCommand => {
   const verbs = verbsUnder(name)
   if (verbs.length > 0) return new UnknownCommand({ name, verbs })
   const didYouMean = nearestCommand(name)
-  return didYouMean === undefined
-    ? new UnknownCommand({ name })
-    : new UnknownCommand({ name, didYouMean })
+  if (didYouMean === undefined) return new UnknownCommand({ name })
+  const beside = verbsUnder(name.split(" ")[0] ?? "")
+  return beside.length === 0
+    ? new UnknownCommand({ name, didYouMean })
+    : new UnknownCommand({ name, didYouMean, verbs: beside })
 }
 
 const byBranch = Effect.fn("Main.byBranch")(function* (options: Options, repo: string, branch: string) {
@@ -536,6 +569,9 @@ const byBranch = Effect.fn("Main.byBranch")(function* (options: Options, repo: s
     ? options
     : { ...options, worktree: (yield* Branch.find(repo, branch)).path }
 })
+
+const byHere = (options: Options, repo: string, branch: string) =>
+  byBranch({ ...options, repo }, repo, branch)
 
 const byWorktree = Effect.fn("Main.byWorktree")(function* (options: Options, worktree: string) {
   const found: Options = {
@@ -546,14 +582,24 @@ const byWorktree = Effect.fn("Main.byWorktree")(function* (options: Options, wor
   return found
 })
 
+const standingIn = Effect.fn("Main.standingIn")(function* (options: Options) {
+  const standing = worktreeAbove(process.cwd())
+  const branch = options["branch"]
+  if (standing === undefined || options["repo"] !== undefined) {
+    return yield* new MissingOption({ option: addressing[0]?.name ?? "worktree" })
+  }
+  return branch === undefined
+    ? yield* byWorktree({ ...options, worktree: standing }, standing)
+    : yield* byHere(options, yield* Branch.repoOf(standing), branch)
+})
+
 const addressOf = Effect.fn("Main.addressOf")(function* (name: string, options: Options) {
   if (findCommand(name)?.addresses !== "review") return options
   const repo = options["repo"]
   const branch = options["branch"]
   if (repo !== undefined && branch !== undefined) return yield* byBranch(options, repo, branch)
   const worktree = options["worktree"]
-  if (worktree !== undefined) return yield* byWorktree(options, worktree)
-  return yield* new MissingOption({ option: addressing[0]?.name ?? "worktree" })
+  return worktree === undefined ? yield* standingIn(options) : yield* byWorktree(options, worktree)
 })
 
 const RESUME_ADVICE = "Nothing has been opened here yet. Run `adiff review open --repo .` and pick a branch."
@@ -609,17 +655,67 @@ const stillTaken = (name: string, options: Options): Effect.Effect<Options, Remo
   const removed = removedIn(name, Object.keys(options))
   if (removed !== undefined)
     return Effect.fail(new RemovedOption({ option: removed.option, command: name, reason: removed.reason }))
+  const renames = renamedIn(name, Object.keys(options))
   const retired = new Set(retiredIn(name, Object.keys(options)))
-  return Effect.succeed(Object.fromEntries(Object.entries(options).filter(([key]) => !retired.has(key))))
+  return Effect.succeed(
+    Object.fromEntries(
+      Object.entries(options).flatMap(([key, value]): ReadonlyArray<readonly [string, string]> => {
+        const to = renames[key]
+        if (to !== undefined) return [[to, value]]
+        return retired.has(key) ? [] : [[key, value]]
+      }),
+    ),
+  )
 }
 
-const run = (name: string, options: Options) =>
-  stillTaken(name, options).pipe(
-    Effect.flatMap((kept) =>
-      onlyKnown(kept, knownIn(name)).pipe(Effect.flatMap(() => dispatch(name, kept))),
-    ),
+const strange = (command: CommandSpec) => (error: UnknownOption) => {
+  const didYouMean = nearestOption(command, error.option)
+  return Effect.fail(
+    new UnknownOption({
+      option: error.option,
+      known: optionsOf(command),
+      command: command.name,
+      usage: usageOf(command),
+      ...(didYouMean === undefined ? {} : { didYouMean }),
+    }),
+  )
+}
+
+const withBareId = Effect.fn("Main.withBareId")(function* (
+  command: CommandSpec,
+  options: Options,
+  bare: ReadonlyArray<string>,
+) {
+  const [first] = bare
+  if (first === undefined) return options
+  if (!takesId(command)) {
+    return yield* new UnexpectedArgument({ argument: first, command: command.name, usage: usageOf(command) })
+  }
+  if (bare.length > 1) return yield* new SeveralIds({ ids: bare, command: command.name })
+  const id = options["id"]
+  if (id !== undefined) return yield* new IdGivenTwice({ bare: first, id, command: command.name })
+  const named: Options = { ...options, id: first }
+  return named
+})
+
+const optionsAsked = Effect.fn("Main.optionsAsked")(function* (command: CommandSpec, args: ReadonlyArray<string>) {
+  const rest = args.slice(command.name.split(" ").length)
+  const valued = valuedIn(command.name)
+  const kept = yield* stillTaken(command.name, optionsFrom(rest, valued))
+  const options = yield* onlyKnown(kept, knownIn(command.name)).pipe(
+    Effect.catchTag("UnknownOption", strange(command)),
+  )
+  return yield* withBareId(command, options, bareIn(rest, valued))
+})
+
+const run = (name: string, args: ReadonlyArray<string>) => {
+  const command = findCommand(name)
+  if (command === undefined) return Effect.fail(unknown(name))
+  return optionsAsked(command, args).pipe(
+    Effect.flatMap((options) => dispatch(name, options)),
     Effect.catchTag("MissingOption", wanting(name)),
   )
+}
 
 const leading = (argv: ReadonlyArray<string>): ReadonlyArray<string> => {
   const stop = argv.findIndex((token) => token.startsWith("-"))
@@ -635,8 +731,8 @@ const nameOf = (argv: ReadonlyArray<string>): string => {
 
 const storeRoot = (): string => process.env["ADIFF_ROOT"] ?? defaultRoot()
 
-const folderOf = Effect.fn("Main.folderOf")(function* (given: Options) {
-  const options = yield* addressOf("comment list", given)
+const folderOf = Effect.fn("Main.folderOf")(function* (args: ReadonlyArray<string>) {
+  const options = yield* addressOf("comment list", optionsFrom(args, valuedIn("comment list")))
   const worktree = yield* Branch.find(yield* required(options, "repo"), yield* required(options, "branch"))
   return branchDir(storeRoot(), yield* branchKeyOf(worktree.path))
 })
@@ -689,12 +785,10 @@ const reportFailure = (cause: Cause.Cause<unknown>): Effect.Effect<void> =>
     process.exitCode = reported.exit
   })
 
-const asked = opening ? "review open" : nameOf(argv)
+const called = opening ? "review open" : nameOf(argv)
 
 const started =
-  asked === "serve"
-    ? serving()
-    : run(asked, opening ? { repo: "." } : optionsFrom(argv, valuedIn(asked)))
+  called === "serve" ? serving() : run(called, opening ? ["review", "open", "--repo", "."] : argv)
 
 Effect.runFork(
   started.pipe(

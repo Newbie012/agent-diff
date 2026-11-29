@@ -24,7 +24,7 @@ you want:
 The agent answers it like any other comment when it is done. It publishes with `adiff layers set`,
 reading the document on stdin, and reads its own back with `adiff layers show`.
 
-    adiff layers set --worktree . --json -
+    adiff layers set --worktree . --file -
     {"summary":"Team invitations, end to end",
      "layers":[{"title":"Add the invitation data model",
                 "note":"The record every later layer leans on",

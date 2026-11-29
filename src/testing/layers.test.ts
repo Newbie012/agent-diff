@@ -129,7 +129,7 @@ describe("when a diff is read in the order the agent built it", () => {
     await driver.app.runLayersSet(branch.worktree, wholeLayers)
 
     // ACT
-    const result = await driver.app.runLayersShow(branch.worktree, ["--fields", "covered,total"])
+    const result = await driver.app.runLayersShow(branch.worktree, ["covered", "total"])
 
     // ASSERT
     expect(result.envelope).toEqual({ ok: true, layers: { covered: 2, total: 2 } })

@@ -20,12 +20,32 @@ export class UnknownField extends Data.TaggedError("UnknownField")<{
 export class UnknownOption extends Data.TaggedError("UnknownOption")<{
   readonly option: string
   readonly known: ReadonlyArray<string>
+  readonly command?: string
+  readonly usage?: string
+  readonly didYouMean?: string
 }> {}
 
 export class RemovedOption extends Data.TaggedError("RemovedOption")<{
   readonly option: string
   readonly command: string
   readonly reason: string
+}> {}
+
+export class UnexpectedArgument extends Data.TaggedError("UnexpectedArgument")<{
+  readonly argument: string
+  readonly command: string
+  readonly usage: string
+}> {}
+
+export class SeveralIds extends Data.TaggedError("SeveralIds")<{
+  readonly ids: ReadonlyArray<string>
+  readonly command: string
+}> {}
+
+export class IdGivenTwice extends Data.TaggedError("IdGivenTwice")<{
+  readonly bare: string
+  readonly id: string
+  readonly command: string
 }> {}
 
 export class BadOption extends Data.TaggedError("BadOption")<{

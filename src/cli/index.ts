@@ -12,25 +12,34 @@ export {
   willUpgrade,
 } from "./upgrade.ts"
 export type { Route, UpgradeFound, UpgradeReport } from "./upgrade.ts"
-export { around, choices, numeric, oneLine, oneOf, onlyKnown, optionsFrom, required, seconds, spot, text } from "./parse.ts"
+export { around, bareIn, choices, numeric, oneLine, oneOf, onlyKnown, optionsFrom, required, seconds, spot, text } from "./parse.ts"
 export {
   addressing,
   catalog,
   commandNames,
+  DOING_BY_DEFAULT,
   findCommand,
   knownIn,
   removedIn,
   retiredIn,
+  renamedIn,
   nearestCommand,
+  nearestOption,
+  optionsOf,
+  takesId,
   valuedIn,
   verbsUnder,
 } from "./catalog.ts"
-export { failure, fieldsOf, narrow, strangeField } from "./report.ts"
-export type { CommandSpec, OptionSpec } from "./catalog.ts"
+export { failure, fieldsOf, narrow, onlyOk, strangeField } from "./report.ts"
+export { worktreeAbove } from "./standing.ts"
+export type { Audience, CommandSpec, OptionSpec } from "./catalog.ts"
 export {
   BadOption,
   RemovedOption,
+  IdGivenTwice,
   MissingOption,
+  SeveralIds,
+  UnexpectedArgument,
   RegistryUnanswered,
   UnknownCommand,
   UnknownField,
