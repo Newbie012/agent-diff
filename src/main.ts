@@ -56,6 +56,8 @@ import {
   willUpgrade,
   Replies,
   serve,
+  startPage,
+  pageEnded,
   toStdout,
   fromStdin,
   Piped,
@@ -505,6 +507,16 @@ const upgrade = Effect.fn("Main.upgrade")(function* (options: Options) {
   return yield* settledUpgrade(found, check, ran)
 })
 
+const web = Effect.fn("Main.web")(function* (options: Options) {
+  const page = yield* startPage(storeRoot())
+  if (options["json"] === undefined) yield* say(`${page.url}\n`)
+  else yield* answer(options, { page: { url: page.url, port: page.port } })
+  const code = yield* pageEnded(page)
+  yield* Effect.sync(() => {
+    process.exitCode = code
+  })
+})
+
 const describe = Effect.fn("Main.describe")(function* (options: Options) {
   const wanted = options["command"]
   const asked = wanted === undefined || wanted === "true" ? undefined : wanted
@@ -554,6 +566,7 @@ const routes = {
   "patch show": patchShow,
   "patch since": patchSince,
   upgrade,
+  web,
   describe,
 } as const
 

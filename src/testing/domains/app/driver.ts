@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { series, type DriverState } from "../../state.ts"
 import { McpAdiff } from "./mcp.ts"
+import { freePort, StartedPage, writeStandIn, type StandIn } from "./page.ts"
 import { ServedAdiff } from "./served.ts"
 
 const exec = promisify(execFile)
@@ -110,6 +111,26 @@ export class AppTestDriver {
     const client = McpAdiff.start(process.execPath, args, env, options.from ?? this.state.workspace)
     this.state.onDispose(() => client.close())
     return client
+  }
+
+  async standInPage(page: StandIn = {}): Promise<string> {
+    return writeStandIn(join(this.state.workspace, "page"), page)
+  }
+
+  freePort(): Promise<number> {
+    return freePort()
+  }
+
+  web(extra: Readonly<Record<string, string>>, args: ReadonlyArray<string> = []): StartedPage {
+    this.state.tracer.cannotReplay("the page started through adiff web")
+    const started = StartedPage.start(process.execPath, [...NODE_FLAGS, ENTRY, "web", ...args], {
+      ...process.env,
+      HOME: this.state.workspace,
+      ADIFF_ROOT: this.state.storeRoot,
+      ...extra,
+    })
+    this.state.onDispose(() => started.close())
+    return started
   }
 
   async rewroteDraft(options: {

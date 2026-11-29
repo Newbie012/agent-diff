@@ -51,6 +51,12 @@ the long flag is needed. With `--push` the server may not show `/adiff:review`, 
 installed with `npx skills` as well. Codex, Cursor, OpenCode and Gemini use the command line and
 that skill, as before.
 
+## In the browser
+
+`adiff web` starts the same review as a page, on `http://localhost:4317` or the port `PORT` names.
+Open `/review?worktree=<path>` there, or let your agent hand you the link: the `adiff-web` skill
+teaches it to. The page ships with the npm install, `npm i -g @eliya-oss/agent-diff@alpha`.
+
 ## Requirements
 
 The Homebrew formula installs one compiled binary for Apple silicon, which draws the terminal itself
