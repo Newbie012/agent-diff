@@ -51,7 +51,10 @@ const getLayout = (block: RenderedReview, { state, present, shown, isShownIn }: 
   const folded = foldReadLayers(entries, {
     isDone,
     isOpen: (entry) => isEntryOpen(state, entry),
-    isReadOpen: isReadFoldOpen(state, entries.filter((entry) => isDone(entry))),
+    isReadOpen: isReadFoldOpen(
+      state,
+      entries.filter((entry) => isDone(entry)),
+    ),
   })
 
   return { rows: folded.rows, order: folded.order, groups, entries, done: folded.done }
