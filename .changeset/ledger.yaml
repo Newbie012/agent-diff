@@ -572,6 +572,10 @@
   dir: ""
   intents:
     - a-closed-page-leaves-the-server-log-clean
+"@eliya-oss/agent-diff@0.1.0-alpha.214":
+  dir: ""
+  intents:
+    - more-context-keeps-the-layer
 "@eliya-oss/agent-diff@0.1.0-alpha.22":
   dir: ""
   intents:
