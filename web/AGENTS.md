@@ -272,7 +272,10 @@ before the code below it, and "Show all" the rest; a fold of 20 or fewer has one
 at the top or bottom has only the arrow toward its code. Each button's tooltip names the lines.
 With the diff cursor on a fold, `l` opens 10 of them, or all of a short fold, as the terminal does.
 Opened lines are kept per file by their line in the new file (`opened` in the review state), stay
-open through `+`, and fold again on `-` or when `F` turns off.
+open through `+`, and fold again on `-` or when `F` turns off. More context opens unchanged lines
+only, never other changes: in the layers rail, a file other layers share keeps their lines folded at
+every context, the whole file too (`+` past 60 lines, or `F`), as the terminal does. The "Other
+layers" switch is what shows them.
 
 A refresh brings the review back where it was. Each block keeps its place in `sessionStorage`
 under `review-deck-review|<deck>|<point>|<block index>|<branch>`, with the branch head it was read
@@ -309,7 +312,8 @@ it, as the terminal does. A deleted or binary file pins nothing, and an older ad
 `enclosedBy` pins nothing. The pinned lines have the diff's row height, gutter, syntax colours and
 row tint (an added line stays green), with a 1px `border` and a shadow under the last one, and pan
 sideways with the code. Clicking one scrolls the diff so that line is the first row under the lines
-that pin above it; a line folded away by the context first widens it to the whole file. `S` turns
+that pin above it; a line folded away by the context first widens it to the whole file, and a line
+another layer's fold hides opens in place (`widenedTo`). `S` turns
 the scope on and off, kept per viewer in `localStorage` (`review-deck-review-prefs`). Each animation
 frame reads the scroll once and moves the pushed line with a transform; the rows' offsets are
 measured once per file and again only when the rows resize. The diff's `scroll-padding-top` follows
@@ -471,8 +475,8 @@ declaration, type or signature, syntax-coloured), its JSDoc (prose, then each ta
 `documentation` and `tags` apart), and where the name is defined as `path:line`, a file in
 `node_modules` named by its package. A name imported from another file shows the declaration it points to, not the
 import. When the definition is a file in the review, the location is a button: it opens that file,
-widens the context to the whole file if the line is folded away, and puts the diff cursor on the
-line. Otherwise the location is plain text. Removed lines, other languages, strings and comments
+widens the context to the whole file if the line is folded away (opening it in place when another
+layer's fold hides it), and puts the diff cursor on the line. Otherwise the location is plain text. Removed lines, other languages, strings and comments
 show no card, and nothing shows while the answer is on its way or when there is none.
 
 How it works: the page asks `loadTypeHover` (`deck`, `point`, `branch`, `path`, `line`, `column`)

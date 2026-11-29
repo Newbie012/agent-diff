@@ -1,7 +1,8 @@
 import { useCallback } from 'react'
 
 import { withOpened } from '@/lib/review-context'
-import { withRun } from '@/lib/review-layer-runs'
+import { NO_RUNS, withLineOpened, withRun } from '@/lib/review-layer-runs'
+import type { RenderedRow } from '@/lib/view-types'
 
 import type { FoldOpening, RunToggle } from './diff-fold'
 import type { ReviewState } from './review-state'
@@ -59,4 +60,17 @@ const useFolds = (props: Pick<ReviewPaneProps, 'state' | 'setState'>) => ({
   toggleRun: useRunToggle(props),
 })
 
-export { toggledRun, useFolds }
+/**
+ * The whole file, with `line` out of every fold: when another layer's change sits there, its line
+ * opens in place, since the whole file still folds the other layers' lines.
+ */
+const widenedTo = (
+  state: ReviewState,
+  { path, line, rows }: { path: string; line: number; rows: RenderedRow[] },
+): ReviewState => ({
+  ...state,
+  context: 'whole',
+  runs: { ...state.runs, [path]: withLineOpened(state.runs[path] ?? NO_RUNS, { rows, line }) },
+})
+
+export { toggledRun, useFolds, widenedTo }

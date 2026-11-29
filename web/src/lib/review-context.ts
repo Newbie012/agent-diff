@@ -120,19 +120,23 @@ const trimWith = (rows: RenderedRow[], { context, claim, opened }: TrimOptions):
 /** The same rows trimmed to the same context and layer come back as the same array. */
 const trimmedOf = new WeakMap<RenderedRow[], Map<string, RenderedRow[]>>()
 
-/** `whole` shows every row, the other layers' changes too. */
+/**
+ * `whole` keeps every unchanged line. More context never changes which changes show: in the
+ * layers rail the other layers' changes still fold, at every context, as the terminal does.
+ */
 const trimRendered = (
   rows: RenderedRow[],
   context: Context,
   { claim, opened = NOTHING_OPENED }: { claim?: LayerClaim | undefined; opened?: Opened } = {},
 ): RenderedRow[] => {
-  if (context === 'whole') {
+  if (context === 'whole' && claim === undefined) {
     return rows
   }
 
+  const lines = context === 'whole' ? Infinity : context
   const known = trimmedOf.get(rows) ?? new Map<string, RenderedRow[]>()
   const key = `${String(context)}|${claim?.key ?? ''}|${opened.flat().join(',')}`
-  const trimmed = known.get(key) ?? trimWith(rows, { context, claim, opened })
+  const trimmed = known.get(key) ?? trimWith(rows, { context: lines, claim, opened })
 
   known.set(key, trimmed)
   trimmedOf.set(rows, known)
