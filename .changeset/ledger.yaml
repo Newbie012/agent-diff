@@ -542,6 +542,10 @@
   dir: ""
   intents:
     - a-command-an-agent-guessed
+"@eliya-oss/agent-diff@0.1.0-alpha.208":
+  dir: ""
+  intents:
+    - adiff-is-an-mcp-server
 "@eliya-oss/agent-diff@0.1.0-alpha.21":
   dir: ""
   intents:
