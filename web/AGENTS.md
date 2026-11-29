@@ -26,6 +26,9 @@ PORT=5000 pnpm --filter adiff-web dev
 pnpm --filter adiff-web check     # typecheck, lint and format check
 ```
 
+A user starts the built page with `adiff web`, which runs the `.output` that `pnpm build` makes
+here, copied into the root's `dist/web`.
+
 The port is 4317 unless `PORT` or `--port` names another, and the page fails to start when the port
 is taken. A local proxy that passes `--port` works with no change here. Nothing in the page names a
 host, so keep links relative.

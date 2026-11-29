@@ -74,6 +74,7 @@ takes either. With neither, the review is the worktree the command is run in.
 | `review open` | `--repo` | opens the terminal |
 | `review pane` | `--repo` | `{ok, opened, pane, command}` |
 | `upgrade` | `[--check] [--json]` | plain text, or `{ok, upgrade}` |
+| `web` | `[--json]` | the page's address, or `{ok, page}` ([PRD 016](016-the-page.md)) |
 | `describe` | `[--command <name>]` | `{ok, commands: [...]}` |
 | `mcp` | `[--worktree <path>] [--push]` | speaks MCP, [PRD 015](015-an-mcp-server.md) |
 

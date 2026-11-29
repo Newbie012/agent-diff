@@ -757,6 +757,25 @@ const commands: ReadonlyArray<Written> = [
     example: "adiff upgrade --check --json --fields route,latest,current",
   },
   {
+    name: "web",
+    audience: "anyone",
+    about:
+      "Start the review page for the browser and print its address. Serves port 4317, or the one PORT names, until it is interrupted. Answers a person in plain text, and a caller in JSON with --json",
+    group: SET_UP,
+    addresses: "none",
+    safety: "read",
+    options: [
+      {
+        name: "json",
+        required: false,
+        value: "flag",
+        about: "Print the address in the usual envelope instead of on a line of its own",
+      },
+    ],
+    dataKey: "page",
+    example: "PORT=4317 adiff web",
+  },
+  {
     name: "serve",
     audience: "anyone",
     about:
