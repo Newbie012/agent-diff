@@ -545,7 +545,7 @@ tickets apart in `tickets` with every count rolled up; the page reads a ticket's
 parts read, comment mark and read check from there and adds up nothing itself. A layer number in
 any answer (a row's `layers`, a comment's `layers`) is a position in `layers`; the page shows
 `layers[n - 1].address`, and `file review --layer` takes the address, never the position. In the
-rail a ticket is one row (`ticket:<number>`, `getRailEntries` in `src/lib/review-tree.ts`) that
+rail a ticket is one row (`ticket:<number>`, `getRailEntries` in `src/lib/review-rail.ts`) that
 opens with `l` or a click, or while the cursor is in one of its parts, and its parts follow under
 it as layers; only a whole ticket folds with the read layers, a read part keeps its place with its
 check. The map strip says "Layer 2 of 4 · part 2 of 3", where 4 is adiff's `topLevel`, and names
@@ -553,13 +553,15 @@ the `not in any layer` layer rather than numbering it. An open ticket's lead sho
 none of its parts is open. On a part's last file the next part is the card ("End of part 2.1 · up
 next"); on a ticket's last part, the layer after the ticket ("End of layer 2 · up next"). Reading a
 part says "Layer 2.2 read · Next: 2.3 …"; the part that finishes its ticket says "Layer 2 read" for
-the whole of it. Over the first file of a ticket's first part the ticket's intro lists its parts,
+the whole of it. The `not in any layer` layer goes by its title there too, since it has
+no number anywhere else. Over the first file of a ticket's first part the ticket's intro lists its parts,
 and the part's own intro waits under it as a line until the ticket's is folded; a part's intro
 names its ticket ("Layer 2.2 · part 2 of 3 in Team invitations"). Another part's lines in the
 gutter read `L2.1`, and the phone's file counter "3 of 7 in layer 2.2".
 On a phone, "All layers" in the map strip opens a sheet with every layer (dialog `layers`), a
-ticket's parts set in under it; a tap
-opens that layer in the list. Every phone sheet closes with a swipe down (`attachSheetDrag` in `src/hooks/use-sheet-drag.ts`):
+ticket's parts set in under it. The sheet always shows the parts, so the ticket's row reads as open
+and leaves the comment marks to them. A tap opens that layer in the list, and a part's ticket with
+it. Every phone sheet closes with a swipe down (`attachSheetDrag` in `src/hooks/use-sheet-drag.ts`):
 from its header, or from its list when the list is at its top. It follows the finger, stretches a little
 when pulled up (from its header, or a list with nothing to scroll) and springs back, and closes past
 a quarter of its height or on a flick; a shorter pull springs back. Toasts sit above the phone's floating bar (`toast-spot`).

@@ -1,8 +1,11 @@
 import type { LayerFields, ReviewLayer } from './view-types.ts'
 
-/** The layer to read next: by its title, and with its address once the branch has tickets. */
+/**
+ * The layer to read next: by its title, and with its address once the branch has tickets. The
+ * files in no layer have no number anywhere else, so they go by their title alone.
+ */
 const nameNext = (layer: ReviewLayer, told: LayerFields) =>
-  told.tickets.length === 0 ? layer.title : `${layer.address} ${layer.title}`
+  told.tickets.length === 0 || layer.isRemainder ? layer.title : `${layer.address} ${layer.title}`
 
 /**
  * What to say once adiff answers a mark: "Layer 3 read · Next: Invitations and reminders" when the

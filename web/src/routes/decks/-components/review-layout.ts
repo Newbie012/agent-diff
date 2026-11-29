@@ -24,6 +24,14 @@ const isEntryDone = (block: RenderedReview, entry: RailEntry) =>
     ? block.tickets.find((ticket) => ticket.number === entry.number)?.isDone === true
     : block.layers[entry.index]?.isDone === true
 
+/** Whether the cursor is on an entry: its own row, or anywhere in the layers it holds. */
+const holdsCursor = (entry: RailEntry, cursor: string) =>
+  entry.key === cursor || getEntryGroups(entry).some((group) => group.index === getLayerAt(cursor))
+
+/** The read entries show when the reader opened them, or while the cursor is on one of them. */
+const isReadFoldOpen = (state: ReviewState, done: readonly RailEntry[]) =>
+  isLayerOpen(state, READ_LAYERS) || done.some((entry) => holdsCursor(entry, state.cursor))
+
 const getLayout = (block: RenderedReview, { state, present, shown, isShownIn }: LayoutInput) => {
   if (!state.isLayered || block.layers.length === 0) {
     return {
@@ -37,19 +45,13 @@ const getLayout = (block: RenderedReview, { state, present, shown, isShownIn }: 
 
   const groups = getLayerGroups(block.layers, { present, isShown: isShownIn })
   const entries = getRailEntries(groups, block.tickets)
-  const here = getLayerAt(state.cursor)
-
   const isDone = (entry: RailEntry) => isEntryDone(block, entry)
 
   // A read entry under the cursor stays in its place among the read ones, which open around it.
   const folded = foldReadLayers(entries, {
     isDone,
     isOpen: (entry) => isEntryOpen(state, entry),
-    isReadOpen:
-      isLayerOpen(state, READ_LAYERS) ||
-      entries.some(
-        (entry) => isDone(entry) && getEntryGroups(entry).some((group) => group.index === here),
-      ),
+    isReadOpen: isReadFoldOpen(state, entries.filter(isDone)),
   })
 
   return { rows: folded.rows, order: folded.order, groups, entries, done: folded.done }
@@ -65,4 +67,4 @@ const openEveryLayer = (state: ReviewState): ReviewState => ({
   layerOpen: { ...state.layerOpen, [READ_LAYERS]: true },
 })
 
-export { getLayout, getRailLayer, openEveryLayer }
+export { getLayout, getRailLayer, isReadFoldOpen, openEveryLayer }

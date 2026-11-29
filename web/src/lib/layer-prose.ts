@@ -48,9 +48,6 @@ const getIntro = (layer: ReviewLayer): LayerIntro | null => {
   return first === undefined ? null : toIntro(first.markdown, first.path)
 }
 
-/** A ticket's intro: its note, read over the first file of its first part. */
-const getTicketIntro = (note: string, path: string) => toIntro(note, path)
-
 /** The pieces after the intro that adiff places in this file, in the order of their lines. */
 const getFileNotes = (layer: ReviewLayer, path: string): LayerProse[] =>
   layer.prose
@@ -58,5 +55,5 @@ const getFileNotes = (layer: ReviewLayer, path: string): LayerProse[] =>
     .filter((piece) => piece.path === path)
     .toSorted((one, other) => one.line - other.line || Number(one.after) - Number(other.after))
 
-export { getFileNotes, getIntro, getLines, getTicketIntro, unbold }
+export { getFileNotes, getIntro, getLines, toIntro, unbold }
 export type { LayerIntro }

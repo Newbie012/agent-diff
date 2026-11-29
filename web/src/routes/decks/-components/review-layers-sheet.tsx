@@ -64,7 +64,8 @@ const Row = ({ row, onPick }: { row: SheetRow; onPick: (key: string) => void }) 
 
 /**
  * Every layer on one sheet, for a phone that cannot see the whole rail: tap one to open it. A
- * ticket lists its parts under it; the ticket's own row counts its parts read.
+ * ticket lists its parts under it; the ticket's own row counts its parts read and, always open
+ * here, leaves the comment marks to its parts.
  */
 const LayersSheet = ({ props }: { props: PhoneProps }) => {
   const { model, block } = props
@@ -103,7 +104,7 @@ const LayersSheet = ({ props }: { props: PhoneProps }) => {
         number: ticket.address,
         title: ticket.title,
         size: getTicketSize(ticket),
-        threads: ticket,
+        threads: NO_MARK,
         count: `${String(ticket.sublayersDone)}/${String(ticket.sublayers)}`,
         isRead: ticket.isDone,
         isHere: cursorTicket === ticket.number,

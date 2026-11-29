@@ -2,24 +2,14 @@ import { Check, ChevronRight } from 'lucide-react'
 
 import { useKeepInView } from '@/hooks/use-keep-in-view'
 import { nameLayers } from '@/lib/layer-names'
-import { getEntryGroups } from '@/lib/review-rail'
 import type { RailEntry } from '@/lib/review-rail'
-import { getLayerAt, READ_LAYERS } from '@/lib/review-tree'
+import { READ_LAYERS } from '@/lib/review-tree'
 
 import { EntryCard, getUpNext } from './review-layer-cards'
 import { OrderNotice, QuestionFirst } from './review-layer-notices'
 import { getHere, isHereIn, LayersMap } from './review-layers-map'
 import type { LayersViewProps, Register } from './review-layers-props'
-import { isLayerOpen } from './review-state'
-
-/** Whether the cursor is on an entry: its own row, or anywhere in the layers it holds. */
-const holdsCursor = (entry: RailEntry, cursor: string) =>
-  entry.key === cursor || getEntryGroups(entry).some((group) => group.index === getLayerAt(cursor))
-
-/** The read layers show when the reader opened them, or when the cursor is in one of them. */
-const isReadFoldOpen = (props: Pick<LayersViewProps, 'state' | 'done'>) =>
-  isLayerOpen(props.state, READ_LAYERS) ||
-  props.done.some((entry) => holdsCursor(entry, props.state.cursor))
+import { isReadFoldOpen } from './review-layout'
 
 /** Where the open layer's row pins: under the 56px map strip (sticky offsets count from inside
  * the rail's padding). */
@@ -36,12 +26,16 @@ const markStuck = (nav: HTMLElement) => {
   }
 }
 
-const ReadFold = ({ props, register }: { props: LayersViewProps; register: Register }) => {
-  const isOpen = isReadFoldOpen(props)
+/** A read entry's files as adiff counts them: a file two parts of a ticket share counts once. */
+const getEntryFiles = (block: LayersViewProps['block'], entry: RailEntry) =>
+  entry.kind === 'ticket'
+    ? (block.tickets.find((ticket) => ticket.number === entry.number)?.files.length ?? 0)
+    : entry.all.length
 
-  const count = props.done
-    .flatMap((entry) => getEntryGroups(entry))
-    .reduce((sum, group) => sum + group.all.length, 0)
+const ReadFold = ({ props, register }: { props: LayersViewProps; register: Register }) => {
+  const isOpen = isReadFoldOpen(props.state, props.done)
+
+  const count = props.done.reduce((sum, entry) => sum + getEntryFiles(props.block, entry), 0)
 
   const isCursor = props.state.cursor === READ_LAYERS
 
@@ -81,7 +75,7 @@ const ReviewLayers = (props: LayersViewProps) => {
   const here = getHere(props)
   const doneKeys = new Set(props.done.map((entry) => entry.key))
   const rest = props.entries.filter((entry) => !doneKeys.has(entry.key))
-  const isReadOpen = isReadFoldOpen(props)
+  const isReadOpen = isReadFoldOpen(props.state, props.done)
   const shown = isReadOpen ? [...props.done, ...rest] : rest
   const upNext = getUpNext(shown, props.state.cursor)
 

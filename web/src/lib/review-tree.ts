@@ -159,6 +159,7 @@ const getTicketAt = (key: string) => {
   return found?.groups?.['number'] === undefined ? null : Number(found.groups['number'])
 }
 
+/** What the order is now, so a request for a new one knows when it has arrived. */
 const getOrderKey = (layers: readonly { title: string; files: readonly string[] }[]) =>
   layers.map((layer) => `${layer.title}:${String(layer.files.length)}`).join('|')
 

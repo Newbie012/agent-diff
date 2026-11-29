@@ -1,5 +1,5 @@
 import { useReviewPrefs } from '@/hooks/use-review-prefs'
-import { getFileNotes, getIntro, getTicketIntro } from '@/lib/layer-prose'
+import { getFileNotes, getIntro, toIntro } from '@/lib/layer-prose'
 import { setIntroFolded, setReviewPrefs } from '@/lib/review-prefs-store'
 import { fileKey, getLayerAt } from '@/lib/review-tree'
 import type { RenderedReview, ReviewLayer, ReviewTicket } from '@/lib/view-types'
@@ -74,7 +74,7 @@ const TicketIntroPart = ({
   path: string
 }) => {
   const { introsFolded } = useReviewPrefs()
-  const intro = getTicketIntro(ticket.note, path)
+  const intro = toIntro(ticket.note, path)
   const key = getTicketKey(block, ticket)
 
   if (intro === null) {
@@ -213,7 +213,7 @@ const TicketLead = ({
 
   return (
     <LayerLead
-      intro={getTicketIntro(ticket.note, first ?? '')}
+      intro={toIntro(ticket.note, first ?? '')}
       isIntroShown={isNoted && !introsFolded.includes(key) && selected === first}
       onOpenIntro={() => {
         if (part !== null && first !== undefined) {

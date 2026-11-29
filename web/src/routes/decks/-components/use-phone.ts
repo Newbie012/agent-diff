@@ -4,7 +4,7 @@ import { tapHaptic } from '@/lib/haptic'
 import { getBadgeCount } from '@/lib/panel-headline'
 
 import type { PhoneProps } from './review-phone'
-import { getPhoneView, goPhoneBack } from './review-state'
+import { getPhoneView, goPhoneBack, openPickedLayer } from './review-state'
 import { useFileSwipe } from './use-file-swipe'
 import { getNextUnreviewed, useBarOnScroll } from './use-phone-bar'
 import type { ReviewPaneProps } from './use-review-model'
@@ -62,12 +62,7 @@ const usePhone = (props: ReviewPaneProps, pane: ReturnType<typeof useReviewPane>
     listener,
     model: pane.model,
     onPickLayer: (key) => {
-      setState({
-        ...state,
-        dialog: null,
-        cursor: key,
-        layerOpen: { ...state.layerOpen, [key]: true },
-      })
+      setState(openPickedLayer(state, { key, groups: pane.model.groups }))
     },
     handlePress: (key) => {
       // Marking a file reviewed ticks under the finger, as a switch does.

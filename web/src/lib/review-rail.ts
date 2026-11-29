@@ -54,7 +54,8 @@ const getLayerGroups = (
 
 /**
  * The reading order's numbered entries: a ticket stands where its first sublayer does, and holds
- * every sublayer adiff numbers under it.
+ * every sublayer adiff numbers under it. A ticket adiff does not list leaves its sublayers as plain
+ * layers, so the rail never walks into a row it cannot draw.
  */
 const getRailEntries = (
   groups: readonly LayerGroup[],
@@ -65,19 +66,18 @@ const getRailEntries = (
   groups.forEach((group) => {
     const { ticket } = group
     const held = entries.find((entry) => entry.kind === 'ticket' && entry.number === ticket)
+    const named = tickets.find((one) => one.number === ticket)
 
-    if (ticket === null) {
+    if (ticket === null || named === undefined) {
       entries.push(group)
     } else if (held?.kind === 'ticket') {
       held.groups.push(group)
     } else {
-      const title = tickets.find((one) => one.number === ticket)?.title ?? ''
-
       entries.push({
         kind: 'ticket',
         key: ticketKey(ticket),
         number: ticket,
-        title,
+        title: named.title,
         groups: [group],
       })
     }
@@ -123,7 +123,6 @@ const getLayerOrder = (entries: readonly RailEntry[]) =>
     getEntryGroups(entry).flatMap((group) => group.files.map((path) => fileKey(group.index, path))),
   )
 
-/** What the order is now, so a request for a new one knows when it has arrived. */
 /**
  * The layers rail with the read entries folded into one row at the top, so it starts at the work
  * left. Unfolded, the read entries follow that row; the rest keep the agent's order either way. A

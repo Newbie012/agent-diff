@@ -1,7 +1,7 @@
 import type { Context, Opened } from '@/lib/review-context'
 import type { Runs } from '@/lib/review-layer-runs'
 import type { RailEntry } from '@/lib/review-rail'
-import { getLayerAt, getTicketAt, READ_LAYERS } from '@/lib/review-tree'
+import { getLayerAt, getTicketAt, READ_LAYERS, ticketKey } from '@/lib/review-tree'
 import type { TreeRow } from '@/lib/review-tree'
 import type { ReviewOutline } from '@/lib/view-types'
 
@@ -64,6 +64,21 @@ const getCursorLayer = (state: ReviewState) => getLayerAt(state.cursor)
  */
 const isLayerOpen = (state: ReviewState, key: string) =>
   state.layerOpen[key] ?? (key !== READ_LAYERS && state.cursor.startsWith(`${key}:`))
+
+/** A layer picked from the phone's sheet: the cursor moves onto it, open, and so is its ticket. */
+const openPickedLayer = (
+  state: ReviewState,
+  { key, groups }: { key: string; groups: readonly { key: string; ticket: number | null }[] },
+): ReviewState => {
+  const ticket = groups.find((group) => group.key === key)?.ticket ?? null
+  const shut = ticket === null ? null : ticketKey(ticket)
+
+  const layerOpen = Object.fromEntries(
+    Object.entries({ ...state.layerOpen, [key]: true }).filter(([candidate]) => candidate !== shut),
+  )
+
+  return { ...state, dialog: null, cursor: key, layerOpen }
+}
 
 /**
  * A rail entry opens as a layer does. A ticket also opens while the cursor is in one of its
@@ -265,6 +280,7 @@ export {
   showOnPhone,
   isEntryOpen,
   isLayerOpen,
+  openPickedLayer,
   setCursorLayerOpen,
   moveCursor,
   pickRow,

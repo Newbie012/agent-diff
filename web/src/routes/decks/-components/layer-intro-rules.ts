@@ -1,4 +1,4 @@
-import { getFileNotes, getIntro, getTicketIntro } from '@/lib/layer-prose'
+import { getFileNotes, getIntro, toIntro } from '@/lib/layer-prose'
 import { setIntroFolded } from '@/lib/review-prefs-store'
 import type { RenderedReview, ReviewLayer, ReviewTicket } from '@/lib/view-types'
 
@@ -85,7 +85,7 @@ const isHeld = (block: RenderedReview, layer: ReviewLayer, introsFolded: readonl
   return (
     ticket !== undefined &&
     getFirstPart(block, ticket)?.layer === layer &&
-    getTicketIntro(ticket.note, '') !== null &&
+    toIntro(ticket.note, '') !== null &&
     !introsFolded.includes(getTicketKey(block, ticket))
   )
 }
