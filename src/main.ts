@@ -9,6 +9,8 @@ import {
   choices,
   oneLine,
   knownIn,
+  removedIn,
+  RemovedOption,
   valuedIn,
   failure,
   fieldsOf,
@@ -189,18 +191,25 @@ const commentReply = Effect.fn("Main.commentReply")(function* (options: Options)
 })
 
 const NOTHING_WAITING =
-  "No comment is waiting. Pass --new --wait <seconds> to block until a new one arrives, and answer what you collect with `adiff comment answer --worktree . --id <id> --body '…'`."
+  "No comment is waiting. Pass --wait <seconds> to block until a new one arrives, and answer what you collect with `adiff comment answer --worktree . --id <id> --body '…'`."
+
+const WAIT_REPLACED =
+  "A newer wait on this worktree took over, so this wait ended and handed over nothing. Leave this wait ended: the newer wait is the one listening."
+
+const noteOn = (waited: Comment.Waited): Record<string, unknown> => {
+  if (waited.replaced) return { replaced: true, hint: WAIT_REPLACED }
+  return waited.comments.length === 0 ? { hint: NOTHING_WAITING } : {}
+}
 
 const commentTake = Effect.fn("Main.commentTake")(function* (options: Options) {
   const worktree = yield* required(options, "worktree")
   const wait = yield* seconds(options, "wait")
-  const handing = options["new"] === undefined ? "owed" : "new"
-  const comments =
+  const waited =
     wait > 0
-      ? yield* Comment.awaitTaken(worktree, Date.now() + wait * WAIT_UNIT, handing)
-      : yield* Comment.take(worktree, handing)
-  const hint = comments.length === 0 ? { hint: NOTHING_WAITING } : {}
-  yield* answer(options, { comments, branch: yield* Branch.nameAt(worktree), ...hint })
+      ? yield* Comment.awaitTaken(worktree, Date.now() + wait * WAIT_UNIT, randomUUID())
+      : { comments: yield* Comment.take(worktree), replaced: false }
+  const branch = yield* Branch.nameAt(worktree)
+  yield* answer(options, { comments: waited.comments, branch, ...noteOn(waited) })
 })
 
 const commentAnswer = Effect.fn("Main.commentAnswer")(function* (options: Options) {
@@ -595,8 +604,16 @@ const wanting = (name: string) => (error: MissingOption) => {
       )
 }
 
+const stillTaken = (name: string, options: Options): Effect.Effect<Options, RemovedOption> => {
+  const removed = removedIn(name, Object.keys(options))
+  return removed === undefined
+    ? Effect.succeed(options)
+    : Effect.fail(new RemovedOption({ option: removed.option, command: name, reason: removed.reason }))
+}
+
 const run = (name: string, options: Options) =>
-  onlyKnown(options, knownIn(name)).pipe(
+  stillTaken(name, options).pipe(
+    Effect.flatMap(() => onlyKnown(options, knownIn(name))),
     Effect.flatMap(() => dispatch(name, options)),
     Effect.catchTag("MissingOption", wanting(name)),
   )

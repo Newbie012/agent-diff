@@ -52,16 +52,19 @@ adiff comment take --worktree .
 Then listen for what comes next:
 
 ```bash
-adiff comment take --worktree . --new --wait 6900
+adiff comment take --worktree . --wait 6900
 ```
 
-`--new` hands back only comments this review has not handed you before: a new comment, a reply to
+A wait hands back only comments this review has not handed you before: a new comment, a reply to
 one of your answers, or a comment the reviewer reopened or restored. Comments you already took
 and are still working on never end the wait, so it wakes you only for something new. It blocks until
 such a comment arrives or the timeout in seconds elapses, then returns the same envelope.
 
-An empty `comments` array means only that the wait ran out. It is not an error and not news: run the
-same wait again and say nothing to the user about it.
+`comment take` takes no `--new` option. A command line that still passes it is refused with exit 2:
+drop the option, because `--wait` already hands over only new comments.
+
+An empty `comments` array with no `replaced` field means only that the wait ran out. It is not an
+error and not news: run the same wait again and say nothing to the user about it.
 
 Run it in the background, never in the foreground. In Claude Code that is the Bash tool with
 `run_in_background` and a `timeout` of 7200000. 6900 seconds keeps the wait under the harness's
@@ -81,17 +84,28 @@ Arm the wait as the first thing you do in a turn, before the work. A turn that i
 half-way then still leaves a listener running, and a wait armed at the end of a turn is a wait that
 often never gets armed.
 
-Keep one wait per worktree. Two waits running at once hand the same comment to both, which is two of
-you answering one comment. Before starting one, check whether one is already running.
+adiff keeps one wait per worktree. Starting a wait ends the wait that was already listening there,
+so arm one whenever you are unsure whether yours is still running. You never need to look for an old
+wait or stop one first.
 
-Re-arm it as soon as it returns, before you handle what it returned, and keep it running while you
-work. A reviewer reads at their own pace, so comments arrive minutes apart, and the whole point is
+The wait that was ended returns at once with an empty `comments` array and `"replaced": true`:
+
+```json
+{"ok":true,"comments":[],"branch":"add-invitations","replaced":true,"hint":"…"}
+```
+
+`replaced` means a newer wait on this worktree is listening in its place. Leave the replaced wait
+ended and say nothing to the user about it. Arming another one would only end the wait that took
+over. An empty answer with no `replaced` field is a wait that ran out, and that one you do run again.
+
+Re-arm it as soon as it returns comments or runs out, before you handle what it returned, and keep
+it running while you work. A reviewer reads at their own pace, so comments arrive minutes apart, and the whole point is
 that they reach you as events rather than by you asking. When you finish a piece of work, say you are
 still listening.
 
 A backgrounded wait that is killed rather than expiring is not the reviewer going quiet, and not a
 reason to stop listening. A kill loses nothing: taking is what records a comment as handed over, so a
-comment that arrived after the kill is still new to the next `--new` wait. Arm a new one.
+comment that arrived after the kill is still new to the next wait. Arm a new one.
 
 ## Answering a comment
 
@@ -168,7 +182,7 @@ answer as many comments as it addresses. When a comment is a question rather tha
 it with `adiff comment answer` too; an answer written into a commit message never reaches the
 reviewer's screen.
 
-Handle every comment in the batch. The `--new` wait you re-armed does not hand them back, so a
+Handle every comment in the batch. The wait you re-armed does not hand them back, so a
 comment you skip waits for your next plain take.
 
 ## Failure

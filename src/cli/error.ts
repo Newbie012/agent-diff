@@ -22,6 +22,12 @@ export class UnknownOption extends Data.TaggedError("UnknownOption")<{
   readonly known: ReadonlyArray<string>
 }> {}
 
+export class RemovedOption extends Data.TaggedError("RemovedOption")<{
+  readonly option: string
+  readonly command: string
+  readonly reason: string
+}> {}
+
 export class BadOption extends Data.TaggedError("BadOption")<{
   readonly option: string
   readonly given: string

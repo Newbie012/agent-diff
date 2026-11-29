@@ -28,7 +28,7 @@ describe("when the agent listens for new comments while one it took is still owe
     await driver.app.runTake(branch.worktree)
 
     // ACT
-    const waited = await driver.app.runTakeNew(branch.worktree, 1)
+    const waited = await driver.app.runTake(branch.worktree, 1)
 
     // ASSERT
     expect(waited.code).toBe(0)
@@ -43,7 +43,7 @@ describe("when the agent listens for new comments while one it took is still owe
     await driver.app.runTake(branch.worktree)
 
     // ACT
-    const waiting = driver.app.runTakeNew(branch.worktree, 30)
+    const waiting = driver.app.runTake(branch.worktree, 30)
     await driver.app.runComment({ branch: branch.name, ...commentOn(5, "a second point") })
     const waited = await waiting
 
@@ -62,7 +62,7 @@ describe("when the agent listens for new comments while one it took is still owe
 
     // ACT
     await driver.app.runReply({ branch: branch.name, to: id, body: "the imports" })
-    const waited = await driver.app.runTakeNew(branch.worktree, 30)
+    const waited = await driver.app.runTake(branch.worktree, 30)
 
     // ASSERT
     expect(bodiesOf(waited)).toEqual(["the imports"])
@@ -79,7 +79,7 @@ describe("when the agent listens for new comments while one it took is still owe
 
     // ACT
     await driver.app.runReopen({ branch: branch.name, id })
-    const waited = await driver.app.runTakeNew(branch.worktree, 30)
+    const waited = await driver.app.runTake(branch.worktree, 30)
 
     // ASSERT
     expect(bodiesOf(waited)).toEqual(["settled too early"])
@@ -96,7 +96,7 @@ describe("when the agent listens for new comments while one it took is still owe
 
     // ACT
     await driver.app.runRestore({ branch: branch.name, id })
-    const waited = await driver.app.runTakeNew(branch.worktree, 30)
+    const waited = await driver.app.runTake(branch.worktree, 30)
 
     // ASSERT
     expect(bodiesOf(waited)).toEqual(["removed too early"])
@@ -108,12 +108,46 @@ describe("when the agent listens for new comments while one it took is still owe
     const branch = await driver.branch.create()
     await driver.app.runComment({ branch: branch.name, ...commentOn(4, "being worked on") })
     await driver.app.runTake(branch.worktree)
-    await driver.app.runTakeNew(branch.worktree)
+    await driver.app.runTake(branch.worktree, 1)
 
     // ACT
     const again = await driver.app.runTake(branch.worktree)
 
     // ASSERT
     expect(bodiesOf(again)).toEqual(["being worked on"])
+  })
+})
+
+describe("when a take is given the removed --new option", () => {
+  test("then the take is refused with exit 2 and a reason saying --wait already hands over only new comments", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const branch = await driver.branch.create()
+
+    // ACT
+    const refused = await driver.app.run(["comment", "take", "--worktree", branch.worktree, "--new", "--wait", "1"])
+
+    // ASSERT
+    expect(refused.code).toBe(2)
+    expect(refused.envelope).toMatchObject({
+      ok: false,
+      error: { type: "RemovedOption", option: "new", command: "comment take" },
+    })
+    expect((refused.envelope as { error: { reason: string } }).error.reason).toContain(
+      "--wait already hands over only new comments",
+    )
+  })
+
+  test("then a take with no wait is refused with the same reason", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const branch = await driver.branch.create()
+
+    // ACT
+    const refused = await driver.app.run(["comment", "take", "--worktree", branch.worktree, "--new"])
+
+    // ASSERT
+    expect(refused.code).toBe(2)
+    expect(refused.envelope).toMatchObject({ ok: false, error: { type: "RemovedOption", option: "new" } })
   })
 })

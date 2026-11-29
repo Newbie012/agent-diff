@@ -22,6 +22,9 @@ export const statePath = (root: string, worktreePath: string): string =>
 export const watchPath = (root: string, worktreePath: string): string =>
   join(branchDir(root, worktreePath), "watch.json")
 
+export const waitPath = (root: string, worktreePath: string): string =>
+  join(branchDir(root, worktreePath), "wait.json")
+
 export const draftsPath = (root: string, worktreePath: string): string =>
   join(branchDir(root, worktreePath), "drafts.json")
 

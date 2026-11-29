@@ -119,6 +119,11 @@ export const Watching = Schema.Struct({
   lookedAt: Schema.String,
 })
 
+export const Listening = Schema.Struct({
+  wait: Schema.String,
+  since: Schema.String,
+})
+
 export const UpgradeCheck = Schema.Struct({
   note: Schema.optionalKey(Schema.String),
   checkedAt: Schema.optionalKey(Schema.String),

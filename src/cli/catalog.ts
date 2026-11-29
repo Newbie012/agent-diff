@@ -327,17 +327,11 @@ const commands: ReadonlyArray<CommandSpec> = [
         name: "wait",
         required: false,
         value: "seconds",
-        about: `Block until a comment arrives or the timeout elapses. A whole number of seconds from 1 to ${WAIT_MOST}; anything else is refused`,
-      },
-      {
-        name: "new",
-        required: false,
-        value: "flag",
-        about: "Hand over only comments this review has not handed over before, so a wait ends on something new",
+        about: `Block until a comment this review has not handed over before arrives, or the timeout elapses. One wait listens per worktree: a newer wait ends this one, which then answers with replaced. A whole number of seconds from 1 to ${WAIT_MOST}; anything else is refused`,
       },
     ],
     dataKey: "comments",
-    example: "adiff comment take --worktree . --new --wait 6900",
+    example: "adiff comment take --worktree . --wait 6900",
   },
   {
     name: "comment answer",
@@ -762,6 +756,21 @@ export const valuedIn = (name: string): ReadonlySet<string> =>
       .filter((option) => option.value !== "flag")
       .map((option) => option.name),
   ])
+
+const REMOVED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "comment take": {
+    new: "--wait already hands over only new comments, and a take with no --wait hands over every comment still owed an answer.",
+  },
+}
+
+export const removedIn = (
+  name: string,
+  given: ReadonlyArray<string>,
+): { readonly option: string; readonly reason: string } | undefined => {
+  const removed = REMOVED[name] ?? {}
+  const option = given.find((one) => Object.hasOwn(removed, one))
+  return option === undefined ? undefined : { option, reason: removed[option] ?? "" }
+}
 
 export const knownIn = (name: string): ReadonlySet<string> =>
   new Set([...KNOWN_ANYWHERE, ...(findCommand(name)?.options ?? []).map((option) => option.name)])

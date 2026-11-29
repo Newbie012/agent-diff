@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-11-25
+- **Last updated:** 2026-11-29
 
 ## Problem Statement
 
@@ -66,6 +66,7 @@ State lives under a root — `~/.adiff` by default, `ADIFF_ROOT` to override:
 <root>/branches/<slug>/inbox.jsonl   append-only submissions
 <root>/branches/<slug>/outbox.jsonl  append-only answers
 <root>/branches/<slug>/state.json    vouches, settled and removed threads, and what has been read
+<root>/branches/<slug>/wait.json     which wait is listening
 ```
 
 - **The slug is derived from the repository and the branch, not from where the worktree sits.** A
@@ -78,8 +79,8 @@ State lives under a root — `~/.adiff` by default, `ADIFF_ROOT` to override:
   key that changes shape without a migration orphans every review written before it, silently,
   which is the failure this rule exists to prevent. Adoption happens once per branch and leaves the
   contents untouched.
-- **A file the store rewrites is replaced whole.** State, layers, remarks, drafts, settings and
-  `watch.json` are written to a file beside them and renamed into place. A write over the old file
+- **A file the store rewrites is replaced whole.** State, layers, remarks, drafts, settings,
+  `watch.json` and `wait.json` are written to a file beside them and renamed into place. A write over the old file
   let a reader that came in mid-write see half of it, and a mark made at the same moment as another
   exited with an error. A reader now sees the old file or the new one.
 - **A submission is one line of JSON** carrying its id, timestamp, the HEAD it was written
@@ -92,15 +93,21 @@ State lives under a root — `~/.adiff` by default, `ADIFF_ROOT` to override:
   it until one exists. Taking with nothing owed returns an empty list and a zero exit. What taking
   writes is the time each comment was first picked up, which is how the review screen says a comment
   is waiting on the agent; taking again hands the same comments over and leaves that time alone.
-- **`--new` hands over only what this review has not handed over before.** An agent listening in
-  the background re-arms its wait after each comment, and a wait that hands back every owed comment
-  ends at once on the comment the agent is already working on, so the agent was woken over and over
-  by work it had. `comment take --new` returns only the owed comments with no recorded take time, and
-  with `--wait` it keeps waiting through owed comments that were taken, so the wait ends on something
-  new or runs out with an empty list. A reply is a comment with its own id, so it is new. Reopening a
+- **A wait hands over only what this review has not handed over before.** An agent listening in
+  the background re-arms its wait after each comment. A wait that handed back every owed comment
+  ended at once on the comment the agent was already working on, so the agent was woken over and
+  over by work it had. `comment take --wait` returns only the owed comments with no recorded take
+  time, and keeps waiting through owed comments that were taken, so the wait ends on something new
+  or runs out with an empty list. A reply is a comment with its own id, so it is new. Reopening a
   settled thread clears the take time of the comment that started it, because the reviewer saying a
-  point is open again is something the agent has not heard. Without `--new`, taking is unchanged: the
-  first take of a session collects everything still owed.
+  point is open again is something the agent has not heard. A take with no `--wait` collects
+  everything still owed, which is how a session starts.
+- **`comment take` refuses `--new`.** The option used to ask a wait for this behavior, and agents
+  left it off: the waits they armed woke them on comments they already held. Every wait now behaves
+  the way `--new` asked, and a take with no `--wait` exists to collect everything owed, so the
+  option has nothing left to choose. Passing it fails with `RemovedOption` on stderr and exit 2, and
+  the reason says `--wait` already hands over only new comments. Accepting it and ignoring it would
+  hide from a caller that its command line is out of date.
 - **An answer is what retires a comment, not the act of reading it.** A cursor that advanced on read
   made delivery at-most-once: an agent that took five comments and answered three — because it ran
   out of room, was interrupted, or simply lost track — left two that nothing would hand over again
@@ -327,6 +334,26 @@ State lives under a root — `~/.adiff` by default, `ADIFF_ROOT` to override:
   list, so a value adiff cannot honour has to fail loudly: `BadOption` on stderr with exit 2, naming
   the most it takes. Without that, a caller that asked for an hour of listening reads "nothing
   arrived" and believes it is armed.
+- **One [wait](CONTEXT.md#wait) listens per worktree, and the newest one is it.** An agent loses
+  track of a wait it left in the background, after its context is compacted or a turn is cut short,
+  and arms a second one. Two waits then both woke on the same comment, and two copies of the agent
+  answered it. A `comment take --wait` now records itself in `wait.json` as it starts. The wait that
+  was listening before it reads that record on its next poll, within half a second, and ends: exit
+  0, an empty `comments` array, `"replaced": true`, and a hint saying a newer wait on this worktree
+  took over and this one should stay ended. The older wait hands over nothing from the moment the
+  newer one starts, because the check and the hand-over happen under the lock the newer wait took
+  to record itself. A comment written while two waits overlap therefore reaches one of them.
+- **`replaced` appears only on a wait that was replaced.** A wait that ran out, a wait that handed
+  comments over and a take with no wait all answer as they did before, with no `replaced` field. An
+  agent tells "nothing arrived, listen again" from "another wait is listening, stop" by that one
+  field.
+- **A take with no `--wait` leaves the listening wait alone.** It is one read and it is over, so
+  there is no second listener to end. An agent runs a plain take at the start of a session to
+  collect everything it owes while its wait keeps running. A plain take hands over every owed
+  comment whether or not a wait handed it over earlier, which is what it is for. The comments it
+  collects are recorded as taken, so the wait keeps listening through them.
+- **A wait that was killed leaves its record behind, and the next wait writes over it.** Nothing
+  reads the record except a running wait checking whether it is still the one listening.
 - **Missing files read as empty.** A worktree that has never been reviewed has an empty inbox and
   default state, not a failure.
 
@@ -348,9 +375,12 @@ Behaviors that must be covered:
 
 - A comment written by the reviewer is handed to the agent with its anchor intact.
 - A comment with no answer is handed over again on the next take, and stops once it has one.
-- A wait for new comments runs out empty while the only owed comment was already taken, and ends on a
-  comment written during the wait, on a reply, on a settled comment the reviewer reopened, and on a removed one they restored; a
-  plain take still hands over every owed comment.
+- A wait runs out empty while the only owed comment was already taken, and ends on a comment written
+  during the wait, on a reply, on a settled comment the reviewer reopened, and on a removed one they
+  restored; a take with no wait still hands over every owed comment; a take given `--new` is refused.
+- A second wait started on a worktree ends the first one with no comments and `replaced`, a comment
+  written afterwards is handed to the second wait alone, a wait that runs out carries no `replaced`,
+  and a take with no wait leaves the listening wait running.
 - A comment written after the agent caught up is handed over on the next take.
 - An answer written by the agent reaches the reviewer against the comment it belongs to.
 - A settled thread reads as settled to both sides, and an agent cannot settle one.

@@ -19,6 +19,7 @@ export {
   commandNames,
   findCommand,
   knownIn,
+  removedIn,
   nearestCommand,
   valuedIn,
   verbsUnder,
@@ -27,6 +28,7 @@ export { failure, fieldsOf, narrow, strangeField } from "./report.ts"
 export type { CommandSpec, OptionSpec } from "./catalog.ts"
 export {
   BadOption,
+  RemovedOption,
   MissingOption,
   RegistryUnanswered,
   UnknownCommand,

@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { Effect, Layer } from "effect"
+import { Effect, Layer, Option } from "effect"
 import { GitLive } from "../../../service/git/index.ts"
 import {
   branchDir,
@@ -95,6 +95,14 @@ export class AgentTestDriver {
     const read = Effect.gen(function* () {
       const store = yield* Store
       return yield* store.inbox(worktree)
+    })
+    return Effect.runPromise(read.pipe(Effect.provide(storeAt(this.state.storeRoot).pipe(Layer.provide(GitLive)))))
+  }
+
+  async listeningWait(worktree: string): Promise<string | undefined> {
+    const read = Effect.gen(function* () {
+      const store = yield* Store
+      return Option.getOrUndefined(yield* store.listening(worktree))?.wait
     })
     return Effect.runPromise(read.pipe(Effect.provide(storeAt(this.state.storeRoot).pipe(Layer.provide(GitLive)))))
   }
