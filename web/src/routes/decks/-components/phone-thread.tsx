@@ -257,7 +257,9 @@ const PhoneThread = (props: LineThreadProps) => {
           <Avatar isMine={newest.author === 'you'} />
           {newest.author === 'you' ? 'You' : 'Agent'}
         </span>
-        <span className='line-clamp-3 ps-5.5 text-base/6 text-foreground'>{newest.body}</span>
+        <span className='line-clamp-3 ps-5.5 text-base/6 wrap-anywhere text-foreground'>
+          {newest.body}
+        </span>
       </button>
       {props.settledHere === null || props.settledHere === undefined ? null : (
         <div className='flex px-3.5 pt-2 text-sm'>

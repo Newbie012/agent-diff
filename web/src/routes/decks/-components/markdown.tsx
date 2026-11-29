@@ -64,7 +64,7 @@ const Markdown = ({
 }) => (
   <div
     className={cn(
-      'prose max-w-none prose-code-chips prose-links text-foreground prose-tokens prose-p:my-2 prose-code:before:content-none prose-code:after:content-none prose-ul:my-2',
+      'prose max-w-none prose-code-chips prose-links text-foreground prose-tokens prose-p:my-2 prose-code:before:content-none prose-code:after:content-none prose-pre:contain-inline-size prose-ul:my-2',
       className,
     )}
   >

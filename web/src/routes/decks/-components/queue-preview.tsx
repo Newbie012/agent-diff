@@ -42,7 +42,7 @@ const LastMessage = ({ last }: { last: NonNullable<Row['last']> }) => {
           {now === 0 ? '' : getRelativeTime(last.at, now)}
         </span>
       </div>
-      <p className='m-0 line-clamp-2 text-sm/5 text-muted-foreground'>{last.body}</p>
+      <p className='m-0 line-clamp-2 text-sm/5 wrap-anywhere text-muted-foreground'>{last.body}</p>
     </div>
   )
 }
