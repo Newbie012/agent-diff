@@ -8,7 +8,8 @@ to review, and it is where you pick one.
 Six columns: `BRANCH`, `FILES`, `+` and `-` for the lines added and removed, `LAYERS`, and `STATE`.
 
 `LAYERS` reads `2 layers` where the agent published a reading order over the diff, and `2 stale` once
-the branch has moved past the commit that order was written for. [Layers](Layers) covers both.
+the branch has moved past the commit that order was written for. A ticket counts once, however many
+parts it holds. [Layers](Layers) covers both.
 
 `STATE` carries whatever is true of the branch, in this order: `here` for the branch you are standing
 in, `on <ref>` when the branch is diffed against a ref you set rather than the one it is stacked on,

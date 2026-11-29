@@ -1,8 +1,12 @@
 import type { ProseAnchor } from "../domain/layers/index.ts"
+import type { ReportedTicket } from "../review/index.ts"
 import { CONTEXT_STEPS, isReviewed, layerFiles, layerHolds, readIn } from "./files.ts"
 import { treeWidth } from "./layout.ts"
+import { standMark } from "./marks.ts"
+import { threadsOnFiles } from "./notes.ts"
 import { type LayerRow, onLayers, selectedLayer, type TuiState } from "./state.ts"
-import { clip, wordWrapped, wrapped } from "./words.ts"
+import { firstSublayer, sublayerInset, sublayersOf, ticketOf, ticketShut } from "./tickets.ts"
+import { clip, counted, wordWrapped, wrapped } from "./words.ts"
 
 export const proseFor = (state: TuiState, path: string): ReadonlyArray<ProseAnchor> => {
   if (!onLayers(state)) return []
@@ -22,27 +26,26 @@ export const layerOpen = (state: TuiState, layerIndex: number): boolean =>
 
 const TITLE_ROWS = 2
 
+const heldLines = (text: string, room: number, most: number): ReadonlyArray<string> => {
+  const lines = wordWrapped(text, room)
+  const held = lines.slice(0, most)
+  const last = held.at(-1) ?? ""
+  return lines.length > most ? [...held.slice(0, -1), clip(`${last} …`, room)] : held
+}
+
 const titleRows = (
   state: TuiState,
   layerIndex: number,
   room: number,
   marked: boolean,
-): ReadonlyArray<LayerRow> => {
-  const lines = wordWrapped(state.layers[layerIndex]?.title ?? "", room)
-  const heldLines = lines.slice(0, TITLE_ROWS)
-  const last = heldLines.at(-1) ?? ""
-  const said =
-    lines.length > TITLE_ROWS
-      ? [...heldLines.slice(0, -1), clip(`${last} …`, room)]
-      : heldLines
-  return said.map((text, at) => ({
+): ReadonlyArray<LayerRow> =>
+  heldLines(state.layers[layerIndex]?.title ?? "", room, TITLE_ROWS).map((text, at) => ({
     index: layerIndex,
     kind: "title" as const,
     text,
     lead: at === 0,
     here: at === 0 && marked,
   }))
-}
 
 const shortDir = (dir: string, room: number): string => {
   const whole = `${dir}/`
@@ -175,15 +178,103 @@ const layerCard = (
   return [...titleRows(state, index, room.title, marked), ...body]
 }
 
+const NOTE_ROWS = 2
+
+export const ticketRead = (state: TuiState, ticket: ReportedTicket): { done: number; all: number } => {
+  const sublayers = sublayersOf(ticket)
+  return { done: sublayers.filter((at) => layerDone(state, at)).length, all: sublayers.length }
+}
+
+export const ticketDone = (state: TuiState, ticket: ReportedTicket): boolean => {
+  const read = ticketRead(state, ticket)
+  return read.all > 0 && read.done === read.all
+}
+
+const setIn = (room: LayerRoom, inset: number): LayerRoom => ({
+  title: Math.max(4, room.title - inset),
+  dir: Math.max(4, room.dir - inset),
+  file: Math.max(4, room.file - inset),
+})
+
+const sublayerCard = (
+  state: TuiState,
+  index: number,
+  room: LayerRoom,
+  shown: ReadonlySet<number>,
+): ReadonlyArray<LayerRow> => {
+  const inset = sublayerInset(state)
+  return layerCard(state, index, setIn(room, inset), shown).map((row) => Object.assign({}, row, { inset }))
+}
+
+const openSaid = (state: TuiState, ticket: ReportedTicket): string => {
+  if (!ticketShut(state, ticket)) return ""
+  const threads = threadsOnFiles(state, sublayersOf(ticket).flatMap((at) => layerFiles(state, at)))
+  return threads.open > 0 ? ` · ${threads.open}${standMark(threads.stand)}` : ""
+}
+
+const ticketCount = (state: TuiState, ticket: ReportedTicket, room: number): ReadonlyArray<LayerRow> => {
+  const read = ticketRead(state, ticket)
+  const files = counted(ticket.files.length, "file")
+  const said = `${files}${linesSaid(ticket)} · ${read.done}/${read.all} parts${openSaid(state, ticket)}`
+  return textRows(firstSublayer(ticket), said, room, "count")
+}
+
+const ticketHead = (state: TuiState, ticket: ReportedTicket, room: LayerRoom): ReadonlyArray<LayerRow> => {
+  const index = firstSublayer(ticket)
+  const marked = ticketShut(state, ticket) && sublayersOf(ticket).some((at) => holdsCursor(state, at))
+  const title = heldLines(ticket.title, room.title, TITLE_ROWS).map((text, at) => ({
+    index,
+    kind: "ticket" as const,
+    text,
+    lead: at === 0,
+    here: at === 0 && marked,
+  }))
+  return [...title, ...ticketCount(state, ticket, room.dir)]
+}
+
+const ticketNote = (ticket: ReportedTicket, room: number): ReadonlyArray<LayerRow> =>
+  ticket.note.trim().length === 0
+    ? []
+    : heldLines(ticket.note, room, NOTE_ROWS).map((text) => ({
+        index: firstSublayer(ticket),
+        kind: "note" as const,
+        text,
+        lead: false,
+      }))
+
+const ticketCard = (
+  state: TuiState,
+  ticket: ReportedTicket,
+  room: LayerRoom,
+  shown: ReadonlySet<number>,
+): ReadonlyArray<LayerRow> => {
+  const head = ticketHead(state, ticket, room)
+  if (ticketShut(state, ticket)) return head
+  const sublayers = sublayersOf(ticket).flatMap((at) => sublayerCard(state, at, room, shown))
+  return [...head, ...ticketNote(ticket, room.file), ...sublayers]
+}
+
+const cardAt = (
+  state: TuiState,
+  index: number,
+  room: LayerRoom,
+  shown: ReadonlySet<number>,
+): ReadonlyArray<LayerRow> => {
+  const ticket = ticketOf(state, index)
+  if (ticket === undefined) return layerCard(state, index, room, shown)
+  return firstSublayer(ticket) === index ? ticketCard(state, ticket, room, shown) : []
+}
+
 export const layerRows = (
   state: TuiState,
   room: LayerRoom,
   shown: ReadonlySet<number>,
 ): ReadonlyArray<LayerRow> =>
-  state.layers.flatMap((_, index) => [
-    ...(index > 0 ? [{ index, kind: "gap" as const, text: "", lead: false }] : []),
-    ...layerCard(state, index, room, shown),
-  ])
+  state.layers.flatMap((_, index) => {
+    const card = cardAt(state, index, room, shown)
+    if (card.length === 0) return []
+    return [...(index > 0 ? [{ index, kind: "gap" as const, text: "", lead: false }] : []), ...card]
+  })
 
 const nearFirst = (state: TuiState): ReadonlyArray<number> =>
   state.layers
@@ -219,7 +310,8 @@ const restingAt = (
   height: number,
   layerIndex: number,
 ): number => {
-  const first = Math.max(0, rows.findIndex((row) => row.index === layerIndex))
+  const first = rows.findIndex((row) => row.index === layerIndex)
+  if (first === -1) return rows.findIndex((row) => row.here === true) - Math.floor(height / 2)
   const block = rows.findLastIndex((row) => row.index === layerIndex) - first + 1
   return block >= height ? first : first - Math.floor((height - block) / 2)
 }

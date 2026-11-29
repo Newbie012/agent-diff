@@ -251,6 +251,49 @@ together. So a layer may hold [sublayers](CONTEXT.md#sublayer), and a layer that
   what a reviewer reads. The answer says `sublayer`, because `parts` already names the files of a
   layer.
 
+### The rail draws a ticket above its sublayers
+
+The terminal drew a nested document as fourteen flat rows numbered by position, so the reviewer saw
+"6" where the agent was told "2.3". Everywhere the terminal names a layer it now names its address.
+
+- **A ticket is a row of its own.** It carries its number, its title, and a line that rolls up its
+  sublayers: files, added and removed lines, and how many parts are read, as `1/3 parts`. A ticket
+  whose parts are all read takes the check in place of its number. While it is folded shut, the line
+  also carries the count and mark of the loudest open comment on its parts' files, counted as the
+  file rows count them, because the rows that would show it are hidden. An open ticket shows no
+  count, because each file row under it shows its own.
+- **A ticket's parts sit under its title, set in.** Each part is a full layer row numbered by its
+  address, 2.1, 2.2. A closed part shows its count line under its title, and an open one its files,
+  set in under the part's title. The parts' titles line up under the longest address the rail
+  holds, so 2.9 and 2.10 start their titles in the same column.
+  An open ticket shows its note under its count line, cut to two lines, because a ticket has no code
+  for the diff to show the note beside.
+- **Folding works one level at a time.** On a part, the key that closes a layer closes the part, and
+  pressed again it closes the ticket. The key that opens a layer opens a closed ticket first, then the
+  part. A ticket folded shut with the cursor inside it carries the cursor on its title row, as a layer
+  does. Moving onto a part opens its ticket.
+- **Moving file to file runs through a ticket's parts in order,** and on to the next layer, because
+  the parts stand in the reading order where the ticket stood.
+- **The header says where the reviewer is.** While the rail shows layers, the header reads
+  `layer 2 of 4 · part 2 of 3  3 of 7 in layer 2.2` in a part and `layer 3 of 4  1 of 2 in layer 3`
+  in a plain layer. The first count runs to the answer's `topLevel`, and the second is the file's
+  place in the layer being read. In the `not in any layer` layer it reads
+  `1 of 2 not in any layer`. The file tree's header keeps `file 3 of 7`.
+- **Every count of layers is the answer's `topLevel`.** The branch list's `LAYERS` column and the
+  bug report's `reading order` line count a ticket once, so a document of three entries reads
+  `3 layers` however many parts its ticket holds. The terminal takes the number from the answer.
+- **Finishing a layer names what comes next.** Marking the last unread file of a layer adds
+  `Layer 2.2 read · next 2.3 Accept flow in the web app` to the message that names the marked file. When that finishes a ticket, it reads
+  `Layer 2 read · next 3 Roles and permissions`, because the whole ticket ends there. A ticket that
+  comes next is named by its first part. With nothing after it, the message is `Layer 4 read`, and
+  once every file is read it is `every file reviewed`, as before. `M`, which marks and moves on, adds
+  the same words. Finishing the `not in any layer` layer adds nothing after `marked <path>`, because
+  that layer has no address on screen.
+- **Lines another part explains name it by address.** A folded run reads `layer 2.1 explains them`.
+- **A part whose code changed loses its check, and so does its ticket.** A file read before its code
+  changed is no longer read ([PRD 005](005-vouching-and-progress.md)), so the part goes back to its
+  number and its count, and its ticket goes back to its number with one part fewer read.
+
 ### Prose sits beside the code it describes
 
 A layer is an ordered list of blocks: prose, then the code that prose introduces, then more of
@@ -303,7 +346,8 @@ commit the branch is on, and says a new revision is needed. Writing one supersed
 
 Covered at the two boundaries ([ADR-003](../adr/ADR-003-blackbox-testdriver.md)): the command
 surface in `src/testing/layers.test.ts` and `src/testing/a-ticket-read-as-sublayers.test.ts`, the
-terminal in `src/testing/layers-rail.test.ts`.
+terminal in `src/testing/layers-rail.test.ts` and
+`src/testing/a-ticket-in-the-rail.test.ts`.
 
 - An agent writes a layers and a reviewer reads back the same layers in the same order.
 - A layers that claims one of two changed files reports the other as uncovered, on writing and on
@@ -352,6 +396,25 @@ terminal in `src/testing/layers-rail.test.ts`.
 - `file review --layer 2` on a ticket is refused, naming its sublayers.
 - A comment on code a sublayer explains is handed over with the sublayer's title, its address and
   its ticket's title.
+- The rail draws a ticket's row with its number, title and `0/3 parts`, its parts under it
+  numbered 2.1 to 2.3, and folds the ticket shut on a second press of the closing key.
+- A ticket folded shut shows the count of open comments its parts hold, a comment on a deleted line
+  of a part's file among them. An open ticket shows no count.
+- A second press of the opening key on a ticket it just opened opens the part.
+- The header reads `layer 2 of 3 · part 2 of 3  1 of 1 in layer 2.2` in a part,
+  `layer 3 of 3  1 of 1 in layer 3` in a plain layer, and `1 of 1 not in any layer` in the files no
+  layer claims, with no `file 5 of 5` beside any of them.
+- The branch list reads `3 layers` and the bug report `reading order: 3 layers` for three entries
+  whose ticket holds three parts.
+- Marking the last file of a part reads `Layer 2.1 read · next 2.2 …`, and marking the last file of
+  the last part reads `Layer 2 read · next 3 …` and gives the ticket its check.
+- Marking the last file of a plain layer before a ticket reads `Layer 1 read · next 2.1 …`, with `m`
+  and with `M`. Marking the last layer reads `Layer 3 read` with nothing next. Marking the last file
+  no layer claims names the file alone.
+- A part whose file changed after it was read goes back to its number, and its ticket reads
+  `2/3 parts`.
+- A ticket of ten parts starts the titles of 2.9 and 2.10 in the same column.
+- A run another part claims names that part by its address.
 
 ## Out of Scope
 
