@@ -1,15 +1,13 @@
+import type { RenderedMedia, RenderedTake, RenderedWording } from './block-types.ts'
 import type { StoryBlock } from './deck-schema.ts'
 import type {
-  LayerFields,
-  LayerProse,
-  LayerSpan,
-  ReviewLayer,
-  ReviewTicket,
-} from './layer-types.ts'
-import type { FileMark, LineMark, ThreadSection, ThreadStand } from './mark-types.ts'
-
-/** The layer types live in `layer-types.ts`; every view type is still read from here. */
-export type { LayerFields, LayerProse, LayerSpan, ReviewLayer, ReviewTicket }
+  CommentMark,
+  FileMark,
+  LayerPart,
+  LineMark,
+  ThreadSection,
+  ThreadStand,
+} from './mark-types.ts'
 
 /** What a fold of unchanged lines hides: their first and last line in the new file. */
 export interface RowFold {
@@ -74,6 +72,68 @@ export interface RenderedReviewFile extends RenderedFile {
   blob: string
   /** These rows run from the version marked reviewed to now, not from the base. */
   isSince?: boolean
+}
+
+export interface LayerSpan {
+  path: string
+  start: number
+  end: number
+}
+
+/** A piece of a layer's note, placed before a line of a file, or after it. */
+export interface LayerProse {
+  path: string
+  line: number
+  markdown: string
+  after: boolean
+}
+
+export interface ReviewLayer extends CommentMark {
+  /** The number the screen shows, as adiff gives it: `3`, or `2.2` for a sublayer. */
+  address: string
+  /** A sublayer's ticket by its number, and its place under it from 1; null for others. */
+  ticket: number | null
+  sublayer: number | null
+  title: string
+  note: string
+  /** The note in pieces, in the order the agent wrote them. */
+  prose: LayerProse[]
+  files: string[]
+  /** The lines the layer explains: new-file lines, or old ones for a removed line. */
+  spans: LayerSpan[]
+  read: string[]
+  vanished: string[]
+  /** The lines inside the layer's own spans, so a file several layers share counts its part. */
+  added: number
+  removed: number
+  /** Whether adiff calls the layer read: every file in it is. */
+  isDone: boolean
+  /** The `not in any layer` layer adiff adds for the changed lines no layer claims. */
+  isRemainder: boolean
+  /** One per file the layer names, with that file's lines inside the layer's spans. */
+  parts: LayerPart[]
+}
+
+/** A layer that holds sublayers; every count is adiff's rollup of them, never the page's. */
+export interface ReviewTicket extends CommentMark {
+  number: number
+  address: string
+  title: string
+  note: string
+  /** Its sublayers' positions in the review's `layers`, from 1. */
+  layers: number[]
+  sublayers: number
+  sublayersDone: number
+  files: string[]
+  added: number
+  removed: number
+  isDone: boolean
+}
+
+/** What `layers show` answers about the layers, as the page keeps it. */
+export interface LayerFields {
+  layers: ReviewLayer[]
+  tickets: ReviewTicket[]
 }
 
 export interface ReviewTurn {
@@ -173,39 +233,6 @@ export interface ReviewStub {
 }
 
 export type ReviewOutline = Omit<RenderedReview, 'kind' | 'title'>
-
-export interface RenderedMedia {
-  kind: 'media'
-  title: string | undefined
-  shots: {
-    label: string
-    src: string
-    alt: string
-    width: number | undefined
-    story: string | undefined
-  }[]
-}
-
-export interface RenderedTake {
-  kind: 'take'
-  markdown: string
-}
-
-export interface WordSegment {
-  op: 'same' | 'add' | 'del'
-  text: string
-}
-
-export interface RenderedWordingRow {
-  label: string | undefined
-  segments: WordSegment[]
-}
-
-export interface RenderedWording {
-  kind: 'wording'
-  title: string | undefined
-  rows: RenderedWordingRow[]
-}
 
 export interface RenderedSource {
   path: string

@@ -27,7 +27,6 @@ import type { ReactNode } from 'react'
 
 import { useReviewPrefs } from '@/hooks/use-review-prefs'
 
-import { LayersSheet } from './review-layers-sheet'
 import { useAgentActions } from './review-more-agent'
 import { CodeSizeRow, MoreGroup } from './review-more-rows'
 import type { MoreAction } from './review-more-rows'
@@ -211,4 +210,6 @@ const MoreActions = ({
   )
 }
 
-export { LayersSheet, MoreActions }
+export { MoreActions }
+
+export { LayersSheet } from './review-layers-sheet'
