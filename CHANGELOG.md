@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.209
+
+### Added
+
+- **Page** — the `adiff-web` skill installs with `--skill adiff-web` and teaches an agent to hand a review over in the browser.
+
+- **Upgrade** — `adiff upgrade` names both skills, `adiff` and `adiff-web`, in the command that updates them.
+
 ## 0.1.0-alpha.208
 
 ### Added
