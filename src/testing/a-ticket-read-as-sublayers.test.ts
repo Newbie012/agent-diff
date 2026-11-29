@@ -270,7 +270,13 @@ describe("when an agent writes a plain layer with an empty list of sublayers bes
     await using driver = await TestDriver.create()
     const branch = await driver.branch.create(fiveFiles)
     const emptied: LayersInput = {
-      layers: flat.layers.map((layer) => ({ ...layer, layers: [] })),
+      layers: [
+        { title: "Shared plumbing", spans: whole("src/plumbing.ts"), layers: [] },
+        { title: MODEL, spans: whole("src/model.ts"), layers: [] },
+        { title: MAIL, spans: whole("src/mail.ts"), layers: [] },
+        { title: ACCEPT, spans: whole("src/accept.ts"), layers: [] },
+        { title: "Roles and permissions", spans: whole("src/roles.ts"), layers: [] },
+      ],
     }
 
     // ACT
