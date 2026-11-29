@@ -11,6 +11,7 @@ import {
   type Settings,
   type StoredDraft,
   type Watching,
+  type Listening,
   type StoredLayers,
   type StoredRemarks,
   type UpgradeCheck,
@@ -26,6 +27,7 @@ import {
   statePath,
   draftsPath,
   watchPath,
+  waitPath,
   layersPath,
   remarksPath,
   upgradePath,
@@ -82,11 +84,23 @@ type Shape = {
   readonly take: (
     worktreePath: string,
     at: string,
-    handing?: Handing,
   ) => Effect.Effect<ReadonlyArray<Batch>, StoreUnreadable | StoreUnwritable>
+  readonly takeListening: (
+    worktreePath: string,
+    at: string,
+    wait: string,
+  ) => Effect.Effect<Option.Option<ReadonlyArray<Batch>>, StoreUnreadable | StoreUnwritable>
+  readonly listen: (
+    worktreePath: string,
+    wait: string,
+    since: string,
+  ) => Effect.Effect<void, StoreUnwritable>
   readonly owed: (
     worktreePath: string,
   ) => Effect.Effect<ReadonlyArray<Batch>, StoreUnreadable>
+  readonly listening: (
+    worktreePath: string,
+  ) => Effect.Effect<Option.Option<Listening>, StoreUnreadable>
   readonly watching: (
     worktreePath: string,
   ) => Effect.Effect<Option.Option<Watching>, StoreUnreadable>
@@ -189,6 +203,7 @@ const asLayers = decoded(Wire.StoredLayers)
 const asRemarks = decoded(Wire.StoredRemarks)
 const asDrafts = decoded(Wire.Drafts)
 const asWatching = decoded(Wire.Watching)
+const asListening = decoded(Wire.Listening)
 
 const linesOf = (raw: string): ReadonlyArray<string> =>
   raw.split("\n").filter((line) => line.trim().length > 0)
@@ -225,10 +240,6 @@ const parseRemarks = Effect.fn("Store.parseRemarks")(function* (path: string, ra
 })
 
 type Reader = (worktreePath: string) => Effect.Effect<BranchState, StoreUnreadable>
-type Changer = (
-  worktreePath: string,
-  change: (was: BranchState) => BranchState,
-) => Effect.Effect<void, StoreUnreadable | StoreUnwritable>
 type Inbox = (worktreePath: string) => Effect.Effect<ReadonlyArray<Batch>, StoreUnreadable>
 type Spoken = (worktreePath: string) => Effect.Effect<ReadonlyArray<StoredAnswer>, StoreUnreadable>
 
@@ -242,10 +253,27 @@ const takes =
     taken: { ...Object.fromEntries(ids.map((id) => [id, at])), ...was.taken },
   })
 
-export type Handing = "owed" | "new"
+type Handing = "owed" | "new"
 
-const cursorOps = (state: Reader, inbox: Inbox, spoken: Spoken, changeState: Changer) => {
-  const handedIn = Effect.fn("Store.handedIn")(function* (worktreePath: string, handing: Handing) {
+type Saver = (worktreePath: string, next: BranchState) => Effect.Effect<void, StoreUnwritable>
+type Holder = <A, E, R>(
+  worktreePath: string,
+  work: Effect.Effect<A, E, R>,
+) => Effect.Effect<A, E | StoreUnwritable, R>
+type Listener = (worktreePath: string) => Effect.Effect<Option.Option<Listening>, StoreUnreadable>
+
+type Handed = (
+  worktreePath: string,
+  handing: Handing,
+) => Effect.Effect<ReadonlyArray<Batch>, StoreUnreadable>
+type Marked = (
+  worktreePath: string,
+  at: string,
+  handing: Handing,
+) => Effect.Effect<ReadonlyArray<Batch>, StoreUnreadable | StoreUnwritable>
+
+const handedOps = (state: Reader, inbox: Inbox, spoken: Spoken): Handed =>
+  Effect.fn("Store.handedIn")(function* (worktreePath: string, handing: Handing) {
     const batches = yield* inbox(worktreePath)
     const current = yield* state(worktreePath)
     const answered = new Set((yield* spoken(worktreePath)).map((entry) => entry.comment))
@@ -261,16 +289,45 @@ const cursorOps = (state: Reader, inbox: Inbox, spoken: Spoken, changeState: Cha
     })
   })
 
+const cursorOps = (handedIn: Handed, state: Reader, saveState: Saver, holdingState: Holder) => {
   const owedIn = (worktreePath: string) => handedIn(worktreePath, "owed")
 
-  const take = Effect.fn("Store.take")(function* (worktreePath: string, at: string, handing: Handing = "owed") {
+  const marked = Effect.fn("Store.marked")(function* (worktreePath: string, at: string, handing: Handing) {
     const batches = yield* handedIn(worktreePath, handing)
     const ids = idsIn(batches)
-    if (ids.length > 0) yield* changeState(worktreePath, takes(ids, at))
+    if (ids.length > 0) yield* saveState(worktreePath, takes(ids, at)(yield* state(worktreePath)))
     return batches
   })
 
-  return { take, owed: owedIn }
+  const take = Effect.fn("Store.take")(function* (worktreePath: string, at: string) {
+    const seen = yield* handedIn(worktreePath, "owed")
+    return seen.length === 0 ? seen : yield* holdingState(worktreePath, marked(worktreePath, at, "owed"))
+  })
+
+  return { take, marked, owed: owedIn }
+}
+
+const waitOps = (handedIn: Handed, marked: Marked, holdingState: Holder, listening: Listener) => {
+  const heldBy = (worktreePath: string, wait: string): Effect.Effect<boolean, StoreUnreadable> =>
+    Effect.map(listening(worktreePath), (found) => Option.isSome(found) && found.value.wait === wait)
+
+  const markedFor = Effect.fn("Store.markedFor")(function* (worktreePath: string, at: string, wait: string) {
+    if (!(yield* heldBy(worktreePath, wait))) return Option.none<ReadonlyArray<Batch>>()
+    return Option.some(yield* marked(worktreePath, at, "new"))
+  })
+
+  const takeListening = Effect.fn("Store.takeListening")(function* (
+    worktreePath: string,
+    at: string,
+    wait: string,
+  ) {
+    if (!(yield* heldBy(worktreePath, wait))) return Option.none<ReadonlyArray<Batch>>()
+    const seen = yield* handedIn(worktreePath, "new")
+    if (seen.length === 0) return Option.some(seen)
+    return yield* holdingState(worktreePath, markedFor(worktreePath, at, wait))
+  })
+
+  return { takeListening }
 }
 
 const settingsOps = (root: string) => {
@@ -544,7 +601,16 @@ const watchOps = (root: string, keyOf: KeyOf) => {
     yield* wrote(path, JSON.stringify({ lookedAt: at }))
   })
 
-  return { watching, noteWatching }
+  const listening = Effect.fn("Store.listening")(function* (worktreePath: string) {
+    const key = yield* keyOf(worktreePath)
+    const path = waitPath(root, key)
+    const raw = yield* readOptional(path)
+    if (Option.isNone(raw)) return Option.none<Listening>()
+    const value = yield* jsonOf(path, raw.value)
+    return Option.some(yield* asListening(path, value))
+  })
+
+  return { watching, noteWatching, listening }
 }
 
 const draftsOps = (root: string, keyOf: KeyOf) => {
@@ -602,13 +668,21 @@ const stateOps = (root: string, keyOf: KeyOf) => {
     yield* writeState(path, next)
   })
 
+  const holdingState = <A, E, R>(
+    worktreePath: string,
+    work: Effect.Effect<A, E, R>,
+  ): Effect.Effect<A, E | StoreUnwritable, R> =>
+    Effect.gen(function* () {
+      const key = yield* keyOf(worktreePath)
+      yield* ensureDir(branchDir(root, key))
+      return yield* alone(`${statePath(root, key)}.lock`, STATE_LOCK, work)
+    }).pipe(Effect.withSpan("Store.holdingState"))
+
   const changeState = Effect.fn("Store.changeState")(function* (
     worktreePath: string,
     change: (was: BranchState) => BranchState,
   ) {
-    const key = yield* keyOf(worktreePath)
-    yield* ensureDir(branchDir(root, key))
-    yield* alone(`${statePath(root, key)}.lock`, STATE_LOCK, under(worktreePath, change))
+    yield* holdingState(worktreePath, under(worktreePath, change))
   })
 
   const under = Effect.fn("Store.under")(function* (
@@ -618,14 +692,21 @@ const stateOps = (root: string, keyOf: KeyOf) => {
     yield* saveState(worktreePath, change(yield* state(worktreePath)))
   })
 
-  return { state, saveState, changeState }
+  return { state, saveState, changeState, holdingState }
 }
 
 const makeStore = (root: string, git: Identity, keyOf: KeyOf): Shape => {
   const { submit, inbox } = inboxOps(root, keyOf)
-  const { state, saveState, changeState } = stateOps(root, keyOf)
+  const { state, saveState, changeState, holdingState } = stateOps(root, keyOf)
   const talk = answerOps(root, keyOf)
-  const cursors = cursorOps(state, inbox, talk.answers, changeState)
+  const watch = watchOps(root, keyOf)
+  const handedIn = handedOps(state, inbox, talk.answers)
+  const { marked, ...cursors } = cursorOps(handedIn, state, saveState, holdingState)
+  const waits = waitOps(handedIn, marked, holdingState, watch.listening)
+  const listen = Effect.fn("Store.listen")(function* (worktreePath: string, wait: string, since: string) {
+    const key = yield* keyOf(worktreePath)
+    yield* holdingState(worktreePath, wrote(waitPath(root, key), JSON.stringify({ wait, since })))
+  })
   return {
     root,
     branchAt: git.headOf,
@@ -640,9 +721,11 @@ const makeStore = (root: string, git: Identity, keyOf: KeyOf): Shape => {
     ...talk,
     ...layersOps(root, keyOf),
     ...remarksOps(root, keyOf),
-    ...watchOps(root, keyOf),
+    ...watch,
+    listen,
     ...draftsOps(root, keyOf),
     ...cursors,
+    ...waits,
   }
 }
 

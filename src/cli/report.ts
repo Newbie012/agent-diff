@@ -124,6 +124,11 @@ const ADVICE: Readonly<Record<string, Advice>> = {
       "That option is not one this command takes. `adiff <command> --help` lists the options it does.",
     retriable: false,
   },
+  RemovedOption: {
+    exit: USAGE,
+    suggestion: "This command no longer takes that option. Run it again without the option; the reason is named above.",
+    retriable: false,
+  },
   BadOption: {
     exit: USAGE,
     suggestion: "That value is not one the option allows. The allowed ones are named above.",

@@ -88,12 +88,12 @@ Four commands are the whole loop for the agent working in the branch. The skill 
 needs nothing from this page. Read on if you are wiring an agent in yourself.
 
     adiff comment take --worktree .
-    adiff comment take --worktree . --new --wait 6900
+    adiff comment take --worktree . --wait 6900
     adiff comment answer --worktree . --id <id> --body "what you did about it"
     adiff review pane --repo <repo> --branch <branch>
 
 `comment take` collects the comments this branch is still owed an answer on. The first take of a session
-collects all of them; after that, the agent listens with `--new`:
+collects all of them; after that, the agent listens with `--wait`:
 
     {"ok":true,"comments":[{"id":"1c43cb55","file":"src/api/invitations.ts","side":"new",
      "start":12,"end":13,"head":"63c11ce3",
@@ -118,27 +118,30 @@ on that turn as `choices`. Picking one is an ordinary reply.
 driver.ts`. `comment list` reports the latest line as `doing`, with `body` and `at`, until an answer, a
 settle or a remove clears it.
 
-## The take rule, `--new` and `--wait`
+## The take rule and `--wait`
 
 `--wait` blocks until a comment arrives or that many seconds elapse, and takes a whole number from 1 to
 86400. Anything else is refused on stderr with exit `2`, because an instant empty answer reads exactly
 like a wait that expired. An empty `comments` array means the wait ran out with nothing new, which is
 not a failure.
 
-`--new` hands over only comments this review has not handed over before. A reply to an answer is a new
-comment, and so is a comment the reviewer settled and then reopened. Without it, a wait ends at once
-while any comment is still owed an answer, so an agent working on one comment would be woken by that
-same comment over and over. With it, the wait ends only on something new.
+A wait hands over only comments this review has not handed over before. A reply to an answer is a new
+comment, and so is a comment the reviewer settled and then reopened. An agent working on one comment is
+therefore never woken by that same comment. A take with no `--wait` collects every comment still owed
+an answer. `--new` is no longer needed: beside `--wait` it is accepted and changes nothing, and on
+a take with no `--wait` it is refused with exit `2`.
 
-The skill has the agent run `--new --wait 6900` in the background and arm it again after each comment,
+The skill has the agent run `--wait 6900` in the background and arm it again after each comment,
 so a comment reaches it as an event rather than when somebody thinks to ask. 6900 seconds keeps the wait
 under a two-hour limit on background commands, so it ends with an empty answer instead of being killed.
-Two waits on one branch return the same comments, which is two agents answering one comment, so keep
-one.
 
-A comment comes back on every take until it is retired, and three things retire it: the agent answers
-it, the reviewer settles it, or the reviewer removes it. So a take that runs twice hands the same comment
-twice, and a crash or a second reader loses nothing.
+One wait listens per branch. Starting a second wait ends the first, which exits `0` with an empty
+`comments` array and `"replaced": true`. The agent that owned the replaced wait leaves it ended, because
+the newer wait is the one listening. A take with no `--wait` leaves the listening wait running.
+
+A comment comes back on every take with no `--wait` until it is retired, and three things retire it: the
+agent answers it, the reviewer settles it, or the reviewer removes it. So a plain take that runs twice hands
+the same comment twice, and a crash or a second reader loses nothing.
 
 ## Open a pane with `review pane`
 
