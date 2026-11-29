@@ -110,7 +110,7 @@ const Row = ({ entry, sectionKey, isOn, onPick: handlePick, tools }: RowProps) =
           <RowWhere entry={entry} />
           <span
             className={cn(
-              'text-ui transition-colors duration-300 max-md:text-base/6',
+              'text-ui wrap-anywhere transition-colors duration-300 max-md:text-base/6',
               isFull ? 'line-clamp-2' : 'line-clamp-1',
               isEntryNew(entry) ? 'text-foreground' : 'text-subtle',
             )}
