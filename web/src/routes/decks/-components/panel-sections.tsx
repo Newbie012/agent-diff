@@ -255,7 +255,9 @@ const FoldedSection = ({ section, props, state }: Omit<SectionProps, 'actions'>)
                   {section.key === 'settled' ? 'Reopen' : 'Restore'}
                 </span>
               </span>
-              <span className='line-clamp-1 text-ui wrap-anywhere text-subtle'>{getEntryText(entry)}</span>
+              <span className='line-clamp-1 text-ui wrap-anywhere text-subtle'>
+                {getEntryText(entry)}
+              </span>
             </button>
           </div>
         ))}
