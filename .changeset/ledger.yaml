@@ -554,6 +554,10 @@
   dir: ""
   intents:
     - great-mails-collect
+"@eliya-oss/agent-diff@0.1.0-alpha.210":
+  dir: ""
+  intents:
+    - adiff-web-starts-the-page
 "@eliya-oss/agent-diff@0.1.0-alpha.22":
   dir: ""
   intents:
