@@ -26,16 +26,8 @@ interface TypeJumpInput {
 const findRow = (file: RenderedReviewFile | undefined, line: number) =>
   file?.rows.findIndex((row) => row.new === line) ?? -1
 
-/** The key changes once per step: the file is open, the line shows after widening, it scrolls. */
-const getKey = (target: JumpTarget | null, input: TypeJumpInput) => {
-  if (target === null || input.shown?.path !== target.path) {
-    return ''
-  }
-
-  if (!input.props.isFileLoaded(target.path)) {
-    return ''
-  }
-
+/** The step a target on the open file is at: opened, found after widening, or scrolled to. */
+const getStepKey = (target: JumpTarget, shown: RenderedReviewFile | undefined) => {
   const at = `${target.path}:${String(target.line)}`
 
   if (target.row !== null) {
@@ -46,9 +38,18 @@ const getKey = (target: JumpTarget | null, input: TypeJumpInput) => {
     return `open:${at}`
   }
 
-  const row = findRow(input.shown, target.line)
+  const row = findRow(shown, target.line)
 
   return row === -1 ? '' : `found:${at}:${String(row)}`
+}
+
+/** The key changes once per step, and is empty until the target's file is drawn. */
+const getKey = (target: JumpTarget | null, input: TypeJumpInput) => {
+  if (target === null || input.shown?.path !== target.path) {
+    return ''
+  }
+
+  return input.props.isFileLoaded(target.path) ? getStepKey(target, input.shown) : ''
 }
 
 /**
