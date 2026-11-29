@@ -53,9 +53,11 @@ const getHereSaid = (block: RenderedReview, here: Here) => {
     return `Layer ${layer?.address ?? '1'} ${of}`
   }
 
-  return (layer?.sublayer ?? null) === null
+  const part = layer?.sublayer ?? null
+
+  return part === null
     ? `Layer ${ticket.address} ${of}`
-    : `Layer ${ticket.address} ${of} · part ${String(layer.sublayer)} of ${String(ticket.sublayers)}`
+    : `Layer ${ticket.address} ${of} · part ${String(part)} of ${String(ticket.sublayers)}`
 }
 
 type Sized = ReturnType<typeof getLayerSize>
