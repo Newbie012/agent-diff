@@ -155,7 +155,6 @@ interface ThreadTools {
 
 const goLabel = (entry: PanelEntry & { kind: 'thread' }) => {
   const { thread } = entry
-  const [layer] = thread.layers
 
   if (!isReadInPanel(entry)) {
     return `Go to line ${String(thread.start)}`
@@ -163,7 +162,7 @@ const goLabel = (entry: PanelEntry & { kind: 'thread' }) => {
 
   const name = thread.file.split('/').at(-1) ?? thread.file
 
-  return `Open in ${layer === undefined ? name : `layer ${String(layer)}`}, near line ${String(thread.start)}`
+  return `Open in ${thread.layerAddress === null ? name : `layer ${thread.layerAddress}`}, near line ${String(thread.start)}`
 }
 
 const CAN_SETTLE = new Set(['answered', 'asked'])

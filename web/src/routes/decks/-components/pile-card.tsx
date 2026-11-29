@@ -48,11 +48,10 @@ const Tag = ({ children }: { children: ReactNode }) => (
 
 /** Where the locate button goes: the layer a thread the branch moved past was read in, else its line. */
 const getPlaceLabel = (thread: ReviewThread) => {
-  const [layer] = thread.layers
   const name = splitPath(thread.file).base
 
   return thread.isMovedPast
-    ? `Open in ${layer === undefined ? name : `layer ${String(layer)}`}, near line ${String(thread.start)}`
+    ? `Open in ${thread.layerAddress === null ? name : `layer ${thread.layerAddress}`}, near line ${String(thread.start)}`
     : `Open in the diff, at line ${String(thread.start)}`
 }
 

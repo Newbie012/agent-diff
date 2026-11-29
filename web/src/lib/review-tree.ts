@@ -137,18 +137,39 @@ const getTreeRows = (paths: readonly string[], collapsed: ReadonlySet<string>) =
 const getTreeOrder = (paths: readonly string[]): readonly string[] => getBuilt(paths).order
 
 interface LayerGroup {
+  kind: 'layer'
   key: string
   index: number
+  /** The layer's number as adiff gives it: `3`, or `2.2` for a sublayer. */
+  address: string
+  /** The ticket a sublayer sits under, by its number; null for a plain layer. */
+  ticket: number | null
   title: string
   files: string[]
   all: string[]
 }
 
+/** A ticket in the rail: its own row, then its sublayers, each a layer of its own. */
+interface TicketGroup {
+  kind: 'ticket'
+  key: string
+  number: number
+  title: string
+  groups: LayerGroup[]
+}
+
+/** One numbered entry of the reading order: a plain layer, or a ticket with its sublayers. */
+type RailEntry = LayerGroup | TicketGroup
+
 const layerKey = (index: number) => `layer:${String(index)}`
+
+const ticketKey = (number: number) => `ticket:${String(number)}`
 
 const fileKey = (index: number, path: string) => `${layerKey(index)}:${path}`
 
 const LAYER_AT = /^layer:(?<index>\d+)/u
+
+const TICKET_AT = /^ticket:(?<number>\d+)$/u
 
 const getLayerAt = (key: string) => {
   const found = LAYER_AT.exec(key)
@@ -156,9 +177,16 @@ const getLayerAt = (key: string) => {
   return found?.groups?.['index'] === undefined ? null : Number(found.groups['index'])
 }
 
+/** The ticket whose own row the key names, by its number. */
+const getTicketAt = (key: string) => {
+  const found = TICKET_AT.exec(key)
+
+  return found?.groups?.['number'] === undefined ? null : Number(found.groups['number'])
+}
+
 /** The layers' files in the diff; `isShown` leaves out a layer's files the reader hid, by layer. */
 const getLayerGroups = (
-  layers: readonly { title: string; files: string[] }[],
+  layers: readonly { title: string; address: string; ticket: number | null; files: string[] }[],
   {
     present,
     isShown,
@@ -170,8 +198,11 @@ const getLayerGroups = (
     const all = layer.files.filter((path) => here.has(path))
 
     return {
+      kind: 'layer',
       key: layerKey(index),
       index,
+      address: layer.address,
+      ticket: layer.ticket,
       title: layer.title,
       all,
       files: all.filter((path) => isShown(index, path)),
@@ -179,22 +210,77 @@ const getLayerGroups = (
   })
 }
 
-const getLayerRows = (groups: readonly LayerGroup[], isOpen: (group: LayerGroup) => boolean) =>
-  groups.flatMap((group): TreeRow[] => [
-    { kind: 'dir', key: group.key, label: group.title, full: group.key, depth: 0 },
-    ...(isOpen(group)
-      ? group.files.map((path): TreeRow => ({
-          kind: 'file',
-          key: fileKey(group.index, path),
-          path,
-          label: getName(path),
-          depth: 1,
-        }))
-      : []),
-  ])
+/**
+ * The reading order's numbered entries: a ticket stands where its first sublayer does, and holds
+ * every sublayer adiff numbers under it.
+ */
+const getRailEntries = (
+  groups: readonly LayerGroup[],
+  tickets: readonly { number: number; title: string }[],
+): RailEntry[] =>
+  groups.reduce<RailEntry[]>((entries, group) => {
+    if (group.ticket === null) {
+      return [...entries, group]
+    }
 
-const getLayerOrder = (groups: readonly LayerGroup[]) =>
-  groups.flatMap((group) => group.files.map((path) => fileKey(group.index, path)))
+    const held = entries.find((entry) => entry.kind === 'ticket' && entry.number === group.ticket)
+
+    if (held?.kind === 'ticket') {
+      held.groups.push(group)
+
+      return entries
+    }
+
+    const title = tickets.find((ticket) => ticket.number === group.ticket)?.title ?? ''
+
+    return [
+      ...entries,
+      {
+        kind: 'ticket',
+        key: ticketKey(group.ticket),
+        number: group.ticket,
+        title,
+        groups: [group],
+      },
+    ]
+  }, [])
+
+/** The layers an entry holds: a plain layer itself, a ticket its sublayers. */
+const getEntryGroups = (entry: RailEntry): readonly LayerGroup[] =>
+  entry.kind === 'ticket' ? entry.groups : [entry]
+
+const getGroupRows = (
+  group: LayerGroup,
+  { depth, isOpen }: { depth: number; isOpen: (entry: RailEntry) => boolean },
+): TreeRow[] => [
+  { kind: 'dir', key: group.key, label: group.title, full: group.key, depth },
+  ...(isOpen(group)
+    ? group.files.map((path): TreeRow => ({
+        kind: 'file',
+        key: fileKey(group.index, path),
+        path,
+        label: getName(path),
+        depth: depth + 1,
+      }))
+    : []),
+]
+
+const getLayerRows = (entries: readonly RailEntry[], isOpen: (entry: RailEntry) => boolean) =>
+  entries.flatMap((entry): TreeRow[] =>
+    entry.kind === 'layer'
+      ? getGroupRows(entry, { depth: 0, isOpen })
+      : [
+          { kind: 'dir', key: entry.key, label: entry.title, full: entry.key, depth: 0 },
+          ...(isOpen(entry)
+            ? entry.groups.flatMap((group) => getGroupRows(group, { depth: 1, isOpen }))
+            : []),
+        ],
+  )
+
+const getLayerOrder = (entries: readonly RailEntry[]) =>
+  entries.flatMap((entry) =>
+    getEntryGroups(entry).flatMap((group) => group.files.map((path) => fileKey(group.index, path))),
+  )
 
 /** What the order is now, so a request for a new one knows when it has arrived. */
 const getOrderKey = (layers: readonly { title: string; files: readonly string[] }[]) =>
@@ -204,26 +290,27 @@ const getOrderKey = (layers: readonly { title: string; files: readonly string[] 
 const READ_LAYERS = 'layer:read'
 
 /**
- * The layers rail with the read layers folded into one row at the top, so it starts at the work
- * left. Unfolded, the read layers follow that row; the rest keep the agent's order either way.
+ * The layers rail with the read entries folded into one row at the top, so it starts at the work
+ * left. Unfolded, the read entries follow that row; the rest keep the agent's order either way. A
+ * ticket folds away only once every sublayer is read: a read sublayer keeps its place.
  */
 const foldReadLayers = (
-  groups: readonly LayerGroup[],
+  entries: readonly RailEntry[],
   {
     isDone,
     isOpen,
     isReadOpen,
   }: {
-    isDone: (group: LayerGroup) => boolean
-    isOpen: (group: LayerGroup) => boolean
+    isDone: (entry: RailEntry) => boolean
+    isOpen: (entry: RailEntry) => boolean
     isReadOpen: boolean
   },
 ) => {
-  const done = groups.filter((group) => isDone(group))
-  const rest = groups.filter((group) => !isDone(group))
+  const done = entries.filter((entry) => isDone(entry))
+  const rest = entries.filter((entry) => !isDone(entry))
 
   if (done.length === 0) {
-    return { rows: getLayerRows(groups, isOpen), order: getLayerOrder(groups), done, rest }
+    return { rows: getLayerRows(entries, isOpen), order: getLayerOrder(entries), done, rest }
   }
 
   const head: TreeRow = {
@@ -256,17 +343,21 @@ export {
   getOrderKey,
   foldReadLayers,
   READ_LAYERS,
+  getEntryGroups,
   getFolder,
   getLayerAt,
   getLayerGroups,
   getLayerOrder,
   getLayerRows,
+  getRailEntries,
+  getTicketAt,
   getName,
   getTreeOrder,
   getTreeRows,
   layerKey,
+  ticketKey,
   shorten,
   shortenFolder,
 }
 
-export type { LayerGroup, TreeRow }
+export type { LayerGroup, RailEntry, TicketGroup, TreeRow }

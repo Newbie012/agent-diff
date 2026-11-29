@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-import type { ReviewLayer, ReviewThread } from './view-types.ts'
+import type { LayerFields, ReviewLayer, ReviewThread, ReviewTicket } from './view-types.ts'
 
 const standSchema = v.picklist(['filed', 'waiting', 'answered', 'asked', 'settled', 'gone'])
 
@@ -43,12 +43,38 @@ const layerSchema = v.object({
   open: v.number(),
   stand: standSchema,
   parts: v.array(partSchema),
+  /** The number the screen shows: `3`, or `2.2` for a ticket's second sublayer. */
+  address: v.optional(v.string()),
+  /** A sublayer's ticket, by its number, and its place under that ticket from 1. */
+  ticket: v.optional(v.number()),
+  sublayer: v.optional(v.number()),
+})
+
+/** A layer that holds sublayers, with them rolled up as adiff counts them. */
+const ticketSchema = v.object({
+  number: v.number(),
+  address: v.string(),
+  title: v.string(),
+  note: v.optional(v.string(), ''),
+  /** Its sublayers' positions in `layers`, from 1. */
+  layers: v.array(v.number()),
+  sublayers: v.number(),
+  sublayersDone: v.optional(v.number(), 0),
+  files: v.array(v.string()),
+  added: v.number(),
+  removed: v.number(),
+  done: v.optional(v.boolean(), false),
+  open: v.optional(v.number(), 0),
+  stand: v.optional(standSchema, 'gone'),
 })
 
 const layersReportSchema = v.object({
   stale: v.optional(v.boolean(), false),
   summary: v.optional(v.string(), ''),
   layers: v.array(layerSchema),
+  tickets: v.optional(v.array(ticketSchema), []),
+  /** The plain layers and tickets, the M in "Layer N of M". */
+  topLevel: v.optional(v.number()),
 })
 
 const layersSchema = v.object({ layers: layersReportSchema })
@@ -121,6 +147,7 @@ const markedSchema = v.object({ layers: v.optional(layersReportSchema) })
 
 type AdiffThread = v.InferOutput<typeof threadSchema>
 type AdiffLayer = v.InferOutput<typeof layerSchema>
+type AdiffTicket = v.InferOutput<typeof ticketSchema>
 
 /**
  * There is no comment about a whole branch in adiff, so a request about the branch (`layers ask`)
@@ -146,20 +173,37 @@ const toThread = (thread: AdiffThread): ReviewThread => ({
   stand: thread.stand,
   section: thread.section,
   layers: thread.layers,
+  layerAddress: null,
   state: thread.state,
   unread: thread.unread,
   doing: thread.doing,
   turns: thread.turns,
 })
 
-const toLayer = ({ done, unclaimed, parts, ...layer }: AdiffLayer): ReviewLayer => ({
+/** An adiff older than sublayers numbers each layer by its place, as it always did. */
+const toLayer = (
+  { done, unclaimed, parts, address, ticket, sublayer, ...layer }: AdiffLayer,
+  at: number,
+): ReviewLayer => ({
   ...layer,
+  address: address ?? String(at + 1),
+  ticket: ticket ?? null,
+  sublayer: sublayer ?? null,
   isDone: done,
   isRemainder: unclaimed,
   parts: parts.map(({ read, ...part }) => ({ ...part, isRead: read })),
 })
 
+const toTicket = ({ done, ...ticket }: AdiffTicket): ReviewTicket => ({ ...ticket, isDone: done })
+
 type LayersReport = v.InferOutput<typeof layersReportSchema>
+
+/** The layers and tickets a report answers, as the page keeps them. */
+const toLayers = (told: LayersReport): LayerFields => ({
+  layers: told.layers.map((layer, at) => toLayer(layer, at)),
+  tickets: told.tickets.map((ticket) => toTicket(ticket)),
+})
+
 type ThreadsReport = v.InferOutput<typeof threadsSchema>
 
 /** The outline's fields `layers show` answers. */
@@ -170,8 +214,21 @@ const toLayerFields = (told: LayersReport) => ({
     (sum, layer) => (layer.unclaimed ? sum + layer.added + layer.removed : sum),
     0,
   ),
-  layers: told.layers.map((layer) => toLayer(layer)),
+  ...toLayers(told),
+  topLevel: told.topLevel ?? told.layers.filter((layer) => !layer.unclaimed).length,
 })
+
+/**
+ * Names each thread's first layer by its address. A thread counts its layers by their place in
+ * `layers show`, and a sublayer's place is not the `2.2` the screen shows.
+ */
+const nameThreadLayers = (threads: ReviewThread[], layers: readonly ReviewLayer[]) =>
+  threads.map((thread) => {
+    const [first] = thread.layers
+    const address = first === undefined ? null : (layers[first - 1]?.address ?? String(first))
+
+    return address === thread.layerAddress ? thread : { ...thread, layerAddress: address }
+  })
 
 /** The outline's fields `comment list` answers. */
 const toCommentFields = (listed: ThreadsReport) => ({
@@ -183,11 +240,12 @@ const toCommentFields = (listed: ThreadsReport) => ({
 
 export {
   layersSchema,
+  nameThreadLayers,
   markedSchema,
   threadsSchema,
   toCommentFields,
-  toLayer,
   toLayerFields,
+  toLayers,
   toThread,
 }
 

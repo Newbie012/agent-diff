@@ -1,6 +1,7 @@
 import { Check, ChevronRight, Folder } from 'lucide-react'
 
 import { getFileNotes } from '@/lib/layer-prose'
+import type { CommentMark } from '@/lib/mark-types'
 import { fileKey, getFolder, getName, shortenFolder } from '@/lib/review-tree'
 import type { LayerGroup } from '@/lib/review-tree'
 import { getMarkSaid, getPartMark } from '@/lib/thread-stand'
@@ -39,7 +40,7 @@ const getLayerSize = (
 })
 
 /** `21 files · +4.2k −74`, the change in green and red as the diff shows it. */
-const SizeSaid = ({ size }: { size: LayerSize }) => (
+const SizeSaid = ({ size }: { size: Pick<LayerSize, 'count' | 'added' | 'removed'> }) => (
   <span className='text-xs/4 text-subtle tabular-nums'>
     {`${String(size.count)} ${size.count === 1 ? 'file' : 'files'}`}
     {size.count === 0 ? null : (
@@ -64,25 +65,45 @@ interface RowProps {
   register: (key: string) => (node: HTMLElement | null) => void
 }
 
-const getMark = ({ group, layer, size }: Pick<RowProps, 'group' | 'layer' | 'size'>) => {
+const ReadCheck = () => (
+  <Check
+    aria-label='read'
+    className='size-3 text-success in-aria-expanded:max-md:text-accent-foreground'
+    strokeWidth={3}
+  />
+)
+
+/** A read layer shows a check; else its number as adiff gives it (`3`, a part's `2.2`). */
+const getMark = ({ layer, size }: Pick<RowProps, 'layer' | 'size'>) => {
   if (size.isDone) {
-    return (
-      <Check
-        aria-label='read'
-        className='size-3 text-success in-aria-expanded:max-md:text-accent-foreground'
-        strokeWidth={3}
-      />
-    )
+    return <ReadCheck />
   }
 
-  return layer.isRemainder ? '·' : String(group.index + 1)
+  return layer.isRemainder ? '·' : layer.address
 }
 
-/** A layer's own row: its number and title, then its size, the loudest open comment and how much
- * is read. */
+/** The open comments on a row: the loudest mark and how many, in its colour. */
+const OpenMark = ({ threads }: { threads: CommentMark }) =>
+  threads.open > 0 ? (
+    <span className='inline-flex items-center gap-0.5'>
+      <StandMark said={getMarkSaid(threads)} stand={threads.stand} />
+      <span
+        aria-hidden
+        className={cn('font-mono text-xs tabular-nums', STAND_TONES[threads.stand])}
+      >
+        {threads.open}
+      </span>
+    </span>
+  ) : null
+
+/**
+ * A layer's own row: its number and title, then its size, the loudest open comment and how much
+ * is read. A ticket's part sits under the ticket's title, with its `2.2` in a wider column, and
+ * the cursor is the wash alone, as a tick has no room inside the indented row.
+ */
 const LayerRow = (props: RowProps) => {
   const { layer, size, isOpen, isCursor } = props
-  const threads = layer
+  const isPart = layer.ticket !== null
   const { isDone } = size
 
   return (
@@ -95,9 +116,11 @@ const LayerRow = (props: RowProps) => {
         /* The open layer pins under the map strip while its files scroll under it, and lets go
            when they end: a card at rest, a full-width band once stuck. */
         isOpen &&
-          'sticky top-12 z-2 bg-secondary hover:bg-secondary data-stuck:bleed data-stuck:rounded-none data-stuck:shadow-pinned',
+          'sticky top-12 z-2 bg-secondary hover:bg-secondary data-stuck:rounded-none data-stuck:shadow-pinned',
+        isOpen && (isPart ? 'data-stuck:bleed-part' : 'data-stuck:bleed'),
         // The keyboard's place moves at once; only the pointer's hover eases.
-        isCursor && 'tree-cursor bg-secondary transition-none hover:bg-secondary',
+        isCursor && 'bg-secondary transition-none hover:bg-secondary',
+        isCursor && !isPart && 'tree-cursor',
       )}
       data-open-row={isOpen ? '' : undefined}
       onClick={props.onPick}
@@ -107,10 +130,12 @@ const LayerRow = (props: RowProps) => {
     >
       <span
         className={cn(
-          'grid h-5 w-4.5 shrink-0 place-items-center font-mono text-xs text-subtle tabular-nums',
+          'grid h-5 shrink-0 items-center font-mono text-xs text-subtle tabular-nums',
+          isPart ? 'w-6.5 justify-items-start' : 'w-4.5 justify-items-center',
           // A phone marks the open layer with a filled badge, as its grouped lists do.
+          isOpen && 'max-md:rounded-full max-md:bg-accent max-md:text-accent-foreground',
           isOpen &&
-            'max-md:size-6 max-md:rounded-full max-md:bg-accent max-md:text-accent-foreground',
+            (isPart ? 'max-md:h-5.5 max-md:justify-items-center max-md:text-2xs' : 'max-md:size-6'),
         )}
       >
         {getMark(props)}
@@ -133,17 +158,7 @@ const LayerRow = (props: RowProps) => {
           <span className='flex-1'>
             <SizeSaid size={size} />
           </span>
-          {threads.open > 0 ? (
-            <span className='inline-flex items-center gap-0.5'>
-              <StandMark said={getMarkSaid(threads)} stand={threads.stand} />
-              <span
-                aria-hidden
-                className={cn('font-mono text-xs tabular-nums', STAND_TONES[threads.stand])}
-              >
-                {threads.open}
-              </span>
-            </span>
-          ) : null}
+          <OpenMark threads={layer} />
           <span className='font-mono text-xs text-subtle tabular-nums'>
             {size.count === 0 ? '—' : `${String(size.read)}/${String(size.count)}`}
           </span>
@@ -200,16 +215,19 @@ const FileRow = ({ path, props }: { path: string; props: FilesProps }) => {
   const file = props.files.get(path)
   const since = isRead ? undefined : props.block.since.find((one) => one.path === path)
   const hasNote = layer !== undefined && getFileNotes(layer, path).length > 0
+  const isCursor = props.cursor === key
 
   return (
     <li>
       <button
-        aria-current={props.cursor === key ? 'true' : undefined}
+        aria-current={isCursor ? 'true' : undefined}
         aria-label={isRead ? `${getName(path)}, read` : undefined}
         className={cn(
           'relative flex h-6 w-full min-w-0 items-center gap-1.5 rounded-md ps-7 pe-2 text-start font-mono text-xs hover:bg-row-hover max-md:h-11 max-md:text-sm',
           isRead ? 'text-muted-foreground' : 'text-foreground',
-          props.cursor === key && 'tree-cursor bg-secondary transition-none hover:bg-secondary',
+          isCursor && 'bg-secondary transition-none hover:bg-secondary',
+          // In a ticket's part the cursor is the wash alone, as in the part's own row.
+          isCursor && (layer?.ticket ?? null) === null && 'tree-cursor',
         )}
         onClick={() => {
           props.onPickFile(key, path)
@@ -237,8 +255,13 @@ const FileRow = ({ path, props }: { path: string; props: FilesProps }) => {
   )
 }
 
-/** An open layer's files, under the folder each sits in. */
+/**
+ * An open layer's files, under the folder each sits in. A ticket's part sets them further in, so
+ * the names start under the part's title, as a plain layer's start under its own.
+ */
 const LayerFiles = (props: FilesProps) => {
+  const isPart = (props.block.layers[props.group.index]?.ticket ?? null) !== null
+
   const rows = props.group.files.map((path, at) => ({
     path,
     folder: getFolder(path),
@@ -246,7 +269,12 @@ const LayerFiles = (props: FilesProps) => {
   }))
 
   return (
-    <ul className='m-0 list-none ps-1.5 pt-1 pb-1.5 max-md:mx-1 max-md:mt-2 max-md:mb-3 max-md:more-group max-md:py-1 max-md:ps-0'>
+    <ul
+      className={cn(
+        'm-0 list-none pt-1 pb-1.5 max-md:mt-2 max-md:mb-3 max-md:more-group max-md:py-1 max-md:ps-0',
+        isPart ? 'ps-3.5 max-md:ms-3 max-md:me-1' : 'ps-1.5 max-md:mx-1',
+      )}
+    >
       {rows.map(({ path, folder, isNewFolder }) => (
         <div className='contents' key={path}>
           {isNewFolder && folder !== '' ? (
@@ -265,5 +293,5 @@ const LayerFiles = (props: FilesProps) => {
   )
 }
 
-export { getLayerSize, LayerFiles, LayerRow, SizeSaid }
+export { getLayerSize, LayerFiles, LayerRow, OpenMark, SizeSaid }
 export type { LayerSize }

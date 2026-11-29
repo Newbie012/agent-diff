@@ -5,17 +5,19 @@ import { getDoneSaid } from '@/lib/layer-done'
 import type { LiveState } from '@/lib/live-schema'
 import {
   foldReadLayers,
+  getEntryGroups,
   getLayerAt,
   getLayerGroups,
+  getRailEntries,
   getTreeOrder,
   getTreeRows,
   READ_LAYERS,
 } from '@/lib/review-tree'
-import type { LayerGroup, TreeRow } from '@/lib/review-tree'
+import type { LayerGroup, RailEntry, TreeRow } from '@/lib/review-tree'
 import { getFileMark } from '@/lib/thread-stand'
-import type { PointView, RenderedReview, RenderedReviewFile, ReviewLayer } from '@/lib/view-types'
+import type { LayerFields, PointView, RenderedReview, RenderedReviewFile } from '@/lib/view-types'
 
-import { isLayerOpen, pickRow, showOnPhone } from './review-state'
+import { isEntryOpen, isLayerOpen, pickRow, showOnPhone } from './review-state'
 import type { ReviewState } from './review-state'
 import { useReviewMarks } from './use-review-marks'
 
@@ -31,7 +33,7 @@ interface ReviewPaneProps {
   /** Waits for the read a write brings; `isWhole` reads the whole review at once, as a new base needs. */
   refresh: (isWhole?: boolean) => Promise<void>
   /** Shows the layers adiff answered a mark with until the review is read again. */
-  onLayers: (layers: ReviewLayer[] | null) => void
+  onLayers: (told: LayerFields | null) => void
   extras: Extras
   isFileLoaded: (path: string) => boolean
   onToggleZoom: (() => void) | undefined
@@ -54,31 +56,43 @@ interface LayoutInput {
 
 const NO_GROUPS: LayerGroup[] = []
 
+const NO_ENTRIES: RailEntry[] = []
+
+/** A ticket is read once adiff calls every sublayer read; only then does it fold away. */
+const isEntryDone = (block: RenderedReview, entry: RailEntry) =>
+  entry.kind === 'ticket'
+    ? block.tickets.find((ticket) => ticket.number === entry.number)?.isDone === true
+    : block.layers[entry.index]?.isDone === true
+
 const getLayout = (block: RenderedReview, { state, present, shown, isShownIn }: LayoutInput) => {
   if (!state.isLayered || block.layers.length === 0) {
     return {
       rows: getTreeRows(shown, state.collapsed),
       order: getTreeOrder(shown),
       groups: NO_GROUPS,
-      done: NO_GROUPS,
+      entries: NO_ENTRIES,
+      done: NO_ENTRIES,
     }
   }
 
   const groups = getLayerGroups(block.layers, { present, isShown: isShownIn })
+  const entries = getRailEntries(groups, block.tickets)
   const here = getLayerAt(state.cursor)
 
-  const isDone = (group: LayerGroup) => block.layers[group.index]?.isDone === true
+  const isDone = (entry: RailEntry) => isEntryDone(block, entry)
 
-  // A read layer under the cursor stays in its place among the read ones, which open around it.
-  const folded = foldReadLayers(groups, {
+  // A read entry under the cursor stays in its place among the read ones, which open around it.
+  const folded = foldReadLayers(entries, {
     isDone,
-    isOpen: (group) => isLayerOpen(state, group.key),
+    isOpen: (entry) => isEntryOpen(state, entry),
     isReadOpen:
       isLayerOpen(state, READ_LAYERS) ||
-      groups.some((group) => group.index === here && isDone(group)),
+      entries.some(
+        (entry) => isDone(entry) && getEntryGroups(entry).some((group) => group.index === here),
+      ),
   })
 
-  return { rows: folded.rows, order: folded.order, groups, done: folded.done }
+  return { rows: folded.rows, order: folded.order, groups, entries, done: folded.done }
 }
 
 const useReviewModel = (props: ReviewPaneProps) => {
@@ -100,7 +114,7 @@ const useReviewModel = (props: ReviewPaneProps) => {
         !next.isHidingReviewed || path === next.selected || !marks.isPartRead(index, path),
     })
 
-  const { rows, order, groups, done } = layoutOf(state)
+  const { rows, order, groups, entries, done } = layoutOf(state)
 
   const layerOf = (path: string) =>
     Math.max(
@@ -122,6 +136,7 @@ const useReviewModel = (props: ReviewPaneProps) => {
     rows,
     order,
     groups,
+    entries,
     done,
     hasLayers: block.layers.length > 0,
     rowsFor: (next: ReviewState): TreeRow[] => layoutOf(next).rows,
@@ -134,7 +149,7 @@ const useReviewModel = (props: ReviewPaneProps) => {
     },
     /** Marks a file reviewed or not, and names the layer when adiff's answer calls it newly read. */
     toggleReviewed: async (path: string, layer: number | null) => {
-      const before = block.layers
+      const before = { layers: block.layers, tickets: block.tickets }
       const after = await marks.toggle(path, layer)
       const said = getDoneSaid(before, { after, index: layer ?? layerOf(path) })
 
@@ -156,7 +171,7 @@ const useReviewModel = (props: ReviewPaneProps) => {
       setState(isPhone() ? showOnPhone(opened) : opened)
     },
     handlePick: (row: TreeRow) => {
-      const picked = pickRow(state, row)
+      const picked = pickRow(state, row, entries)
 
       setState(row.kind === 'file' && isPhone() ? showOnPhone(picked) : picked)
     },

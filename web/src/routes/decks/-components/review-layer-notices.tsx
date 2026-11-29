@@ -3,6 +3,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import { KeyTip } from '@/components/icon-button'
 import { fileKey } from '@/lib/review-tree'
 import type { LayerGroup } from '@/lib/review-tree'
+import { cn } from '@/lib/utils'
 import type { RenderedReview } from '@/lib/view-types'
 
 import { SizeSaid } from './review-layer-card'
@@ -58,15 +59,15 @@ const Stale = ({
 const QuestionFirst = (props: {
   block: RenderedReview
   groups: LayerGroup[]
-  here: number
+  /** Whether the reader is in the layer at this position, from 1, or its ticket. */
+  isHere: (position: number) => boolean
   onPickFile: (key: string, path: string) => void
 }) => {
-  const { here } = props
   const asked = props.block.threads.find((thread) => thread.stand === 'asked')
   const [first] = asked?.layers ?? []
   const group = props.groups.find((each) => first !== undefined && each.index === first - 1)
 
-  if (asked === undefined || group === undefined || asked.layers.includes(here + 1)) {
+  if (asked === undefined || group === undefined || asked.layers.some(props.isHere)) {
     return null
   }
 
@@ -84,7 +85,7 @@ const QuestionFirst = (props: {
       <span className='grid min-w-0 flex-1 gap-0.5'>
         <span className='text-ui font-medium'>Up next: a question for you</span>
         <span className='text-xs text-muted-foreground'>
-          {`in ${String(group.index + 1)} · ${group.title}, before the plan’s next layer`}
+          {`in ${group.address} · ${group.title}, before the plan’s next layer`}
         </span>
       </span>
       <ArrowRight aria-hidden className='mt-0.5 size-3.5 shrink-0 text-muted-foreground' />
@@ -145,30 +146,40 @@ const NoLayers = ({
   />
 )
 
-/** On a layer's last file: where `]` goes next, in place of that layer's own row. */
+/**
+ * On a layer's last file: where `]` goes next, in place of that layer's own row. Inside a ticket
+ * it offers the next part ("End of part 2.1"), set in with the parts; on a ticket's last part, the
+ * layer after the whole ticket ("End of layer 2").
+ */
 const NextLayer = ({
-  group,
+  said,
+  name,
   size,
+  isPart = false,
   onPick,
 }: {
-  group: LayerGroup
-  size: LayerSize
+  said: string
+  name: string
+  size: Pick<LayerSize, 'count' | 'added' | 'removed'>
+  isPart?: boolean
   onPick: () => void
 }) => (
-  <KeyTip keys={[']']}>
-    <button
-      // It comes into view together with the last file it follows.
-      data-keep-visible
-      className='my-1.5 ms-6 next-layer animate-enter items-center gap-x-2 rounded-lg border border-border bg-background px-2.5 py-2 text-start hover:bg-row-hover'
-      onClick={onPick}
-      type='button'
-    >
-      <span className='text-xs text-subtle'>End of this layer · up next</span>
-      <ArrowRight aria-hidden className='row-span-3 size-3.5 text-muted-foreground' />
-      <span className='text-ui font-medium'>{`${String(group.index + 1)} · ${group.title}`}</span>
-      <SizeSaid size={size} />
-    </button>
-  </KeyTip>
+  <div className={cn(isPart && 'ps-6.5')}>
+    <KeyTip keys={[']']}>
+      <button
+        // It comes into view together with the last file it follows.
+        data-keep-visible
+        className='my-1.5 ms-6 next-layer animate-enter items-center gap-x-2 rounded-lg border border-border bg-background px-2.5 py-2 text-start hover:bg-row-hover'
+        onClick={onPick}
+        type='button'
+      >
+        <span className='text-xs text-subtle'>{said}</span>
+        <ArrowRight aria-hidden className='row-span-3 size-3.5 text-muted-foreground' />
+        <span className='text-ui font-medium'>{name}</span>
+        <SizeSaid size={size} />
+      </button>
+    </KeyTip>
+  </div>
 )
 
 export { NextLayer, NoLayers, OrderNotice, QuestionFirst }

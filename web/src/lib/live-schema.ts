@@ -108,7 +108,8 @@ export const reviewSettleSchema = v.object({
 export const reviewMarkSchema = v.object({
   ...reviewTarget,
   path: v.string(),
-  layer: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(1))),
+  /** The layer's address, `3` or `2.2`, for a file more than one layer holds. */
+  layer: v.nullable(v.pipe(v.string(), v.regex(/^\d+(?:\.\d+)?$/u))),
   /** The version on screen, so the mark is on what was read. */
   blob: v.optional(v.string(), ''),
 })

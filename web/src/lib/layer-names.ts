@@ -1,9 +1,8 @@
-/** The read layers by number, runs joined: "1–3, 5". */
-const nameLayers = (groups: readonly { index: number }[]) => {
+/** The read layers by their numbers, runs joined: "1–3, 5". A ticket counts as its own number. */
+const nameLayers = (numbers: readonly number[]) => {
   const runs: [number, number][] = []
 
-  groups.forEach((group) => {
-    const number = group.index + 1
+  numbers.forEach((number) => {
     const run = runs.at(-1)
 
     if (run?.[1] === number - 1) {

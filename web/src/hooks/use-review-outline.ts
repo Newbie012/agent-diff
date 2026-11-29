@@ -7,7 +7,7 @@ import { loadReviewOutline } from '@/lib/decks.functions'
 import { tellListener } from '@/lib/listener-feed'
 import { createReads, readNewest } from '@/lib/newest-read'
 import { loadReviewParts } from '@/lib/review.functions'
-import type { ReviewLayer, ReviewOutline } from '@/lib/view-types'
+import type { LayerFields, ReviewOutline } from '@/lib/view-types'
 
 interface ReviewTarget {
   deck: string
@@ -264,15 +264,15 @@ export const useReviewOutline = (
  * until the review is read again, so a layer reads done at once.
  */
 export const useAnsweredLayers = (outline: ReviewOutline) => {
-  const [answered, setAnswered] = useState<{ on: ReviewOutline; layers: ReviewLayer[] } | null>(
-    null,
-  )
+  const [answered, setAnswered] = useState<{ on: ReviewOutline; told: LayerFields } | null>(null)
+  const told = answered?.on === outline ? answered.told : outline
 
   return {
-    layers: answered?.on === outline ? answered.layers : outline.layers,
-    handleLayers: (layers: ReviewLayer[] | null) => {
-      if (layers !== null) {
-        setAnswered({ on: outline, layers })
+    layers: told.layers,
+    tickets: told.tickets,
+    handleLayers: (next: LayerFields | null) => {
+      if (next !== null) {
+        setAnswered({ on: outline, told: next })
       }
     },
   }

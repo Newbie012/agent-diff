@@ -27,20 +27,29 @@ interface LayerIntro {
   path: string
 }
 
-/** The layer's intro: the first piece of its note, read over the file adiff places it at. */
-const getIntro = (layer: ReviewLayer): LayerIntro | null => {
-  const [first] = layer.prose
-  const [lead, ...rest] = getLines(first?.markdown ?? '')
+/** A note read as an intro: its first line leads, the lines that say how to read it go apart. */
+const toIntro = (markdown: string, path: string): LayerIntro | null => {
+  const [lead, ...rest] = getLines(markdown)
 
-  return lead === undefined || first === undefined
+  return lead === undefined
     ? null
     : {
         lead,
         points: rest.filter((line) => !HOW_TO.test(line)),
         howTo: rest.filter((line) => HOW_TO.test(line)),
-        path: first.path,
+        path,
       }
 }
+
+/** The layer's intro: the first piece of its note, read over the file adiff places it at. */
+const getIntro = (layer: ReviewLayer): LayerIntro | null => {
+  const [first] = layer.prose
+
+  return first === undefined ? null : toIntro(first.markdown, first.path)
+}
+
+/** A ticket's intro: its note, read over the first file of its first part. */
+const getTicketIntro = (note: string, path: string) => toIntro(note, path)
 
 /** The pieces after the intro that adiff places in this file, in the order of their lines. */
 const getFileNotes = (layer: ReviewLayer, path: string): LayerProse[] =>
@@ -49,5 +58,5 @@ const getFileNotes = (layer: ReviewLayer, path: string): LayerProse[] =>
     .filter((piece) => piece.path === path)
     .toSorted((one, other) => one.line - other.line || Number(one.after) - Number(other.after))
 
-export { getFileNotes, getIntro, getLines, unbold }
+export { getFileNotes, getIntro, getLines, getTicketIntro, unbold }
 export type { LayerIntro }

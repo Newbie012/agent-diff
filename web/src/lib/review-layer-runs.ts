@@ -39,7 +39,7 @@ const getExplainer = (layers: ReviewLayer[], row: RenderedRow) => {
 
   return found === undefined || found.isRemainder || first === undefined
     ? null
-    : { layer: first, title: found.title }
+    : { layer: found.address, title: found.title }
 }
 
 interface ClaimOptions {
@@ -69,7 +69,7 @@ const getLayerClaim = (
   const said = (row: RenderedRow) => {
     const explainer = getExplainer(layers, row)
 
-    return explainer === null ? 'that no layer claims' : `from layer ${String(explainer.layer)}`
+    return explainer === null ? 'that no layer claims' : `from layer ${explainer.layer}`
   }
 
   const quietOf = (row: RenderedRow): QuietMark => {

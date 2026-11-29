@@ -1302,6 +1302,24 @@
   border-block-end: 1px solid var(--border);
 }
 
+/* The same band for a ticket's part, whose row is set in under the ticket's title (1.625rem): the
+   band reaches the rail's edges and the part's number and title stay where they were. */
+@utility bleed-part {
+  width: calc(100% + 1.625rem + 1rem) !important;
+  margin-inline: calc(-1.625rem - 0.5rem) -0.5rem;
+  padding-inline: calc(1.625rem + 1rem) 1rem !important;
+  border-block-end: 1px solid var(--border);
+}
+
+/* A ticket in the branch map: its parts' segments, as wide together as its share of the files
+   and closer to each other than to the layers around it. */
+@utility layer-tk {
+  display: flex;
+  flex: var(--size, 1) 1 0;
+  gap: 1px;
+  min-width: 0;
+}
+
 /* The card that offers the next layer at the end of one: text on the left, its arrow on the right. */
 @utility next-layer {
   display: grid;

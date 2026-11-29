@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useReviewExtras } from '@/hooks/use-review-extras'
 import { useAnsweredLayers, useReviewOutline } from '@/hooks/use-review-outline'
 import { useShownFiles } from '@/hooks/use-since-files'
+import { nameThreadLayers } from '@/lib/adiff-answers'
 import type { LiveState } from '@/lib/live-schema'
 import { getLayerAt } from '@/lib/review-tree'
 import { cn } from '@/lib/utils'
@@ -67,6 +68,8 @@ const LoadedReview = ({
     title: stub.title,
     files: shown.files,
     layers: answered.layers,
+    tickets: answered.tickets,
+    threads: nameThreadLayers(outline.threads, answered.layers),
   }
 
   const pane = {

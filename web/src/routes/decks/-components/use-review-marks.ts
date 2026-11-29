@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { markReviewFile } from '@/lib/decks.functions'
-import type { RenderedReview, ReviewLayer } from '@/lib/view-types'
+import type { LayerFields, RenderedReview } from '@/lib/view-types'
 
 interface ReviewMarksInput {
   deck: string
@@ -9,7 +9,7 @@ interface ReviewMarksInput {
   block: RenderedReview
   refresh: () => Promise<void>
   /** Takes the layers adiff answers a mark with (null without layers), so they show at once. */
-  onLayers: (layers: ReviewLayer[] | null) => void
+  onLayers: (told: LayerFields | null) => void
 }
 
 const WHOLE = '*'
@@ -63,12 +63,12 @@ const useReviewMarks = ({ deck, point, block, refresh, onLayers }: ReviewMarksIn
     setFlips((all) => new Map([...all, [key, wanted]]))
 
     try {
-      const { layers } = await call()
+      const { told } = await call()
 
-      onLayers(layers)
+      onLayers(told)
       await refresh()
 
-      return layers
+      return told
     } catch (error) {
       setFailure(`The file was not marked: ${describeFailure(error)}`)
 
@@ -87,7 +87,10 @@ const useReviewMarks = ({ deck, point, block, refresh, onLayers }: ReviewMarksIn
 
     return isShared
       ? flip(flipKey(layer, path), !isReadIn(layer, path), () =>
-          markReviewFile({ data: { ...target, layer: layer + 1 } }),
+          // adiff takes the layer's address (`2.2`), not its place in the list.
+          markReviewFile({
+            data: { ...target, layer: block.layers[layer]?.address ?? String(layer + 1) },
+          }),
         )
       : flip(flipKey(null, path), !isReviewed(path), () =>
           markReviewFile({ data: { ...target, layer: null } }),
