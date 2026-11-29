@@ -226,7 +226,11 @@ together. So a layer may hold [sublayers](CONTEXT.md#sublayer), and a layer that
   `sublayersDone`, how many of its sublayers are done. It carries `open` and `stand` for the open
   threads its sublayers hold, each thread counted once.
 - **`topLevel` counts the numbered entries.** It is the number of plain layers and tickets, with
-  the `not in any layer` layer left out: the 4 in "Layer 2 of 4".
+  the `not in any layer` layer left out: the 4 in "Layer 2 of 4". That layer takes the address
+  after the last entry, so a client drawing it names it rather than saying "Layer 5 of 4".
+- **An empty `layers` beside spans is a plain layer.** A serializer that writes `"layers": []` on
+  every layer is read as if it had left the key out. With no spans or blocks beside it, an empty or
+  null `layers` is still a ticket with no sublayers, and refused as one.
 - **A layer number in an answer is a position in `layers`.** `outdated[].layer`, `split[].layers`,
   a row's `layers` and `quietIn` in `patch show`, and a comment's `layers` in `comment list` all
   count from 1 through the answer's `layers`, as they did before. The address to show for position

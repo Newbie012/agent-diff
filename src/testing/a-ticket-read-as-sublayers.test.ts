@@ -61,6 +61,7 @@ type Layer = {
   readonly files: ReadonlyArray<string>
   readonly added: number
   readonly done?: boolean
+  readonly unclaimed?: boolean
 }
 
 type Ticket = {
@@ -260,6 +261,43 @@ describe("when an agent nests layers in a way adiff cannot read", () => {
     expect(reasonOf(refused.envelope)).toBe(
       `layer 1, "${TICKET}", holds sublayers and code of its own, and a layer that holds sublayers keeps its code in them. Move its spans and blocks into a sublayer.`,
     )
+  })
+})
+
+describe("when an agent writes a plain layer with an empty list of sublayers beside its spans", () => {
+  test("then layers set reads the layer as a plain layer and lists no ticket", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const branch = await driver.branch.create(fiveFiles)
+    const emptied: LayersInput = {
+      layers: flat.layers.map((layer) => ({ ...layer, layers: [] })),
+    }
+
+    // ACT
+    const written = await driver.app.runLayersSet(branch.worktree, emptied)
+
+    // ASSERT
+    expect(written.code).toBe(0)
+    expect(reportOf(written.envelope).tickets).toEqual([])
+    expect(reportOf(written.envelope).layers.map((layer) => layer.address)).toEqual(["1", "2", "3", "4", "5"])
+  })
+})
+
+describe("when a ticket's layers leave lines of the diff in no layer", () => {
+  test("then the not in any layer layer takes the address after the last ticket, and topLevel leaves it out", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const branch = await driver.branch.create(fiveFiles)
+    const short: LayersInput = { layers: [{ title: "Shared plumbing", spans: whole("src/plumbing.ts") }, invitations] }
+
+    // ACT
+    const written = await driver.app.runLayersSet(branch.worktree, short)
+
+    // ASSERT
+    const report = reportOf(written.envelope)
+    expect(report.topLevel).toBe(2)
+    expect(report.layers.map((layer) => layer.address)).toEqual(["1", "2.1", "2.2", "2.3", "3"])
+    expect(report.layers.at(-1)).toMatchObject({ unclaimed: true, files: ["src/roles.ts"] })
   })
 })
 

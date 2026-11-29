@@ -89,8 +89,15 @@ const sublayersOf = (ticket: LayerInput): ReadonlyArray<unknown> =>
 
 const carries = (value: unknown): boolean => Array.isArray(value) && value.length > 0
 
+const holdsCode = (entry: LayerInput): boolean => carries(entry.spans) || carries(entry.blocks)
+
+const nests = (entry: LayerInput): boolean => {
+  if (entry.layers === undefined) return false
+  return carries(entry.layers) || !holdsCode(entry)
+}
+
 const nestingFault = (ticket: LayerInput, said: string): string | undefined => {
-  if (carries(ticket.spans) || carries(ticket.blocks)) {
+  if (holdsCode(ticket)) {
     return `${said} holds sublayers and code of its own, and a layer that holds sublayers keeps its code in them. Move its spans and blocks into a sublayer.`
   }
   const held = sublayersOf(ticket).length
@@ -100,7 +107,7 @@ const nestingFault = (ticket: LayerInput, said: string): string | undefined => {
 }
 
 const sublayerFault = (sublayer: LayerInput, address: string, above: number): string | undefined => {
-  if (sublayer.layers === undefined) return layerFault(sublayer, address)
+  if (!nests(sublayer)) return layerFault(sublayer, address)
   const title = titleOf(sublayer)
   const said = title === undefined ? `layer ${address}` : `layer ${address}, "${title}",`
   return `${said} holds layers of its own, and sublayers nest one level deep. List them under layer ${above}, beside it.`
@@ -117,7 +124,7 @@ const ticketFault = (ticket: LayerInput, number: number): string | undefined => 
 }
 
 const entryFault = (entry: LayerInput, at: number): string | undefined =>
-  entry.layers === undefined ? layerFault(entry, String(at + 1)) : ticketFault(entry, at + 1)
+  nests(entry) ? ticketFault(entry, at + 1) : layerFault(entry, String(at + 1))
 
 const layerOf = (layer: LayerInput): Layer => ({ title: titleOf(layer) ?? "", blocks: blocksOf(layer) })
 
@@ -127,7 +134,7 @@ const flattened = (entries: ReadonlyArray<LayerInput>): Omit<LayersDocument, "su
   const layers: Array<Layer> = []
   const tickets: Array<Ticket> = []
   for (const entry of entries) {
-    if (entry.layers === undefined) {
+    if (!nests(entry)) {
       layers.push(layerOf(entry))
       continue
     }
