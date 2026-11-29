@@ -143,9 +143,9 @@ const onChanged = (say: Say, listener: ReturnType<typeof watchListener>) => (wha
 
 /**
  * Starts everything a review's stream listens to and returns how to stop each. A watch adiff loses
- * falls back to polling, but only while the stream is still open.
+ * falls back to polling, handed to `keepLater`, which keeps it only while the stream is still open.
  */
-const watchAll = (address: Address, say: Say, isOpen: () => boolean, stops: (() => void)[]) => {
+const watchAll = (address: Address, say: Say, keepLater: (start: () => () => void) => void) => {
   const listener = watchListener(address, say)
   const changed = onChanged(say, listener)
 
@@ -168,9 +168,7 @@ const watchAll = (address: Address, say: Say, isOpen: () => boolean, stops: (() 
     watchReview(address, {
       onChange: changed,
       onLost: () => {
-        if (isOpen()) {
-          stops.push(pollStamp(address, everything))
-        }
+        keepLater(() => pollStamp(address, everything))
       },
     }) ?? pollStamp(address, everything),
   ]
@@ -220,7 +218,13 @@ const streamFor = (address: Address, signal: AbortSignal) => {
         }
       }
 
-      stops.push(...watchAll(address, say, () => kept.isOpen, stops), () => {
+      const keepLater = (begin: () => () => void) => {
+        if (kept.isOpen) {
+          stops.push(begin())
+        }
+      }
+
+      stops.push(...watchAll(address, say, keepLater), () => {
         signal.removeEventListener('abort', onAbort)
       })
 
