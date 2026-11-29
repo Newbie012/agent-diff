@@ -102,12 +102,14 @@ State lives under a root — `~/.adiff` by default, `ADIFF_ROOT` to override:
   settled thread clears the take time of the comment that started it, because the reviewer saying a
   point is open again is something the agent has not heard. A take with no `--wait` collects
   everything still owed, which is how a session starts.
-- **`comment take` refuses `--new`.** The option used to ask a wait for this behavior, and agents
-  left it off: the waits they armed woke them on comments they already held. Every wait now behaves
-  the way `--new` asked, and a take with no `--wait` exists to collect everything owed, so the
-  option has nothing left to choose. Passing it fails with `RemovedOption` on stderr and exit 2, and
-  the reason says `--wait` already hands over only new comments. Accepting it and ignoring it would
-  hide from a caller that its command line is out of date.
+- **`--new` is retired.** The option used to ask a wait for this behavior, and agents left it off:
+  the waits they armed woke them on comments they already held. Every wait now behaves the way
+  `--new` asked. Beside `--wait`, `--new` is accepted and changes nothing, because it asks for
+  exactly what the wait does, and an agent following an older installed skill must keep listening:
+  skills update separately from the binary, and a refused background wait ends at once, so the
+  agent would stop listening without noticing. On a take with no `--wait`, `--new` would now mean
+  something the take does not do, so that take fails with `RemovedOption` on stderr and exit 2,
+  and the reason says to give `--wait` to hand over only new comments.
 - **An answer is what retires a comment, not the act of reading it.** A cursor that advanced on read
   made delivery at-most-once: an agent that took five comments and answered three — because it ran
   out of room, was interrupted, or simply lost track — left two that nothing would hand over again
@@ -377,7 +379,7 @@ Behaviors that must be covered:
 - A comment with no answer is handed over again on the next take, and stops once it has one.
 - A wait runs out empty while the only owed comment was already taken, and ends on a comment written
   during the wait, on a reply, on a settled comment the reviewer reopened, and on a removed one they
-  restored; a take with no wait still hands over every owed comment; a take given `--new` is refused.
+  restored; a take with no wait still hands over every owed comment; a wait given `--new` runs as if it were left out; a take given `--new` with no wait is refused.
 - A second wait started on a worktree ends the first one with no comments and `replaced`, a comment
   written afterwards is handed to the second wait alone, a wait that runs out carries no `replaced`,
   and a take with no wait leaves the listening wait running.

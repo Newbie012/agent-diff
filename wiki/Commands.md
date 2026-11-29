@@ -128,8 +128,8 @@ not a failure.
 A wait hands over only comments this review has not handed over before. A reply to an answer is a new
 comment, and so is a comment the reviewer settled and then reopened. An agent working on one comment is
 therefore never woken by that same comment. A take with no `--wait` collects every comment still owed
-an answer. `comment take` refuses `--new` with exit `2`, because `--wait` already hands over only new
-comments.
+an answer. `--new` is no longer needed: beside `--wait` it is accepted and changes nothing, and on
+a take with no `--wait` it is refused with exit `2`.
 
 The skill has the agent run `--wait 6900` in the background and arm it again after each comment,
 so a comment reaches it as an event rather than when somebody thinks to ask. 6900 seconds keeps the wait

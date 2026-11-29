@@ -10,6 +10,7 @@ import {
   oneLine,
   knownIn,
   removedIn,
+  retiredIn,
   RemovedOption,
   valuedIn,
   failure,
@@ -606,15 +607,17 @@ const wanting = (name: string) => (error: MissingOption) => {
 
 const stillTaken = (name: string, options: Options): Effect.Effect<Options, RemovedOption> => {
   const removed = removedIn(name, Object.keys(options))
-  return removed === undefined
-    ? Effect.succeed(options)
-    : Effect.fail(new RemovedOption({ option: removed.option, command: name, reason: removed.reason }))
+  if (removed !== undefined)
+    return Effect.fail(new RemovedOption({ option: removed.option, command: name, reason: removed.reason }))
+  const retired = new Set(retiredIn(name, Object.keys(options)))
+  return Effect.succeed(Object.fromEntries(Object.entries(options).filter(([key]) => !retired.has(key))))
 }
 
 const run = (name: string, options: Options) =>
   stillTaken(name, options).pipe(
-    Effect.flatMap(() => onlyKnown(options, knownIn(name))),
-    Effect.flatMap(() => dispatch(name, options)),
+    Effect.flatMap((kept) =>
+      onlyKnown(kept, knownIn(name)).pipe(Effect.flatMap(() => dispatch(name, kept))),
+    ),
     Effect.catchTag("MissingOption", wanting(name)),
   )
 

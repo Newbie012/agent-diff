@@ -118,27 +118,23 @@ describe("when the agent listens for new comments while one it took is still owe
   })
 })
 
-describe("when a take is given the removed --new option", () => {
-  test("then the take is refused with exit 2 and a reason saying --wait already hands over only new comments", async () => {
+describe("when a wait is given the --new option an older skill still teaches", () => {
+  test("then the wait runs as if --new were left out, and ends with an empty list of comments", async () => {
     // ARRANGE
     await using driver = await TestDriver.create()
     const branch = await driver.branch.create()
 
     // ACT
-    const refused = await driver.app.run(["comment", "take", "--worktree", branch.worktree, "--new", "--wait", "1"])
+    const waited = await driver.app.run(["comment", "take", "--worktree", branch.worktree, "--new", "--wait", "1"])
 
     // ASSERT
-    expect(refused.code).toBe(2)
-    expect(refused.envelope).toMatchObject({
-      ok: false,
-      error: { type: "RemovedOption", option: "new", command: "comment take" },
-    })
-    expect((refused.envelope as { error: { reason: string } }).error.reason).toContain(
-      "--wait already hands over only new comments",
-    )
+    expect(waited.code).toBe(0)
+    expect(waited.envelope).toMatchObject({ ok: true, comments: [] })
   })
+})
 
-  test("then a take with no wait is refused with the same reason", async () => {
+describe("when a take with no wait is given the removed --new option", () => {
+  test("then the take is refused with exit 2 and a reason saying every wait hands over only new comments", async () => {
     // ARRANGE
     await using driver = await TestDriver.create()
     const branch = await driver.branch.create()
@@ -148,6 +144,12 @@ describe("when a take is given the removed --new option", () => {
 
     // ASSERT
     expect(refused.code).toBe(2)
-    expect(refused.envelope).toMatchObject({ ok: false, error: { type: "RemovedOption", option: "new" } })
+    expect(refused.envelope).toMatchObject({
+      ok: false,
+      error: { type: "RemovedOption", option: "new", command: "comment take" },
+    })
+    expect((refused.envelope as { error: { reason: string } }).error.reason).toContain(
+      "every wait does that now",
+    )
   })
 })

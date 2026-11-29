@@ -60,8 +60,8 @@ one of your answers, or a comment the reviewer reopened or restored. Comments yo
 and are still working on never end the wait, so it wakes you only for something new. It blocks until
 such a comment arrives or the timeout in seconds elapses, then returns the same envelope.
 
-`comment take` takes no `--new` option. A command line that still passes it is refused with exit 2:
-drop the option, because `--wait` already hands over only new comments.
+Do not pass `--new`. Every wait already hands over only new comments; beside `--wait` the option
+changes nothing, and on a take with no `--wait` it is refused with exit 2.
 
 An empty `comments` array with no `replaced` field means only that the wait ran out. It is not an
 error and not news: run the same wait again and say nothing to the user about it.

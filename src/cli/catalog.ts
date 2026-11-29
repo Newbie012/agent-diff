@@ -757,20 +757,33 @@ export const valuedIn = (name: string): ReadonlySet<string> =>
       .map((option) => option.name),
   ])
 
-const REMOVED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+type Retired = { readonly reason: string; readonly meantWith: string }
+
+const RETIRED: Readonly<Record<string, Readonly<Record<string, Retired>>>> = {
   "comment take": {
-    new: "--wait already hands over only new comments, and a take with no --wait hands over every comment still owed an answer.",
+    new: {
+      reason:
+        "A take with no --wait hands over every comment still owed an answer. To hand over only new comments, give --wait: every wait does that now.",
+      meantWith: "wait",
+    },
   },
 }
+
+const retiredOf = (name: string): Readonly<Record<string, Retired>> => RETIRED[name] ?? {}
 
 export const removedIn = (
   name: string,
   given: ReadonlyArray<string>,
 ): { readonly option: string; readonly reason: string } | undefined => {
-  const removed = REMOVED[name] ?? {}
-  const option = given.find((one) => Object.hasOwn(removed, one))
-  return option === undefined ? undefined : { option, reason: removed[option] ?? "" }
+  const retired = retiredOf(name)
+  const option = given.find(
+    (one) => Object.hasOwn(retired, one) && !given.includes(retired[one]?.meantWith ?? ""),
+  )
+  return option === undefined ? undefined : { option, reason: retired[option]?.reason ?? "" }
 }
+
+export const retiredIn = (name: string, given: ReadonlyArray<string>): ReadonlyArray<string> =>
+  given.filter((one) => Object.hasOwn(retiredOf(name), one))
 
 export const knownIn = (name: string): ReadonlySet<string> =>
   new Set([...KNOWN_ANYWHERE, ...(findCommand(name)?.options ?? []).map((option) => option.name)])
