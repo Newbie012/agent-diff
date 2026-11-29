@@ -159,3 +159,30 @@ jobs:
           '
           echo "::notice::$ASSET serves skill://review/SKILL.md with no skills folder beside it."
 
+      - name: check it starts the page laid out the way Homebrew installs it
+        if: matrix.target == 'bun-darwin-arm64'
+        env:
+          ASSET: ${{ matrix.asset }}
+        run: |
+          pnpm --filter adiff-web run build
+          mkdir -p cellar/bin cellar/libexec
+          cp "$ASSET" cellar/bin/adiff
+          cp -R web/.output cellar/libexec/web
+          ln -s "$PWD/cellar/bin/adiff" linked-adiff
+          PORT=4318 ./linked-adiff web > address.txt 2> refused.txt &
+          for _ in $(seq 1 30); do
+            { [ -s address.txt ] || [ -s refused.txt ]; } && break
+            sleep 1
+          done
+          ADDRESS=$(head -n 1 address.txt)
+          if [ "$ADDRESS" != "http://localhost:4318" ]; then
+            echo "::error::adiff web, laid out the way Homebrew installs it, printed '$ADDRESS' and refused: $(cat refused.txt)"
+            exit 1
+          fi
+          STATUS=$(curl -s -o review.html -w '%{http_code}' "$ADDRESS/review?worktree=$PWD")
+          if [ "$STATUS" != "200" ] || ! grep -q "<title>Review" review.html; then
+            echo "::error::The page answered $STATUS for a review of this checkout, or drew no review."
+            exit 1
+          fi
+          echo "::notice::$ASSET starts the page from libexec/web beside it, the way Homebrew installs it."
+

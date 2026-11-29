@@ -102,7 +102,7 @@ jobs:
             exit 0
           fi
           BUILT=$(sed -n '/^  binaries:/,/^  [a-z]/p' .github/workflows/release.yml | grep -c '^ *asset: ')
-          ATTACHED=$(gh release view "v$ON_MAIN" --json assets --jq '[.assets[].name | select(endswith(".tar.gz"))] | length' 2>/dev/null || echo 0)
+          ATTACHED=$(gh release view "v$ON_MAIN" --json assets --jq '[.assets[].name | select(endswith(".tar.gz") and . != "adiff-page.tar.gz")] | length' 2>/dev/null || echo 0)
           if git rev-parse -q --verify "refs/tags/v$ON_MAIN" > /dev/null && [ "$ATTACHED" -lt "$BUILT" ]; then
             echo "::notice::$ON_MAIN is published but its release carries $ATTACHED of $BUILT binaries, so this run finishes the release, the binaries and the formula before anything new."
             { echo "mode=finish"; echo "version=$ON_MAIN"; echo "pending=true"; } >> "$GITHUB_OUTPUT"
@@ -400,8 +400,39 @@ jobs:
           ASSET: ${{ matrix.asset }}
         run: gh release upload "v$VERSION" "$ASSET" "$ASSET.tar.gz" --clobber
 
+  page:
+    needs: [release, announce]
+    if: needs.release.outputs.pending == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.release.outputs.version }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - run: npm install -g --allow-scripts=pnpm pnpm@12.0.0-beta.3
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter adiff-web run build
+
+      - name: pack the page for the Homebrew install
+        run: |
+          tar -czf adiff-page.tar.gz -C web/.output .
+          ls -l adiff-page.tar.gz
+
+      - name: attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: gh release upload "v$VERSION" adiff-page.tar.gz --clobber
+
   formula:
-    needs: [release, binaries]
+    needs: [release, binaries, page]
     if: ${{ !cancelled() && needs.release.outputs.pending == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -441,6 +472,7 @@ jobs:
           }
 
           fetch "$BASE/adiff-darwin-arm64.tar.gz" "$RUNNER_TEMP/arm"
+          fetch "$BASE/adiff-page.tar.gz" "$RUNNER_TEMP/page"
 
           TAP="$RUNNER_TEMP/tap"
           git clone --depth 1 "https://x-access-token:$TAP_TOKEN@github.com/Newbie012/homebrew-tap.git" "$TAP"
@@ -448,6 +480,8 @@ jobs:
           VERSION="$VERSION" \
           ARM_URL="$BASE/adiff-darwin-arm64.tar.gz" \
           ARM_SHA="$(sha256sum "$RUNNER_TEMP/arm" | cut -d ' ' -f 1)" \
+          PAGE_URL="$BASE/adiff-page.tar.gz" \
+          PAGE_SHA="$(sha256sum "$RUNNER_TEMP/page" | cut -d ' ' -f 1)" \
           node scripts/formula.ts "$TAP/Formula/adiff.rb"
 
           git -C "$TAP" config user.name "github-actions[bot]"
@@ -458,4 +492,4 @@ jobs:
           fi
           git -C "$TAP" commit -am "adiff $VERSION"
           git -C "$TAP" push
-          echo "::notice::The Homebrew formula now installs the $VERSION binaries."
+          echo "::notice::The Homebrew formula now installs the $VERSION binary and its page."

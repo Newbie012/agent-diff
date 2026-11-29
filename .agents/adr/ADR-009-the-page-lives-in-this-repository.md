@@ -59,14 +59,15 @@ would reject most of a React codebase, and the page's rules know nothing about E
 - The page's guides stay in `web/`: `web/AGENTS.md` and `web/DESIGN.md`. The root `AGENTS.md` says
   where its rules stop.
 - The npm package carries the built page in `dist/web`, so `adiff web` starts it with no checkout.
-  The compiled binaries do not: [PRD 016](../prd/016-the-page.md) lists what that takes.
+  The Homebrew install carries it in `libexec/web`, beside the compiled binary, and depends on Node
+  to run it: [PRD 016](../prd/016-the-page.md) says how `adiff web` finds it.
 - Public text in `web/` is held to the same private-data rules as the rest of the repository.
 
 ## Revisit When
 
 - The page needs a type or a rule from `src/`, or `src/` needs one from the page.
 - The page's install or build makes adiff's own CI slower than its tests.
-- A reviewer on the Homebrew install asks for the page, which is the trigger to carry it in the
-  binaries.
+- A reviewer wants the page from a release binary with no Homebrew and no Node, which is the
+  trigger to carry it inside the binary itself.
 - A second client appears that is not the page, and the page's place in this repository starts to
   shape `serve` for one client.

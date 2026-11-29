@@ -8,13 +8,22 @@ class Adiff < Formula
 
   depends_on arch: :arm64
   depends_on :macos
+  depends_on "node"
+
+  resource "page" do
+    url "__PAGE_URL__"
+    sha256 "__PAGE_SHA__"
+  end
 
   def install
     bin.install Dir["adiff-*"].first => "adiff"
+    (libexec/"web").install resource("page")
   end
 
   test do
     require "json"
+
+    assert_path_exists libexec/"web/server/index.mjs"
 
     catalog = JSON.parse(shell_output("#{bin}/adiff describe"))
     assert catalog["ok"]

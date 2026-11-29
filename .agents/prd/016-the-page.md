@@ -114,9 +114,13 @@ everything it tells an agent to run is an adiff command.
 - **The page it starts asks the adiff that started it.** `adiff web` sets `ADIFF_BIN` to itself
   unless the operator set one, so the page and the adiff it reads are one version. It sets
   `ADIFF_WEB_RUNS` to `web/runs` under the store root unless the operator set one.
+- **The Homebrew install carries the page.** The formula installs the compiled binary in `bin` and
+  the built page in `libexec/web`, and depends on Node, which runs the page's server. `adiff web`
+  looks for the page in `dist/web` beside its own module, then in `web/.output` of a checkout, then
+  in `../libexec/web` beside the real path of its executable, and starts the first it finds.
 - **An adiff with no page beside it refuses with `PageNotShipped`**, exit 1, and its suggestion
-  names the npm install that carries one. The npm package carries the built page. The compiled
-  binaries do not, so the Homebrew install refuses this way.
+  names the Homebrew install that carries one. A release binary unpacked by hand has no page beside
+  it, so it refuses this way.
 - **A page that stops before it listens is refused with `PageStopped`**, exit 1, carrying the
   port and the last line the page wrote.
 - **A port another program already listens on is refused with `PageStopped` before the page
@@ -155,7 +159,7 @@ everything it tells an agent to run is an adiff command.
 | --- | --- |
 | Reading who is listening through a command. Today the page reads `watch.json` and `state.json` in the store to say whether an agent is listening and how many comments it took. | A `serve` answer that says who is listening |
 | Tests that drive the page | The first defect in the page that its typecheck and lint both passed |
-| Carrying the page in the compiled binaries | A reviewer on the Homebrew install who asks for the page. [ADR-009](../adr/ADR-009-the-page-lives-in-this-repository.md) says what it takes |
+| Carrying the page inside the compiled binary itself, for an install with no Node | A reviewer who wants the page from a release binary with no Homebrew and no Node |
 
 ## Testing Decisions
 
@@ -181,23 +185,12 @@ on every pull request, so a `serve` answer that changes shape under a typed read
 
 ## Further Notes
 
-**What the compiled binaries need to carry the page.** The built page is a Node server, its static
-files and one traced dependency: about 770 files and 8.4 MB before
-compression. The binaries are one file each, made by `bun build --compile`, and that is where the work
-is:
-
-1. The compiler embeds a file only when the entry imports it. The page would need a generated
-   module that imports every one of its files, and code that writes them to a cache folder on the
-   first `adiff web`, because the page's server reads its own files from disk.
-2. A binary install has no Node to run the page's server. Either the page's server runs on Bun
-   inside the binary, or `adiff web` there needs a Node on the `PATH`. Whether the page's server
-   runs on Bun is untested: it starts child processes, watches folders and reads pipes line by line.
-3. The release workflow compiles on three runners. Each would install and build the page first,
-   and the check that a binary answers `--version` with nothing on the `PATH` would have to start
-   the page too.
-
-So the binaries ship without the page, `adiff web` there refuses with `PageNotShipped`, and the
-refusal names the npm install.
+**Why the page sits beside the binary rather than inside it.** The built page is a Node server, its
+static files and one traced dependency: about 770 files and 8.4 MB before compression. A binary
+made by `bun build --compile` embeds a file only when the entry imports it, and the page's server
+reads its own files from disk and has never been run on Bun. So the release builds the page once,
+attaches it as `adiff-page.tar.gz`, and the formula unpacks it into `libexec/web` and brings Node
+with it. CI lays a compiled binary out the same way and asks the page it starts for a review.
 
 The page and the terminal are two toolchains in one repository.
 [ADR-009](../adr/ADR-009-the-page-lives-in-this-repository.md) records why.

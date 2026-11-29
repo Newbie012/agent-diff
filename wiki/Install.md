@@ -5,8 +5,9 @@ comments. Pick one route below for the tool, then install the skill.
 
     brew install Newbie012/tap/adiff
 
-The formula installs one compiled binary for Apple silicon, which draws the terminal itself and needs
-no Node at all. On an Intel Mac, install with npm.
+The formula installs one compiled binary for Apple silicon, which draws the terminal itself, and
+the review page beside it, which runs on the Node the formula brings. On an Intel Mac, install with
+npm.
 
 ## npm
 

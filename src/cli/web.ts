@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process"
-import { existsSync } from "node:fs"
+import { existsSync, realpathSync } from "node:fs"
 import { connect } from "node:net"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { Effect, Option } from "effect"
 import { pageDir, pagePort } from "./config.ts"
 import { BadOption, PageNotShipped, PageStopped } from "./error.ts"
@@ -36,14 +36,18 @@ const portOf = (named: Option.Option<string>): Effect.Effect<number, BadOption> 
 
 const entryIn = (folder: string): string => join(folder, "server", "index.mjs")
 
-const foldersBeside = (module: string): ReadonlyArray<string> => [
-  join(module, "web"),
-  join(module, "..", "..", "web", ".output"),
+const foldersBeside = (installed: {
+  readonly executable: string
+  readonly module: string
+}): ReadonlyArray<string> => [
+  join(installed.module, "web"),
+  join(installed.module, "..", "..", "web", ".output"),
+  join(dirname(realpathSync(installed.executable)), "..", "libexec", "web"),
 ]
 
 const entryOf = (named: Option.Option<string>): Effect.Effect<string, PageNotShipped> => {
   const looked = Option.match(named, {
-    onNone: () => foldersBeside(here().module),
+    onNone: () => foldersBeside(here()),
     onSome: (folder) => [folder],
   })
   const found = looked.map(entryIn).find((entry) => existsSync(entry))
