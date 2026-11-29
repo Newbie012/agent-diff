@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type { ThreadStand } from '@/lib/mark-types'
-import { STAND_MARKS, STAND_TITLES } from '@/lib/thread-stand'
+import type { CommentMark, ThreadStand } from '@/lib/mark-types'
+import { getMarkSaid, STAND_MARKS, STAND_TITLES } from '@/lib/thread-stand'
 import { cn } from '@/lib/utils'
 
 const STAND_TONES: Record<ThreadStand, string> = {
@@ -76,4 +76,18 @@ const StandMark = ({ stand, said = null }: { stand: ThreadStand; said?: string |
   )
 }
 
-export { STAND_TONES, StandGlyph, StandMark }
+/** The open comments on a row: the loudest mark and how many, in its colour. */
+const OpenMark = ({ threads }: { threads: CommentMark }) =>
+  threads.open > 0 ? (
+    <span className='inline-flex items-center gap-0.5'>
+      <StandMark said={getMarkSaid(threads)} stand={threads.stand} />
+      <span
+        aria-hidden
+        className={cn('font-mono text-xs tabular-nums', STAND_TONES[threads.stand])}
+      >
+        {threads.open}
+      </span>
+    </span>
+  ) : null
+
+export { OpenMark, STAND_TONES, StandGlyph, StandMark }

@@ -3,7 +3,8 @@ import { Check, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ReviewTicket } from '@/lib/view-types'
 
-import { OpenMark, SizeSaid } from './review-layer-card'
+import { SizeSaid } from './review-layer-card'
+import { OpenMark } from './stand-mark'
 
 /** A ticket's size as adiff rolls it up: every file its parts name, once, and their lines. */
 const getTicketSize = (ticket: ReviewTicket) => ({

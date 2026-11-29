@@ -1,8 +1,9 @@
 import { Check } from 'lucide-react'
 
 import type { CommentMark } from '@/lib/mark-types'
-import { getLayerAt, getTicketAt } from '@/lib/review-tree'
-import type { LayerGroup } from '@/lib/review-tree'
+import { getEntryGroups } from '@/lib/review-rail'
+import type { LayerGroup } from '@/lib/review-rail'
+import { getLayerAt, getTicketAt, ticketKey } from '@/lib/review-tree'
 import { getMarkSaid, NO_MARK } from '@/lib/thread-stand'
 import { cn } from '@/lib/utils'
 
@@ -90,29 +91,29 @@ const LayersSheet = ({ props }: { props: PhoneProps }) => {
     }
   }
 
-  const rows = model.entries.flatMap((entry): SheetRow[] => {
-    if (entry.kind === 'layer') {
-      return [toRow(entry)]
+  const rows: SheetRow[] = []
+
+  model.entries.forEach((entry) => {
+    const ticket =
+      entry.kind === 'ticket' ? block.tickets.find((one) => one.number === entry.number) : undefined
+
+    if (ticket !== undefined) {
+      rows.push({
+        key: ticketKey(ticket.number),
+        number: ticket.address,
+        title: ticket.title,
+        size: getTicketSize(ticket),
+        threads: ticket,
+        count: `${String(ticket.sublayersDone)}/${String(ticket.sublayers)}`,
+        isRead: ticket.isDone,
+        isHere: cursorTicket === ticket.number,
+        isPart: false,
+      })
     }
 
-    const ticket = block.tickets.find((one) => one.number === entry.number)
-
-    return ticket === undefined
-      ? entry.groups.map((group) => toRow(group))
-      : [
-          {
-            key: entry.key,
-            number: ticket.address,
-            title: ticket.title,
-            size: getTicketSize(ticket),
-            threads: ticket,
-            count: `${String(ticket.sublayersDone)}/${String(ticket.sublayers)}`,
-            isRead: ticket.isDone,
-            isHere: cursorTicket === ticket.number,
-            isPart: false,
-          },
-          ...entry.groups.map((group) => toRow(group)),
-        ]
+    getEntryGroups(entry).forEach((group) => {
+      rows.push(toRow(group))
+    })
   })
 
   return (

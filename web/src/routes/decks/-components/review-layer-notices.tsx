@@ -1,8 +1,8 @@
 import { ArrowRight, Check } from 'lucide-react'
 
 import { KeyTip } from '@/components/icon-button'
+import type { LayerGroup } from '@/lib/review-rail'
 import { fileKey } from '@/lib/review-tree'
-import type { LayerGroup } from '@/lib/review-tree'
 import { cn } from '@/lib/utils'
 import type { RenderedReview } from '@/lib/view-types'
 
@@ -67,7 +67,11 @@ const QuestionFirst = (props: {
   const [first] = asked?.layers ?? []
   const group = props.groups.find((each) => first !== undefined && each.index === first - 1)
 
-  if (asked === undefined || group === undefined || asked.layers.some(props.isHere)) {
+  if (
+    asked === undefined ||
+    group === undefined ||
+    asked.layers.some((position) => props.isHere(position))
+  ) {
     return null
   }
 

@@ -1,9 +1,7 @@
 import { Check, ChevronRight, Folder } from 'lucide-react'
 
 import { getFileNotes } from '@/lib/layer-prose'
-import type { CommentMark } from '@/lib/mark-types'
 import { fileKey, getFolder, getName, shortenFolder } from '@/lib/review-tree'
-import type { LayerGroup } from '@/lib/review-tree'
 import { getMarkSaid, getPartMark } from '@/lib/thread-stand'
 import { cn } from '@/lib/utils'
 import type { RenderedReview, RenderedReviewFile, ReviewLayer } from '@/lib/view-types'
@@ -11,9 +9,17 @@ import type { RenderedReview, RenderedReviewFile, ReviewLayer } from '@/lib/view
 import { NoteGlyph } from './layer-note'
 import { shortCount } from './line-counts'
 import { SinceMark, StatusMark } from './review-tree-marks'
-import { STAND_TONES, StandMark } from './stand-mark'
+import { OpenMark, StandMark } from './stand-mark'
 
 type LayerPart = ReviewLayer['parts'][number]
+
+/** What a layer's card reads of its group in the rail: its files in the diff, and those shown. */
+interface LayerGroup {
+  key: string
+  index: number
+  files: string[]
+  all: string[]
+}
 
 const TAIL = 12
 
@@ -81,20 +87,6 @@ const getMark = ({ layer, size }: Pick<RowProps, 'layer' | 'size'>) => {
 
   return layer.isRemainder ? '·' : layer.address
 }
-
-/** The open comments on a row: the loudest mark and how many, in its colour. */
-const OpenMark = ({ threads }: { threads: CommentMark }) =>
-  threads.open > 0 ? (
-    <span className='inline-flex items-center gap-0.5'>
-      <StandMark said={getMarkSaid(threads)} stand={threads.stand} />
-      <span
-        aria-hidden
-        className={cn('font-mono text-xs tabular-nums', STAND_TONES[threads.stand])}
-      >
-        {threads.open}
-      </span>
-    </span>
-  ) : null
 
 /**
  * A layer's own row: its number and title, then its size, the loudest open comment and how much
@@ -293,5 +285,5 @@ const LayerFiles = (props: FilesProps) => {
   )
 }
 
-export { getLayerSize, LayerFiles, LayerRow, OpenMark, SizeSaid }
+export { getLayerSize, LayerFiles, LayerRow, SizeSaid }
 export type { LayerSize }

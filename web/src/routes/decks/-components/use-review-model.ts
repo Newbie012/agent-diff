@@ -3,17 +3,10 @@ import { isPhone } from '@/hooks/use-is-phone'
 import type { Extras } from '@/hooks/use-review-extras'
 import { getDoneSaid } from '@/lib/layer-done'
 import type { LiveState } from '@/lib/live-schema'
-import {
-  foldReadLayers,
-  getEntryGroups,
-  getLayerAt,
-  getLayerGroups,
-  getRailEntries,
-  getTreeOrder,
-  getTreeRows,
-  READ_LAYERS,
-} from '@/lib/review-tree'
-import type { LayerGroup, RailEntry, TreeRow } from '@/lib/review-tree'
+import { foldReadLayers, getEntryGroups, getLayerGroups, getRailEntries } from '@/lib/review-rail'
+import type { LayerGroup, RailEntry } from '@/lib/review-rail'
+import { getLayerAt, getTreeOrder, getTreeRows, READ_LAYERS } from '@/lib/review-tree'
+import type { TreeRow } from '@/lib/review-tree'
 import { getFileMark } from '@/lib/thread-stand'
 import type { LayerFields, PointView, RenderedReview, RenderedReviewFile } from '@/lib/view-types'
 

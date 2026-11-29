@@ -87,7 +87,7 @@ const useReviewMarks = ({ deck, point, block, refresh, onLayers }: ReviewMarksIn
 
     return isShared
       ? flip(flipKey(layer, path), !isReadIn(layer, path), () =>
-          // adiff takes the layer's address (`2.2`), not its place in the list.
+          // The layer's address (`2.2`), which adiff takes, and not its place in the list.
           markReviewFile({
             data: { ...target, layer: block.layers[layer]?.address ?? String(layer + 1) },
           }),
