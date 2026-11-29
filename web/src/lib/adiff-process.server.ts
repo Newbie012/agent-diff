@@ -84,6 +84,14 @@ const lose = (current: Served) => {
   })
 
   current.pending.clear()
+
+  const lost = [...current.watchers.values()]
+
+  current.watchers.clear()
+
+  lost.forEach((watcher) => {
+    watcher.onLost()
+  })
 }
 
 const spawnServed = (): Served => {
@@ -105,6 +113,10 @@ const spawnServed = (): Served => {
   })
 
   child.on('error', () => {
+    lose(current)
+  })
+
+  child.stdin.on('error', () => {
     lose(current)
   })
 

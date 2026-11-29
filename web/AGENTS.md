@@ -206,9 +206,12 @@ carries the outline the server holds only while nothing it was read from has mov
 failed read is never kept as that outline.
 
 A request the browser closes (it navigated, reloaded, or dropped a page load or a server call)
-ends in `client-gone.server.ts`, a nitro middleware that answers it with an empty 499 and logs
-nothing. TanStack Start rethrows the request's abort reason, and h3 would log it as an unhandled
-500.
+gets an empty 499 and logs nothing. TanStack Start rethrows the request's abort reason, and its own
+copy of h3 logs that as an unhandled 500 before any nitro middleware sees it, so the 499 comes from
+a pnpm patch of `@tanstack/start-server-core` (`patches/`). A TanStack upgrade must carry the patch
+forward, or drop it once upstream answers an aborted request quietly.
+
+When `adiff serve` stops, every open review's watch hears it and falls back to polling the review.
 
 Line comments, replies, settling, removing and restoring, reviewed marks (`adiff file review`, per
 layer with `--layer` for a file two layers share), remarks, drafts and the base all live in adiff,

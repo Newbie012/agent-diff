@@ -142,9 +142,10 @@ everything it tells an agent to run is an adiff command.
   ([PRD 006](006-narrative-review.md)).
 - **A request the browser closes is not a server error.** The page answers it with nothing and
   logs nothing, whether the browser navigated, reloaded or ended a page load or a server call.
-- **A headless agent never waits on its shell.** It starts in an interactive shell for the
+- **A headless agent does not wait on its shell.** It starts in an interactive shell for the
   reviewer's aliases and `PATH`, with no input, and with `DISABLE_AUTO_UPDATE` and
-  `DISABLE_UPDATE_PROMPT` set so oh-my-zsh never asks to update.
+  `DISABLE_UPDATE_PROMPT` set, so oh-my-zsh does not ask to update unless the reviewer's own
+  `zstyle ':omz:update' mode` overrides them.
 - **The prompt the page gives an agent names adiff commands only**: `comment take`, `comment take
   --wait`, `comment answer` and `comment list`.
 

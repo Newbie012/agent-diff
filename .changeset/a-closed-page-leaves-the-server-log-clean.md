@@ -12,4 +12,4 @@ updates had closed. The page kept polling and watching for every review closed s
 
 </details>
 
-fix(page): a headless agent never waits on oh-my-zsh asking whether to update.
+fix(page): a headless agent no longer waits on oh-my-zsh asking whether to update.
