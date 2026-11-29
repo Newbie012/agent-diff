@@ -191,7 +191,14 @@ Where review state lives on disk: the [inbox](#inbox), the agent's answers, the
 
 The agent's act of collecting every comment it still owes an answer. A comment comes back on every
 take until it is retired: answered by the agent, or [settled](#settle) or removed by the reviewer.
-A take with `--new` collects only the owed comments no earlier take handed over.
+
+### Wait
+
+A [take](#take) that blocks until a comment arrives or its seconds run out, started with
+`comment take --wait`. A wait collects only the owed comments no earlier take handed over. One wait
+listens per worktree. Starting a second one makes it the listening
+wait, and the first is **replaced**: it ends at once, hands over nothing, and answers with
+`"replaced": true`.
 
 ---
 

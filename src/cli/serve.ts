@@ -60,7 +60,10 @@ const KIND_OF: Readonly<Record<string, string>> = {
   "state.json": "state",
   "layers.json": "layers",
   "watch.json": "watch",
+  "wait.json": "watch",
 }
+
+const heldOpen = (name: string | null): boolean => name !== null && name.endsWith(".lock")
 
 const kindOf = (name: string | null): string => {
   if (name === null) return "other"
@@ -78,6 +81,7 @@ const settled = (folder: string, tell: (what: ReadonlyArray<string>) => void): F
     tell(what)
   }
   const watcher = watch(folder, (_event, name) => {
+    if (heldOpen(name)) return
     seen.add(kindOf(name))
     if (timer !== undefined) clearTimeout(timer)
     timer = setTimeout(told, SETTLE_MS)

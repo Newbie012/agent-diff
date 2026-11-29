@@ -95,7 +95,7 @@ file you marked reviewed comes back into the file list when the agent changes it
 
 ## Tell the agent
 
-Telling the agent you left a comment works. Better, ask it to keep `adiff comment take --new --wait 6900`
+Telling the agent you left a comment works. Better, ask it to keep `adiff comment take --wait 6900`
 running: each comment then reaches it as it lands, instead of on the next time you ask.
 
 ## Read the answer
@@ -103,11 +103,11 @@ running: each comment then reaches it as it lands, instead of on the next time y
 The agent runs these from inside the branch:
 
     adiff comment take --worktree .
-    adiff comment take --worktree . --new --wait 6900
+    adiff comment take --worktree . --wait 6900
     adiff comment answer --worktree . --id <id> --body "what you did about it"
 
 The first take collects every comment still owed an answer. A comment comes back on every plain take
-until it is answered, settled or removed. `--new --wait` then blocks for up to that many seconds and
+until it is answered, settled or removed. `--wait` then blocks for up to that many seconds and
 returns the moment a comment it has not handed over before arrives, which is why the skill has the agent
 run it in the background and arm it again after each comment.
 [Commands](Commands) covers the third command, `review pane`.

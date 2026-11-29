@@ -327,17 +327,11 @@ const commands: ReadonlyArray<CommandSpec> = [
         name: "wait",
         required: false,
         value: "seconds",
-        about: `Block until a comment arrives or the timeout elapses. A whole number of seconds from 1 to ${WAIT_MOST}; anything else is refused`,
-      },
-      {
-        name: "new",
-        required: false,
-        value: "flag",
-        about: "Hand over only comments this review has not handed over before, so a wait ends on something new",
+        about: `Block until a comment this review has not handed over before arrives, or the timeout elapses. One wait listens per worktree: a newer wait ends this one, which then answers with replaced. A whole number of seconds from 1 to ${WAIT_MOST}; anything else is refused`,
       },
     ],
     dataKey: "comments",
-    example: "adiff comment take --worktree . --new --wait 6900",
+    example: "adiff comment take --worktree . --wait 6900",
   },
   {
     name: "comment answer",
@@ -762,6 +756,34 @@ export const valuedIn = (name: string): ReadonlySet<string> =>
       .filter((option) => option.value !== "flag")
       .map((option) => option.name),
   ])
+
+type Retired = { readonly reason: string; readonly meantWith: string }
+
+const RETIRED: Readonly<Record<string, Readonly<Record<string, Retired>>>> = {
+  "comment take": {
+    new: {
+      reason:
+        "A take with no --wait hands over every comment still owed an answer. To hand over only new comments, give --wait: every wait does that now.",
+      meantWith: "wait",
+    },
+  },
+}
+
+const retiredOf = (name: string): Readonly<Record<string, Retired>> => RETIRED[name] ?? {}
+
+export const removedIn = (
+  name: string,
+  given: ReadonlyArray<string>,
+): { readonly option: string; readonly reason: string } | undefined => {
+  const retired = retiredOf(name)
+  const option = given.find(
+    (one) => Object.hasOwn(retired, one) && !given.includes(retired[one]?.meantWith ?? ""),
+  )
+  return option === undefined ? undefined : { option, reason: retired[option]?.reason ?? "" }
+}
+
+export const retiredIn = (name: string, given: ReadonlyArray<string>): ReadonlyArray<string> =>
+  given.filter((one) => Object.hasOwn(retiredOf(name), one))
 
 export const knownIn = (name: string): ReadonlySet<string> =>
   new Set([...KNOWN_ANYWHERE, ...(findCommand(name)?.options ?? []).map((option) => option.name)])

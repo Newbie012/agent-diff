@@ -5,11 +5,10 @@ import { codeBlocks, type Layer } from "../domain/layers/index.ts"
 import {
   Store,
   type Batch,
-  type Handing,
   type StoreUnreadable,
   type StoreUnwritable,
 } from "../service/store/index.ts"
-import { UnknownComment, type UnknownWorktree } from "./error.ts"
+import { UnknownComment } from "./error.ts"
 import { realOf, type BranchReading } from "./branches.ts"
 import { anchorWith } from "./patches.ts"
 import { placedAll, versionOf } from "./placing.ts"
@@ -387,15 +386,12 @@ const layersOn = Effect.fn("Review.Comment.layersOn")(function* (worktree: strin
   })
 })
 
-export const take = Effect.fn("Review.Comment.take")(function* (
-  worktreePath: string,
-  handing: Handing = "owed",
+const dressed = Effect.fn("Review.Comment.dressed")(function* (
+  resolved: string,
+  batches: ReadonlyArray<Batch>,
 ) {
   const store = yield* Store
-  const resolved = yield* realOf(worktreePath)
-  const at = new Date().toISOString()
-  yield* Effect.ignore(store.noteWatching(resolved, at))
-  const owed = flatten(yield* store.take(resolved, at, handing))
+  const owed = flatten(batches)
   if (owed.length === 0) return owed
   const layers = yield* layersOn(resolved)
   const under = (one: PendingComment): PendingComment => {
@@ -410,22 +406,51 @@ export const take = Effect.fn("Review.Comment.take")(function* (
   return owed.map(carried).map(under)
 })
 
-export const awaitTaken = (
+export const take = Effect.fn("Review.Comment.take")(function* (worktreePath: string) {
+  const store = yield* Store
+  const resolved = yield* realOf(worktreePath)
+  const at = new Date().toISOString()
+  yield* Effect.ignore(store.noteWatching(resolved, at))
+  return yield* dressed(resolved, yield* store.take(resolved, at))
+})
+
+export type Waited = {
+  readonly comments: ReadonlyArray<PendingComment>
+  readonly replaced: boolean
+}
+
+type Listen = {
+  readonly resolved: string
+  readonly deadline: number
+  readonly wait: string
+}
+
+const REPLACED: Waited = { comments: [], replaced: true }
+
+const listened = (
+  listen: Listen,
+): Effect.Effect<Waited, StoreUnreadable | StoreUnwritable, Store> =>
+  Effect.gen(function* () {
+    const store = yield* Store
+    const at = new Date().toISOString()
+    yield* Effect.ignore(store.noteWatching(listen.resolved, at))
+    const taken = yield* store.takeListening(listen.resolved, at, listen.wait)
+    if (Option.isNone(taken)) return REPLACED
+    const comments = yield* dressed(listen.resolved, taken.value)
+    if (comments.length > 0 || Date.now() >= listen.deadline) return { comments, replaced: false }
+    return yield* Effect.sleep(POLL).pipe(Effect.flatMap(() => listened(listen)))
+  })
+
+export const awaitTaken = Effect.fn("Review.Comment.awaitTaken")(function* (
   worktreePath: string,
   deadline: number,
-  handing: Handing = "owed",
-): Effect.Effect<
-  ReadonlyArray<PendingComment>,
-  StoreUnreadable | StoreUnwritable | UnknownWorktree,
-  Store
-> =>
-  take(worktreePath, handing).pipe(
-    Effect.flatMap((comments) =>
-      comments.length > 0 || Date.now() >= deadline
-        ? Effect.succeed(comments)
-        : Effect.sleep(POLL).pipe(Effect.flatMap(() => awaitTaken(worktreePath, deadline, handing))),
-    ),
-  )
+  wait: string,
+) {
+  const store = yield* Store
+  const resolved = yield* realOf(worktreePath)
+  yield* store.listen(resolved, wait, new Date().toISOString())
+  return yield* listened({ resolved, deadline, wait })
+})
 
 export const markRead = Effect.fn("Review.Comment.markRead")(function* (worktree: Worktree, id: string) {
   const store = yield* Store

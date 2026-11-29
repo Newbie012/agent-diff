@@ -228,7 +228,9 @@ already read.
   comment, an answer, a reviewed mark, the layers or the drafts of that review change, from any
   process. A burst of changes is one event. The event names `what` changed, so a client re-reads
   only that: `comments` (a comment or an answer), `state` (a reviewed mark, a read, a settle),
-  `layers`, `watch` (an agent looking for comments, every half second while it waits) and `other`.
+  `layers`, `watch` (an agent looking for comments, every half second while it waits, and a
+  [wait](CONTEXT.md#wait) starting) and `other`. A lock file a write holds for a moment is not a
+  change, so it is never reported.
   `{"id": 8, "unwatch": true}` stops it.
 - **`serve` refuses what does not answer in JSON**: `review open`, `review pane`, `resume`,
   `upgrade` and `serve` itself are refused with `NotServed`. A line that is not a request is answered

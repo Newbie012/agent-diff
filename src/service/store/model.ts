@@ -19,6 +19,7 @@ export type BranchState = typeof Wire.BranchState.Type
 export type Settings = typeof Wire.Settings.Type
 
 export type Watching = typeof Wire.Watching.Type
+export type Listening = typeof Wire.Listening.Type
 
 export type UpgradeCheck = typeof Wire.UpgradeCheck.Type
 
