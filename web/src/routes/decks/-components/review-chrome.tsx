@@ -178,7 +178,7 @@ const getPlace = (props: PhoneProps) => {
 }
 
 const PhoneFilesHead = (props: PhoneProps) => (
-  <div className='grid gap-2.5 bg-background px-4 py-3 md:hidden'>
+  <div className='grid grid-cols-1 gap-2.5 bg-background px-4 py-3 md:hidden'>
     <div className='flex items-center gap-2'>
       <TopTitle className='truncate font-mono text-lg/6 font-semibold'>
         {props.block.branch}

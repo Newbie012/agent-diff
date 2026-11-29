@@ -135,7 +135,7 @@ const LayerRow = (props: RowProps) => {
       <span className='grid min-w-0 flex-1 gap-px'>
         <span
           className={cn(
-            'text-ui wrap-break-word',
+            'text-ui wrap-anywhere',
             isOpen && 'max-md:text-base max-md:font-semibold',
             isOpen || (!isDone && isCursor)
               ? 'font-medium text-foreground'

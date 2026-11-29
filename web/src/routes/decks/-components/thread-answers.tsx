@@ -83,7 +83,7 @@ const AnswerButton = ({ answer, index, isLarge, isSegment, onPick }: AnswerButto
   >
     {isLarge ? null : <Kbd>{index + 1}</Kbd>}
     <span className='grid min-w-0 flex-1'>
-      <span>{answer.label}</span>
+      <span className='wrap-anywhere'>{answer.label}</span>
       {answer.isRecommended ? (
         <span className={cn('text-success', isLarge ? 'text-sm' : 'text-xs')}>Recommended</span>
       ) : null}

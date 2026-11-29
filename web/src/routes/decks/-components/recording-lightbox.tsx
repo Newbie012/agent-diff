@@ -38,7 +38,7 @@ const RecordingPanel = ({ deck, point, live, block, video }: RecordingPanelProps
       className='pointer-events-auto flex recording-panel flex-col overflow-hidden rounded-md border border-border bg-background'
     >
       <header className='flex shrink-0 items-start gap-3 bg-wash py-3 ps-4 pe-3'>
-        <div className='grid min-w-0 flex-1 gap-1'>
+        <div className='grid min-w-0 flex-1 gap-1 wrap-anywhere'>
           {whenLine === null ? null : (
             <p className='m-0 text-xs/5 text-muted-foreground'>{whenLine}</p>
           )}

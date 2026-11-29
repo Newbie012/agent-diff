@@ -51,7 +51,7 @@ const Row = ({ row, onPick }: { row: SheetRow; onPick: (key: string) => void }) 
         )}
       </span>
       <span className='grid min-w-0 flex-1 gap-0.5'>
-        <span className='text-base/5'>{row.title}</span>
+        <span className='text-base/5 wrap-anywhere'>{row.title}</span>
         <SizeSaid size={row.size} />
       </span>
       {row.threads.open > 0 ? (

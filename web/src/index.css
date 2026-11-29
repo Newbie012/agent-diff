@@ -700,6 +700,7 @@
 
 @utility prose-code-chips {
   & :not(pre) > code {
+    overflow-wrap: anywhere;
     padding: 0.125em 0.375em;
     border-radius: var(--radius-sm);
     background: var(--secondary);
