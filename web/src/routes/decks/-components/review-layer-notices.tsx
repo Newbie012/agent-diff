@@ -88,7 +88,7 @@ const QuestionFirst = (props: {
       </span>
       <span className='grid min-w-0 flex-1 gap-0.5'>
         <span className='text-ui font-medium'>Up next: a question for you</span>
-        <span className='text-xs text-muted-foreground'>
+        <span className='text-xs wrap-anywhere text-muted-foreground'>
           {`in ${group.address} · ${group.title}, before the plan’s next layer`}
         </span>
       </span>

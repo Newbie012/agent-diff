@@ -50,7 +50,7 @@ const TicketRow = ({ rowKey, ticket, isOpen, isCursor, onPick, register }: Ticke
     <span className='grid min-w-0 flex-1 gap-px'>
       <span
         className={cn(
-          'text-ui wrap-break-word',
+          'text-ui wrap-anywhere',
           isOpen || isCursor ? 'text-foreground' : 'text-muted-foreground',
           isCursor && 'font-medium',
           ticket.isDone && !isOpen && !isCursor && 'text-subtle',

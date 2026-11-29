@@ -45,6 +45,7 @@ Syntax colours are the `--tk-*` variables, applied to Prism `.token.*` classes i
 - Inline code in Markdown (slides, tables, chat) is a chip: `bg-secondary`, `rounded-sm`, 0.875em, weight 500.
 - A code block in Markdown (fenced or indented) is Geist Mono on `wash`, and scrolls sideways on its own. It takes the width of the text around it and never sets it (`contain: inline-size`), so a long line in a comment's code block cannot widen the thread or push its prose past the card's edge.
 - Comment text wraps a long word or link anywhere (`wrap-anywhere`), in threads and in every clamped preview of one (the review panel's rows, the phone's thread card).
+- Text a branch, a layer or an agent wrote (a layer's title, note and intro, a ticket's title, a choice, a test's name) wraps anywhere too, never `wrap-break-word`. Inside a grid or flex item, `break-word` leaves the item as wide as its longest word, so a long name pushes past its box; `wrap-anywhere` does not. A name from code in a note may break after a dot or a slash before it breaks anywhere else (`Words`).
 - Chat and composer text: `text-sm/6` (14px on a 24px line).
 - Meta and labels: `text-xs` or `text-sm` in `muted-foreground` or `subtle`.
 - Numbers that line up (counts, line budgets) are `tabular-nums`.

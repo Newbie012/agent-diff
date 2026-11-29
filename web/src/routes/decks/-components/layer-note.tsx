@@ -1,3 +1,5 @@
+import { Fragment } from 'react'
+
 import type { LayerIntro } from '@/lib/layer-prose'
 import { cn } from '@/lib/utils'
 
@@ -11,20 +13,56 @@ const CODE_WORD =
 /** Splitting on a captured pattern puts every match at an odd index. */
 const EVERY_OTHER = 2
 
-/** Prose with its names from code in mono; `isChipped` sets them on a tint, as a note over code. */
-const Words = ({ text, isChipped = false }: { text: string; isChipped?: boolean }) =>
-  text.split(CODE_WORD).map((part, at) =>
-    at % EVERY_OTHER === 1 ? (
-      <code
-        className={isChipped ? 'note-code' : 'font-mono text-foreground'}
-        key={`${String(at)}:${part}`}
-      >
-        {part.replaceAll('`', '')}
-      </code>
-    ) : (
-      part
-    ),
+/** A dot or a slash ends each piece, so a line may break after it. */
+const AFTER_JOINT = /(?<=[./])/u
+const ENDS_IN_JOINT = /[./]$/u
+const STARTS_NAME = /^[a-z_$]/iu
+
+/**
+ * Text that may break after a dot or a slash that a name goes on after, as in
+ * `Queue.canResend` or `src/invites`, before it breaks anywhere else. `next` is the text that
+ * follows, in the next run.
+ */
+const Jointed = ({ text, next }: { text: string; next: string }) =>
+  text.split(AFTER_JOINT).map((piece, at, pieces) => (
+    <Fragment key={`${String(at)}:${piece}`}>
+      {piece}
+      {ENDS_IN_JOINT.test(piece) && STARTS_NAME.test(pieces[at + 1] ?? next) ? <wbr /> : null}
+    </Fragment>
+  ))
+
+/**
+ * Prose with its names from code in mono; `isChipped` sets them on a tint, as a note over code.
+ * A name, a path or a link too long for its line breaks rather than pushing past its box.
+ */
+const Words = ({ text, isChipped = false }: { text: string; isChipped?: boolean }) => {
+  const runs = text
+    .split(CODE_WORD)
+    .map((part, at) =>
+      at % EVERY_OTHER === 1
+        ? { isCode: true, text: part.replaceAll('`', '') }
+        : { isCode: false, text: part },
+    )
+
+  return (
+    <span className='wrap-anywhere'>
+      {runs.map((run, at) => {
+        const next = runs.slice(at + 1).find((each) => each.text !== '')?.text ?? ''
+
+        return run.isCode ? (
+          <code
+            className={isChipped ? 'note-code' : 'font-mono text-foreground'}
+            key={`${String(at)}:${run.text}`}
+          >
+            <Jointed next={next} text={run.text} />
+          </code>
+        ) : (
+          <Jointed key={`${String(at)}:${run.text}`} next={next} text={run.text} />
+        )
+      })}
+    </span>
   )
+}
 
 /** A file has a note of its own: three lines of text, not a speech bubble, which means comments. */
 const NoteGlyph = ({ className }: { className: string }) => (

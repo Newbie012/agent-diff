@@ -38,7 +38,7 @@ const Parts = ({ block, ticket }: { block: RenderedReview; ticket: ReviewTicket 
           key={layer.address}
         >
           <span className='w-7.5 shrink-0 font-mono text-xs/5.5 text-subtle'>{layer.address}</span>
-          <span className='min-w-0 flex-1'>{layer.title}</span>
+          <span className='min-w-0 flex-1 wrap-anywhere'>{layer.title}</span>
           <span className='shrink-0 text-xs whitespace-nowrap text-subtle tabular-nums'>
             {`${String(countFiles(block, layer).length)} files · `}
             <span className='text-sign-add'>{`+${shortCount(layer.added)}`}</span>
@@ -105,8 +105,8 @@ const IntroCard = (props: CardProps) => (
     className='mx-5 mt-4 layer-intro animate-enter rounded-xl border border-border bg-wash px-5 pt-4.5 pb-4 max-md:mx-3 max-md:mt-3 max-md:p-4'
   >
     <div className='grid max-w-155 content-start gap-2'>
-      <p className='m-0 text-xs text-subtle tabular-nums'>{props.eyebrow}</p>
-      <h2 className='m-0 text-lg font-semibold tracking-tight text-balance'>
+      <p className='m-0 text-xs wrap-anywhere text-subtle tabular-nums'>{props.eyebrow}</p>
+      <h2 className='m-0 text-lg font-semibold tracking-tight text-balance wrap-anywhere'>
         {props.title.replace(NUMBERED, '')}
       </h2>
       <p className='m-0 mb-0.5 text-base text-foreground max-md:text-base'>
@@ -137,7 +137,7 @@ const IntroStrip = ({
       type='button'
     >
       <span className='font-mono text-xs text-subtle'>{address}</span>
-      <b className='font-medium whitespace-nowrap text-foreground'>
+      <b className='max-w-1/2 truncate font-medium text-foreground'>
         {title.replace(NUMBERED, '').split(':')[0]}
       </b>
       <span className='min-w-0 flex-1 truncate'>{lead}</span>
