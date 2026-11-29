@@ -562,6 +562,12 @@
   dir: ""
   intents:
     - the-page-counts-read-again-when-layers-change
+"@eliya-oss/agent-diff@0.1.0-alpha.212":
+  dir: ""
+  intents:
+    - a-layer-holds-sublayers
+    - a-ticket-on-the-page-holds-its-parts
+    - a-ticket-sits-above-its-parts-in-the-rail
 "@eliya-oss/agent-diff@0.1.0-alpha.22":
   dir: ""
   intents:
