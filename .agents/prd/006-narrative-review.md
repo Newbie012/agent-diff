@@ -262,7 +262,8 @@ The terminal drew a nested document as fourteen flat rows numbered by position, 
   also carries the count and mark of the loudest open comment its parts hold, because the parts that
   would show it are hidden.
 - **A ticket's parts sit under its title, set in.** Each part is a full layer row numbered by its
-  address, 2.1, 2.2, with its count line under it, and its files set in under the part's title.
+  address, 2.1, 2.2. A closed part shows its count line under its title, and an open one its files,
+  set in under the part's title.
   An open ticket shows its note under its count line, cut to two lines, because a ticket has no code
   for the diff to show the note beside.
 - **Folding works one level at a time.** On a part, the key that closes a layer closes the part, and
@@ -275,8 +276,8 @@ The terminal drew a nested document as fourteen flat rows numbered by position, 
   `layer 2 of 4 · part 2 of 3` in a part and `layer 3 of 4` in a plain layer, counting to `topLevel`,
   then `3 of 7 in layer 2.2` for the file's place in the layer being read. In the `not in any layer`
   layer it reads `not in any layer`.
-- **Finishing a layer names what comes next.** Marking the last unread file of a layer reads
-  `Layer 2.2 read · next 2.3 Accept flow in the web app`. When that finishes a ticket, it reads
+- **Finishing a layer names what comes next.** Marking the last unread file of a layer adds
+  `Layer 2.2 read · next 2.3 Accept flow in the web app` to the message that names the marked file. When that finishes a ticket, it reads
   `Layer 2 read · next 3 Roles and permissions`, because the whole ticket ends there. A ticket that
   comes next is named by its first part. With nothing after it, the message is `Layer 4 read`, and
   once every file is read it is `every file reviewed`, as before.
