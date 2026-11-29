@@ -150,6 +150,11 @@ already read.
   layer's own spans and `unclaimed` marks the `not in any layer` layer ([PRD
   006](006-narrative-review.md)). Summing the whole diff of every file a layer names counts a file
   that three layers share three times.
+- **A client draws a layer's number from its `address`, and a ticket from `tickets`.** A layer
+  number in an answer is a position in `layers`, and a sublayer's position is not the "2.2" the
+  screen shows, so the client reads `layers[n - 1].address`. A ticket's row, its counts and how many
+  of its sublayers are done come from `tickets` ([PRD 006](006-narrative-review.md)), so a client
+  never adds up a ticket itself.
 - **Each comment `comment list` reports carries what the terminal decides about it.** `stand` is its
   mark: `filed` (○), `waiting` (◎), `answered` (●), `asked` (◉), `settled` (✓) or `gone`, for a
   removed one. `movedPast` is true when the code it was written on is gone from the diff, or changed
