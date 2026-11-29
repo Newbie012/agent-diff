@@ -132,6 +132,11 @@ everything it tells an agent to run is an adiff command.
   outside the list is refused, naming the list.
 - **Every write is optimistic.** A comment, a reply, a mark or a settle shows at once, then the
   page replaces it with adiff's answer.
+- **The page names a layer by its address.** A mark in one layer sends `file review --layer` the
+  layer's `address` from `layers show` (`3`, or `2.2` for a sublayer), never its place in the list.
+  Every layer number the page shows is an address too, read as `layers[n - 1].address` where an
+  answer gives a position, and a ticket's counts are the ones `tickets` gives
+  ([PRD 006](006-narrative-review.md)).
 - **The prompt the page gives an agent names adiff commands only**: `comment take`, `comment take
   --wait`, `comment answer` and `comment list`.
 

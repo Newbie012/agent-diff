@@ -40,6 +40,8 @@ const toFailedReview = (block: ReviewBlock, error: unknown): RenderedReview => (
   isLayersStale: false,
   unclaimedLines: 0,
   layers: [],
+  tickets: [],
+  topLevel: 0,
   reviewed: [],
   total: 0,
   since: [],

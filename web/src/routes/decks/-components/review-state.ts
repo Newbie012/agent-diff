@@ -1,6 +1,7 @@
 import type { Context, Opened } from '@/lib/review-context'
 import type { Runs } from '@/lib/review-layer-runs'
-import { fileKey, getLayerAt, layerKey, READ_LAYERS } from '@/lib/review-tree'
+import type { RailEntry } from '@/lib/review-rail'
+import { getLayerAt, getTicketAt, READ_LAYERS, ticketKey } from '@/lib/review-tree'
 import type { TreeRow } from '@/lib/review-tree'
 import type { ReviewOutline } from '@/lib/view-types'
 
@@ -64,6 +65,35 @@ const getCursorLayer = (state: ReviewState) => getLayerAt(state.cursor)
 const isLayerOpen = (state: ReviewState, key: string) =>
   state.layerOpen[key] ?? (key !== READ_LAYERS && state.cursor.startsWith(`${key}:`))
 
+/** A layer picked from the phone's sheet: the cursor moves onto it, open, and so is its ticket. */
+const openPickedLayer = (
+  state: ReviewState,
+  { key, groups }: { key: string; groups: readonly { key: string; ticket: number | null }[] },
+): ReviewState => {
+  const ticket = groups.find((group) => group.key === key)?.ticket ?? null
+  const shut = ticket === null ? null : ticketKey(ticket)
+
+  const layerOpen = Object.fromEntries(
+    Object.entries({ ...state.layerOpen, [key]: true }).filter(([candidate]) => candidate !== shut),
+  )
+
+  return { ...state, dialog: null, cursor: key, layerOpen }
+}
+
+/**
+ * A rail entry opens as a layer does. A ticket also opens while the cursor is in one of its
+ * sublayers, on its row or on a file, so the reader always sees where the cursor is.
+ */
+const isEntryOpen = (state: ReviewState, entry: RailEntry) => {
+  if (entry.kind === 'layer') {
+    return isLayerOpen(state, entry.key)
+  }
+
+  const at = getLayerAt(state.cursor)
+
+  return state.layerOpen[entry.key] ?? entry.groups.some((group) => group.index === at)
+}
+
 const setLayerOpen = (state: ReviewState, key: string, isOpen: boolean): ReviewState => ({
   ...state,
   layerOpen: { ...state.layerOpen, [key]: isOpen },
@@ -116,16 +146,25 @@ const toggleDir = (collapsed: ReadonlySet<string>, dir: string) =>
     ? new Set([...collapsed].filter((candidate) => candidate !== dir))
     : new Set([...collapsed, dir])
 
-const pickLayer = (state: ReviewState, key: string): ReviewState =>
-  setLayerOpen({ ...state, cursor: key }, key, !isLayerOpen(state, key))
+/** A click on a layer or a ticket turns it from how it shows now, open by the cursor or by hand. */
+const pickLayer = (state: ReviewState, key: string, entries: readonly RailEntry[]): ReviewState => {
+  const entry = entries.find((one) => one.key === key)
+  const isOpen = entry === undefined ? isLayerOpen(state, key) : isEntryOpen(state, entry)
 
-const pickRow = (state: ReviewState, row: TreeRow): ReviewState => {
+  return setLayerOpen({ ...state, cursor: key }, key, !isOpen)
+}
+
+const pickRow = (
+  state: ReviewState,
+  row: TreeRow,
+  entries: readonly RailEntry[] = [],
+): ReviewState => {
   if (row.kind === 'file') {
     return { ...state, selected: row.path, cursor: row.key, row: 0, anchor: null }
   }
 
   return state.isLayered
-    ? pickLayer(state, row.key)
+    ? pickLayer(state, row.key, entries)
     : { ...state, collapsed: toggleDir(state.collapsed, row.full), cursor: row.key }
 }
 
@@ -215,8 +254,8 @@ const switchRail = (state: ReviewState, input: LayerToggle & { hasLayers: boolea
   input.hasLayers ? toggleLayers(state, input) : { ...state, wantsLayers: !state.wantsLayers }
 
 const setCursorLayerOpen = (state: ReviewState, isOpen: boolean) => {
-  if (state.cursor === READ_LAYERS) {
-    return setLayerOpen(state, READ_LAYERS, isOpen)
+  if (state.cursor === READ_LAYERS || getTicketAt(state.cursor) !== null) {
+    return setLayerOpen(state, state.cursor, isOpen)
   }
 
   const layer = getCursorLayer(state)
@@ -231,54 +270,7 @@ const setCursorLayerOpen = (state: ReviewState, isOpen: boolean) => {
   return isOpen ? closed : { ...closed, cursor: key }
 }
 
-const withoutKey = (open: Readonly<Record<string, boolean>>, key: string) =>
-  Object.fromEntries(Object.entries(open).filter(([candidate]) => candidate !== key))
-
-/** The layer the file is open in: the cursor's when it is on the file, else the first that has it. */
-const getFileLayer = (state: ReviewState, layers: readonly { files: readonly string[] }[]) => {
-  const at = getLayerAt(state.cursor)
-
-  return at !== null && state.cursor === fileKey(at, state.selected)
-    ? at
-    : Math.max(
-        0,
-        layers.findIndex((layer) => layer.files.includes(state.selected)),
-      )
-}
-
-/**
- * The file on screen always shows in the sidebar, whichever way it was opened (a click, `]`, the
- * panel, search, a type's definition): in the file tree its folders open, in the layers rail its
- * layer opens, and the read layers' row with it when that layer is read. Only a change of file
- * reveals it, so the reader can still close the folder or layer it sits in afterwards.
- */
-const revealSelected = (
-  previous: ReviewState,
-  next: ReviewState,
-  layers: readonly { files: readonly string[] }[],
-): ReviewState => {
-  if (next.selected === previous.selected && next.isLayered === previous.isLayered) {
-    return next
-  }
-
-  if (!next.isLayered) {
-    const ancestors = new Set(getAncestors(next.selected))
-
-    return { ...next, collapsed: new Set([...next.collapsed].filter((dir) => !ancestors.has(dir))) }
-  }
-
-  const layer = getFileLayer(next, layers)
-
-  // A layer with the cursor on one of its files is open unless closed by hand since.
-  return {
-    ...next,
-    cursor: fileKey(layer, next.selected),
-    layerOpen: withoutKey(next.layerOpen, layerKey(layer)),
-  }
-}
-
 export {
-  revealSelected,
   getAncestors,
   getCursorFor,
   getCursorLayer,
@@ -286,7 +278,9 @@ export {
   getPhoneView,
   goPhoneBack,
   showOnPhone,
+  isEntryOpen,
   isLayerOpen,
+  openPickedLayer,
   setCursorLayerOpen,
   moveCursor,
   pickRow,

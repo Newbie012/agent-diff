@@ -108,9 +108,7 @@ const QuietLead = ({ quiet }: { quiet: QuietMark }) => {
   }
 
   const label =
-    quiet.layer === null
-      ? quiet.title
-      : `Layer ${String(quiet.layer)} explains these lines: ${quiet.title}`
+    quiet.layer === null ? quiet.title : `Layer ${quiet.layer} explains these lines: ${quiet.title}`
 
   return (
     <span className={cn('diff-quiet-slot', quiet.place === 'one' && 'justify-center')}>
@@ -120,7 +118,7 @@ const QuietLead = ({ quiet }: { quiet: QuietMark }) => {
           className={cn('text-2xs text-subtle tabular-nums', quiet.place === 'top' && 'pt-0.5')}
           data-quiet-layer
         >
-          {quiet.layer === null ? '·' : `L${String(quiet.layer)}`}
+          {quiet.layer === null ? '·' : `L${quiet.layer}`}
         </span>
       </Hint>
       {quiet.place === 'top' ? <span aria-hidden className='mt-1 w-px flex-1 bg-input' /> : null}

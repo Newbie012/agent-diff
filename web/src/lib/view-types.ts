@@ -1,3 +1,4 @@
+import type { RenderedMedia, RenderedTake, RenderedWording } from './block-types.ts'
 import type { StoryBlock } from './deck-schema.ts'
 import type {
   CommentMark,
@@ -33,9 +34,9 @@ export interface RenderedRow {
   others?: { range: readonly [number, number]; count: number; isOpen: boolean }
 }
 
-/** A row another layer explains (`layer`, null for none), drawn in place in faint ink. */
+/** A row another layer explains (`layer`, its address, null for none), drawn in place in faint ink. */
 export interface QuietMark {
-  layer: number | null
+  layer: string | null
   title: string
   place: 'one' | 'top' | 'mid' | 'end'
 }
@@ -88,6 +89,11 @@ export interface LayerProse {
 }
 
 export interface ReviewLayer extends CommentMark {
+  /** The number the screen shows, as adiff gives it: `3`, or `2.2` for a sublayer. */
+  address: string
+  /** A sublayer's ticket by its number, and its place under it from 1; null for others. */
+  ticket: number | null
+  sublayer: number | null
   title: string
   note: string
   /** The note in pieces, in the order the agent wrote them. */
@@ -106,6 +112,28 @@ export interface ReviewLayer extends CommentMark {
   isRemainder: boolean
   /** One per file the layer names, with that file's lines inside the layer's spans. */
   parts: LayerPart[]
+}
+
+/** A layer that holds sublayers; every count is adiff's rollup of them, never the page's. */
+export interface ReviewTicket extends CommentMark {
+  number: number
+  address: string
+  title: string
+  note: string
+  /** Its sublayers' positions in the review's `layers`, from 1. */
+  layers: number[]
+  sublayers: number
+  sublayersDone: number
+  files: string[]
+  added: number
+  removed: number
+  isDone: boolean
+}
+
+/** What `layers show` answers about the layers, as the page keeps it. */
+export interface LayerFields {
+  layers: ReviewLayer[]
+  tickets: ReviewTicket[]
 }
 
 export interface ReviewTurn {
@@ -140,6 +168,8 @@ export interface ReviewThread {
   section: ThreadSection
   /** The layers it is read in, from 1; empty on a branch with no layers. */
   layers: number[]
+  /** The address of the first of them (`2.2`), as the screen names it; null in no layer. */
+  layerAddress: string | null
   state: string
   unread: number
   /** What the agent says it is doing on the thread it took, until it answers. */
@@ -162,6 +192,9 @@ export interface RenderedReview {
   /** Changed lines no layer claims: the order left them out, or they came after it. */
   unclaimedLines: number
   layers: ReviewLayer[]
+  tickets: ReviewTicket[]
+  /** The plain layers and tickets, the M in "Layer N of M"; the unclaimed layer is not one. */
+  topLevel: number
   reviewed: string[]
   /** How many files there are to review. */
   total: number
@@ -200,39 +233,6 @@ export interface ReviewStub {
 }
 
 export type ReviewOutline = Omit<RenderedReview, 'kind' | 'title'>
-
-export interface RenderedMedia {
-  kind: 'media'
-  title: string | undefined
-  shots: {
-    label: string
-    src: string
-    alt: string
-    width: number | undefined
-    story: string | undefined
-  }[]
-}
-
-export interface RenderedTake {
-  kind: 'take'
-  markdown: string
-}
-
-export interface WordSegment {
-  op: 'same' | 'add' | 'del'
-  text: string
-}
-
-export interface RenderedWordingRow {
-  label: string | undefined
-  segments: WordSegment[]
-}
-
-export interface RenderedWording {
-  kind: 'wording'
-  title: string | undefined
-  rows: RenderedWordingRow[]
-}
 
 export interface RenderedSource {
   path: string

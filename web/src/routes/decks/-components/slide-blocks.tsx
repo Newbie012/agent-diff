@@ -1,12 +1,6 @@
+import type { RenderedMedia, RenderedTake, RenderedWording } from '@/lib/block-types'
 import type { LiveState } from '@/lib/live-schema'
-import type {
-  PointView,
-  RenderedBlock,
-  RenderedMedia,
-  RenderedRecording,
-  RenderedTake,
-  RenderedWording,
-} from '@/lib/view-types'
+import type { PointView, RenderedBlock, RenderedRecording } from '@/lib/view-types'
 
 import { CodeBlock, ReviewBlock } from './code-block'
 import { Markdown } from './markdown'

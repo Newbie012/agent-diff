@@ -27,9 +27,8 @@ const PanelCard = ({
   props,
   actions,
 }: { thread: ReviewThread } & Omit<SectionProps, 'section' | 'state'>) => {
-  const [layer] = thread.layers
   const name = thread.file.split('/').at(-1) ?? thread.file
-  const label = `Open in ${layer === undefined ? name : `layer ${String(layer)}`}, near line ${String(thread.start)}`
+  const label = `Open in ${thread.layerAddress === null ? name : `layer ${thread.layerAddress}`}, near line ${String(thread.start)}`
   const placed = getPlaced(thread, props)
 
   return (

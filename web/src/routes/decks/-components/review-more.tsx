@@ -1,6 +1,5 @@
 import {
   ArrowDownToLine,
-  Check,
   ArrowUpToLine,
   CheckCheck,
   ChevronDown,
@@ -27,15 +26,11 @@ import {
 import type { ReactNode } from 'react'
 
 import { useReviewPrefs } from '@/hooks/use-review-prefs'
-import { getLayerAt } from '@/lib/review-tree'
-import { getMarkSaid, NO_MARK } from '@/lib/thread-stand'
 
-import { getLayerSize, SizeSaid } from './review-layer-card'
 import { useAgentActions } from './review-more-agent'
 import { CodeSizeRow, MoreGroup } from './review-more-rows'
 import type { MoreAction } from './review-more-rows'
 import type { PhoneProps } from './review-phone'
-import { StandMark } from './stand-mark'
 
 type KeyAction = (id: string, rest: Omit<MoreAction, 'id' | 'onPress'>) => MoreAction
 
@@ -215,55 +210,6 @@ const MoreActions = ({
   )
 }
 
-/** Every layer on one sheet, for a phone that cannot see the whole rail: tap one to open it. */
-const LayersSheet = ({ props }: { props: PhoneProps }) => {
-  const { model } = props
+export { MoreActions }
 
-  const here =
-    getLayerAt(props.state.cursor) ??
-    model.groups.find((group) => group.all.includes(props.state.selected))?.index
-
-  return (
-    <ul className='m-0 mx-2 mb-10 list-none more-group p-0'>
-      {model.groups.map((group) => {
-        const size = getLayerSize(group, props.block.layers[group.index], model.marks.isReadIn)
-        const isRead = size.isDone
-        const threads = props.block.layers[group.index] ?? NO_MARK
-
-        return (
-          <li key={group.key}>
-            <button
-              className='flex min-h-14 w-full items-center gap-2.5 px-3.5 py-1.5 text-start transition-colors duration-150 active:bg-foreground/8'
-              onClick={() => {
-                props.onPickLayer(group.key)
-              }}
-              type='button'
-            >
-              <span
-                className={`grid size-6 shrink-0 place-items-center rounded-full font-mono text-sm ${group.index === here ? 'bg-accent text-accent-foreground' : 'text-subtle'}`}
-              >
-                {isRead && group.index !== here ? (
-                  <Check aria-label='read' className='size-3.5 text-success' strokeWidth={3} />
-                ) : (
-                  String(group.index + 1)
-                )}
-              </span>
-              <span className='grid min-w-0 flex-1 gap-0.5'>
-                <span className='text-base/5'>{group.title}</span>
-                <SizeSaid size={size} />
-              </span>
-              {threads.open > 0 ? (
-                <StandMark said={getMarkSaid(threads)} stand={threads.stand} />
-              ) : null}
-              <span className='shrink-0 font-mono text-sm text-subtle tabular-nums'>
-                {size.count === 0 ? '—' : `${String(size.read)}/${String(size.count)}`}
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
-
-export { LayersSheet, MoreActions }
+export { LayersSheet } from './review-layers-sheet'

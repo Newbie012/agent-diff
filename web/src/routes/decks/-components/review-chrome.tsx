@@ -174,7 +174,7 @@ const getPlace = (props: PhoneProps) => {
 
   return group === undefined || props.file === undefined
     ? `${String(props.position)} of ${String(props.total)}`
-    : `${String(group.all.indexOf(props.file.path) + 1)} of ${String(group.all.length)} in layer ${String(group.index + 1)}`
+    : `${String(group.all.indexOf(props.file.path) + 1)} of ${String(group.all.length)} in layer ${group.address}`
 }
 
 const PhoneFilesHead = (props: PhoneProps) => (

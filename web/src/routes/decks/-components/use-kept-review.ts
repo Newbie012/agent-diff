@@ -11,7 +11,8 @@ import type { RenderedReviewFile, ReviewOutline } from '@/lib/view-types'
 
 import { holdPlace, measureDiff, restoreKept, toKept } from './review-keep'
 import type { Restored } from './review-keep'
-import { getInitialState, revealSelected } from './review-state'
+import { revealSelected } from './review-reveal'
+import { getInitialState } from './review-state'
 import type { ReviewState } from './review-state'
 
 interface Pending {

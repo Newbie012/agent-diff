@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-import { layersSchema, markedSchema, threadsSchema, toLayer } from './adiff-answers.ts'
+import { layersSchema, markedSchema, threadsSchema, toLayers } from './adiff-answers.ts'
 import { ask } from './adiff-process.server.ts'
 
 const rowSchema = v.object({
@@ -109,7 +109,7 @@ const getPatch = async (
 }
 
 /** One file's diff from the version marked reviewed to the worktree now (`patch since`). */
-const NO_LAYERS = { stale: false, summary: '', layers: [] }
+const NO_LAYERS = { stale: false, summary: '', layers: [], tickets: [] }
 
 const getLayers = async (address: Address) => {
   try {
@@ -133,10 +133,13 @@ const layersRaw = async (address: Address) => {
   }
 }
 
-/** Marks a file reviewed, and answers with the layers as they stand after it, if any. */
+/**
+ * Marks a file reviewed, and answers with the layers as they stand after it, if any. `layer` is the
+ * layer's address (`2.2`), which `file review --layer` takes, not its place in the list.
+ */
 const markReviewed = async (
   address: Address,
-  { path, layer, blob }: { path: string; layer: number | null; blob: string },
+  { path, layer, blob }: { path: string; layer: string | null; blob: string },
 ) => {
   const answer = await runAdiff([
     'file',
@@ -144,11 +147,13 @@ const markReviewed = async (
     ...based(address),
     '--file',
     path,
-    ...(layer === null ? [] : ['--layer', String(layer)]),
+    ...(layer === null ? [] : ['--layer', layer]),
     ...(blob === '' ? [] : ['--blob', blob]),
   ])
 
-  return v.parse(markedSchema, answer).layers?.layers.map((one) => toLayer(one)) ?? null
+  const told = v.parse(markedSchema, answer).layers
+
+  return told === undefined ? null : toLayers(told)
 }
 
 const listRaw = (address: Address) => runAdiffRaw(['comment', 'list', ...based(address)])

@@ -1,7 +1,7 @@
+import type { RenderedWordingRow, WordSegment } from './block-types.ts'
 import type { WordingRow } from './deck-schema.ts'
 import { getOpcodes } from './sequence-matcher.ts'
 import type { Opcode } from './sequence-matcher.ts'
-import type { RenderedWordingRow, WordSegment } from './view-types.ts'
 
 const toTokens = (line: string) => line.trim().match(/\S+\s*/gu) ?? []
 

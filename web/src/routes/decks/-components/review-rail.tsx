@@ -41,6 +41,7 @@ const ReviewRail = ({ block, state, setState, model, acts }: ReviewRailProps) =>
       <ReviewLayers
         block={block}
         done={model.done}
+        entries={model.entries}
         files={model.files}
         groups={model.groups}
         isReadIn={model.marks.isReadIn}
