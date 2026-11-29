@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { series, type DriverState } from "../../state.ts"
+import { McpAdiff } from "./mcp.ts"
 import { ServedAdiff } from "./served.ts"
 
 const exec = promisify(execFile)
@@ -99,6 +100,16 @@ export class AppTestDriver {
     })
     this.state.onDispose(() => served.close())
     return served
+  }
+
+  mcp(worktree: string, options: { readonly push?: boolean; readonly from?: string } = {}): McpAdiff {
+    this.state.tracer.cannotReplay("adiff driven through mcp")
+    const asked = options.from === undefined ? ["--worktree", worktree] : []
+    const args = [...NODE_FLAGS, ENTRY, "mcp", ...asked, ...(options.push === true ? ["--push"] : [])]
+    const env = { ...process.env, HOME: this.state.workspace, ADIFF_ROOT: this.state.storeRoot }
+    const client = McpAdiff.start(process.execPath, args, env, options.from ?? this.state.workspace)
+    this.state.onDispose(() => client.close())
+    return client
   }
 
   async rewroteDraft(options: {

@@ -12,7 +12,23 @@ export {
   willUpgrade,
 } from "./upgrade.ts"
 export type { Route, UpgradeFound, UpgradeReport } from "./upgrade.ts"
-export { around, bareIn, choices, numeric, oneLine, oneOf, onlyKnown, optionsFrom, required, seconds, spot, text } from "./parse.ts"
+export {
+  around,
+  bareIn,
+  choices,
+  fromStdin,
+  numeric,
+  oneLine,
+  oneOf,
+  onlyKnown,
+  optionsFrom,
+  Piped,
+  repeats,
+  required,
+  seconds,
+  spot,
+  text,
+} from "./parse.ts"
 export {
   addressing,
   catalog,
@@ -46,5 +62,5 @@ export {
   UnknownOption,
 } from "./error.ts"
 export type { Options } from "./parse.ts"
-export { Replies, serve, toStdout } from "./serve.ts"
-export type { Serving } from "./serve.ts"
+export { answering, refused, Replies, serve, settled, toStdout } from "./serve.ts"
+export type { Answered, Serving } from "./serve.ts"

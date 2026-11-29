@@ -54,6 +54,7 @@ describe("when an agent uses adiff without reading the documentation", () => {
       "config set",
       "upgrade",
       "serve",
+      "mcp",
       "resume",
       "describe",
     ])

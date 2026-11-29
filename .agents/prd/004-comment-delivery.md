@@ -345,6 +345,9 @@ State lives under a root — `~/.adiff` by default, `ADIFF_ROOT` to override:
   took over and this one should stay ended. The older wait hands over nothing from the moment the
   newer one starts, because the check and the hand-over happen under the lock the newer wait took
   to record itself. A comment written while two waits overlap therefore reaches one of them.
+- **`adiff mcp --push` listens on the same record.** It hands new comments over as a wait does, it
+  leaves a wait that is still looking alone, and a wait started after it replaces it
+  ([PRD 015](015-an-mcp-server.md)).
 - **`replaced` appears only on a wait that was replaced.** A wait that ran out, a wait that handed
   comments over and a take with no wait all answer as they did before, with no `replaced` field. An
   agent tells "nothing arrived, listen again" from "another wait is listening, stop" by that one

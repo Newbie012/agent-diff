@@ -75,6 +75,7 @@ takes either. With neither, the review is the worktree the command is run in.
 | `review pane` | `--repo` | `{ok, opened, pane, command}` |
 | `upgrade` | `[--check] [--json]` | plain text, or `{ok, upgrade}` |
 | `describe` | `[--command <name>]` | `{ok, commands: [...]}` |
+| `mcp` | `[--worktree <path>] [--push]` | speaks MCP, [PRD 015](015-an-mcp-server.md) |
 
 - **Success is `{"ok":true, …}` on stdout, exit 0.** One line, no indentation. The caller pays for
   every byte, so nothing is printed for a human's benefit.
@@ -100,7 +101,7 @@ takes either. With neither, the review is the worktree the command is run in.
 - **`--fields a,b`** projects the answer down to the named fields, at every level. An agent listing
   twenty branches to pick one by name pays for names, not for every SHA and count.
 - **`describe`** returns the catalog: each command's options, which are required, its safety
-  classification, and the key its payload sits under. Nothing about the surface has to be learned
+  classification, whether it is the `agent`'s to run, and the key its payload sits under. Nothing about the surface has to be learned
   from prose.
 - **Errors are named for what happened**, and carry what the caller needs:
 

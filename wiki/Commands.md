@@ -163,6 +163,23 @@ When an agent cannot see the skill, run the install again with `-g`. `npx skills
 installed skill up to the adiff running beside it; a skill one version behind gets a refused command with
 a `suggestion` naming the fix.
 
+## As an MCP server
+
+    claude mcp add adiff -- adiff mcp
+
+`adiff mcp` serves the agent's side of a review over MCP. Each command `describe` marks
+`"agent": true` is a tool named for it, such as `comment_take` and `layers_set`. A tool takes the
+command's options as fields and answers with the command's JSON as structured content. No tool waits.
+The server also serves the skill that shipped with it, which Claude Code lists as `/adiff:review`.
+
+    claude mcp add adiff -- adiff mcp --push
+    claude --dangerously-load-development-channels server:adiff
+
+With `--push` the server listens for the worktree in place of a `comment take --wait`, and hands each
+new comment to the session as a channel event. One of the two listens at a time: a wait that is running
+keeps listening, and a wait started later takes over from the server. Claude Code drops the event when
+the session was started without the channel, so use `--push` only with the second command.
+
 ## Drafts on a pull request
 
 When you are reading somebody else's pull request rather than an agent's branch, a note to the author is

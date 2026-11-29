@@ -29,6 +29,28 @@ point stays open until you settle it.
 2. In your agent, run `/adiff layer this work and hand it over for review`.
 3. Comment on the lines. The agent answers under your words, and `?` lists every key.
 
+### Connect it to Claude Code
+
+adiff is also an MCP server. Claude Code then calls adiff's commands as tools and reads their
+answers as fields, and gets the adiff skill that matches the installed version as `/adiff:review`.
+
+```bash
+claude mcp add adiff -- adiff mcp
+```
+
+To have new comments reach the session as they are written, with no wait in the background, add
+`--push` and start Claude Code with the channel loaded:
+
+```bash
+claude mcp add adiff -- adiff mcp --push
+claude --dangerously-load-development-channels server:adiff
+```
+
+Channels are a Claude Code research preview, and adiff's is not on its approved list, which is why
+the long flag is needed. With `--push` the server may not show `/adiff:review`, so keep the skill
+installed with `npx skills` as well. Codex, Cursor, OpenCode and Gemini use the command line and
+that skill, as before.
+
 ## Requirements
 
 The Homebrew formula installs one compiled binary for Apple silicon, which draws the terminal itself

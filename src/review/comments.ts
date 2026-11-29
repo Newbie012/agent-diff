@@ -452,6 +452,40 @@ export const awaitTaken = Effect.fn("Review.Comment.awaitTaken")(function* (
   return yield* listened({ resolved, deadline, wait })
 })
 
+const WAIT_ALIVE_MS = 3000
+
+type Standing = "mine" | "theirs" | "free"
+
+const standingOf = Effect.fn("Review.Comment.standingOf")(function* (
+  resolved: string,
+  listener: string,
+  now: number,
+) {
+  const store = yield* Store
+  const holding = yield* store.listening(resolved)
+  if (Option.isNone(holding)) return "free" satisfies Standing
+  if (holding.value.wait === listener) return "mine" satisfies Standing
+  const watching = yield* store.watching(resolved)
+  const alive = Option.isSome(watching) && now - Date.parse(watching.value.lookedAt) < WAIT_ALIVE_MS
+  return (alive ? "theirs" : "free") satisfies Standing
+})
+
+export const pushed = Effect.fn("Review.Comment.pushed")(function* (
+  worktreePath: string,
+  listener: string,
+) {
+  const store = yield* Store
+  const resolved = yield* realOf(worktreePath)
+  const now = new Date()
+  const standing: Standing = yield* standingOf(resolved, listener, now.getTime())
+  if (standing === "theirs") return REPLACED
+  if (standing === "free") yield* store.listen(resolved, listener, now.toISOString())
+  const taken = yield* store.takeListening(resolved, now.toISOString(), listener)
+  if (Option.isNone(taken)) return REPLACED
+  const handed: Waited = { comments: yield* dressed(resolved, taken.value), replaced: false }
+  return handed
+})
+
 export const markRead = Effect.fn("Review.Comment.markRead")(function* (worktree: Worktree, id: string) {
   const store = yield* Store
   const spoken = yield* store.answers(worktree.path)

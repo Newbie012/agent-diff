@@ -3,6 +3,7 @@ import { createInterface } from "node:readline"
 import { Context, Effect, Layer, Cause } from "effect"
 import { BadRequest, NotServed } from "./error.ts"
 import { failure } from "./report.ts"
+import { Piped } from "./parse.ts"
 
 export class Replies extends Context.Service<
   Replies,
@@ -13,11 +14,11 @@ export const toStdout: Layer.Layer<Replies> = Layer.succeed(Replies)({
   say: (line) => Effect.sync(() => void process.stdout.write(`${line}\n`)),
 })
 
-const NOT_SERVED: ReadonlySet<string> = new Set(["review open", "review pane", "resume", "upgrade", "serve"])
+const NOT_SERVED: ReadonlySet<string> = new Set(["review open", "review pane", "resume", "upgrade", "serve", "mcp"])
 
 const SETTLE_MS = 120
 
-type Answered = { readonly exit: number; readonly answer: unknown }
+export type Answered = { readonly exit: number; readonly answer: unknown }
 
 type Request = {
   readonly id: unknown
@@ -28,11 +29,11 @@ type Request = {
 
 export type Serving<E, R> = {
   readonly nameOf: (args: ReadonlyArray<string>) => string
-  readonly run: (name: string, args: ReadonlyArray<string>) => Effect.Effect<void, E, R | Replies>
+  readonly run: (name: string, args: ReadonlyArray<string>) => Effect.Effect<void, E, R | Replies | Piped>
   readonly folderOf: (args: ReadonlyArray<string>) => Effect.Effect<string, E, R>
 }
 
-const refused = (cause: unknown): Answered => {
+export const refused = (cause: unknown): Answered => {
   const reported = failure(cause)
   return { exit: reported.exit, answer: JSON.parse(reported.line) as unknown }
 }
@@ -41,12 +42,13 @@ const write = (line: unknown): void => {
   process.stdout.write(`${JSON.stringify(line)}\n`)
 }
 
-const answering = <E, R>(serving: Serving<E, R>, args: ReadonlyArray<string>) => {
+export const answering = <E, R>(serving: Serving<E, R>, args: ReadonlyArray<string>, piped = "") => {
   const name = serving.nameOf(args)
   if (NOT_SERVED.has(name)) return Effect.succeed(refused(new NotServed({ command: name })))
   const heard: Array<string> = []
   return serving.run(name, args).pipe(
     Effect.provideService(Replies, { say: (line) => Effect.sync(() => void heard.push(line)) }),
+    Effect.provideService(Piped, { text: Effect.succeed(piped) }),
     Effect.map((): Answered => ({ exit: 0, answer: JSON.parse(heard.at(-1) ?? "{}") as unknown })),
     Effect.catchCause((cause) => Effect.succeed(refused(Cause.squash(cause)))),
   )
@@ -69,7 +71,7 @@ const kindOf = (name: string | null): string => {
   return file === undefined ? "other" : (KIND_OF[file] ?? "other")
 }
 
-const settled = (folder: string, tell: (what: ReadonlyArray<string>) => void): FSWatcher => {
+export const settled = (folder: string, tell: (what: ReadonlyArray<string>) => void): FSWatcher => {
   mkdirSync(folder, { recursive: true })
   let timer: NodeJS.Timeout | undefined
   const seen = new Set<string>()
