@@ -117,6 +117,13 @@ export class NoPull extends Data.TaggedError("NoPull")<{
 }> {}
 
 export class UnknownLayer extends Data.TaggedError("UnknownLayer")<{
-  readonly layer: number
+  readonly layer: number | string
   readonly known: number
+  readonly addresses?: ReadonlyArray<string>
+}> {}
+
+export class LayerIsTicket extends Data.TaggedError("LayerIsTicket")<{
+  readonly layer: string
+  readonly title: string
+  readonly sublayers: ReadonlyArray<{ readonly address: string; readonly title: string }>
 }> {}

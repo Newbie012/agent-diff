@@ -5,6 +5,7 @@ import {
   linesClaimed,
   noteOf,
   outdatedSpans,
+  placesOf,
   proseAnchors,
   quietKey,
   quietLayers,
@@ -15,11 +16,11 @@ import {
   statusOf,
   withFullCoverage,
   type OutdatedSpan,
+  type Place,
   type Span,
   type Split,
   type Layer,
   type Layers,
-  type LayerBlock,
   type ProseAnchor,
 } from "../domain/layers/index.ts"
 import type { Patch } from "../domain/patch/index.ts"
@@ -37,8 +38,10 @@ import {
   vouchPart as vouchedPart,
   type ThreadStand,
 } from "../domain/review/index.ts"
-import { MalformedLayers, NoLayers, UnknownFile, UnknownLayer } from "./error.ts"
+import { LayerIsTicket, NoLayers, UnknownFile, UnknownLayer } from "./error.ts"
 import { reply, submit } from "./comments.ts"
+import { readLayers } from "./document.ts"
+import { holdsAny, ticketsOf, ticketsRead, topLevelOf, type ReportedTicket } from "./tickets.ts"
 import { ASK_LEAD, list as threadsOn, type Thread } from "./threads.ts"
 import type { ShownFile, ShownHunk, ShownPatch, ShownRow } from "./patches.ts"
 import { patches as patchesIn, type BranchReading } from "./branches.ts"
@@ -72,6 +75,9 @@ export type ReportedLayer = {
   readonly vanished: ReadonlyArray<string>
   readonly unclaimed: boolean
   readonly parts: ReadonlyArray<ReportedPart>
+  readonly address: string
+  readonly ticket?: number
+  readonly sublayer?: number
   readonly read?: ReadonlyArray<string>
   readonly done?: boolean
   readonly open?: number
@@ -96,123 +102,14 @@ export type LayersReport = {
   readonly vanished: ReadonlyArray<string>
   readonly outdated: ReadonlyArray<OutdatedSpan>
   readonly layers: ReadonlyArray<ReportedLayer>
-}
-
-type LayerInput = {
-  readonly title?: unknown
-  readonly note?: unknown
-  readonly blocks?: unknown
-  readonly spans?: unknown
+  readonly topLevel: number
+  readonly tickets: ReadonlyArray<ReportedTicket>
 }
 
 const unique = (paths: ReadonlyArray<string>): ReadonlyArray<string> => [...new Set(paths)]
 
 const spansOfLayer = (layer: Layer): ReadonlyArray<Span> =>
   codeBlocks(layer).map(({ path, start, end }) => ({ path, start, end }))
-
-const tidyPath = (path: string): string => path.replace(/^\.\/+/, "").replace(/^\/+/, "")
-
-const spanFault = (value: unknown): string | undefined => {
-  const span = value as Partial<Span> | undefined
-  if (typeof span?.path !== "string" || span.path.trim().length === 0) {
-    return "a span needs a path"
-  }
-  if (!Number.isInteger(span.start) || !Number.isInteger(span.end)) {
-    return `the span on ${span.path} needs whole numbers for start and end`
-  }
-  const start = span.start as number
-  const end = span.end as number
-  if (start < 1) return `the span on ${span.path} starts at ${start}, and lines count from 1`
-  if (end < start) return `the span on ${span.path} ends at ${end}, before it starts at ${start}`
-  return undefined
-}
-
-const blockFault = (value: unknown): string | undefined => {
-  const block = value as { kind?: unknown; markdown?: unknown } | undefined
-  if (block?.kind === "prose") {
-    return typeof block.markdown === "string" ? undefined : "a prose block needs markdown"
-  }
-  if (block?.kind !== "code") return `a block needs a kind of prose or code, not ${String(block?.kind)}`
-  return spanFault(value)
-}
-
-const codeBlockOf = (span: Span): LayerBlock => ({
-  kind: "code",
-  path: tidyPath(span.path),
-  start: span.start,
-  end: span.end,
-})
-
-const tidyBlock = (block: LayerBlock): LayerBlock =>
-  block.kind === "code" ? { ...block, path: tidyPath(block.path) } : block
-
-const blocksOf = (layer: LayerInput): ReadonlyArray<LayerBlock> => {
-  const note =
-    typeof layer.note === "string" && layer.note.trim().length > 0
-      ? [{ kind: "prose" as const, markdown: layer.note }]
-      : []
-  const given = Array.isArray(layer.blocks) ? layer.blocks.map(tidyBlock) : []
-  const spans = Array.isArray(layer.spans) ? (layer.spans as ReadonlyArray<Span>) : []
-  return [...note, ...given, ...spans.map(codeBlockOf)]
-}
-
-const layerFault = (layer: LayerInput, at: number): string | undefined => {
-  const named = `layer ${at + 1}`
-  if (typeof layer.title !== "string" || layer.title.trim().length === 0) {
-    return `${named} needs a title`
-  }
-  const said = `${named}, "${layer.title.trim()}",`
-  const blocks = Array.isArray(layer.blocks) ? layer.blocks : []
-  const spans = Array.isArray(layer.spans) ? layer.spans : []
-  const fault = [...blocks.map(blockFault), ...spans.map(spanFault)].find(
-    (one) => one !== undefined,
-  )
-  if (fault !== undefined) return `${said} ${fault}`
-  if (blocks.length === 0 && spans.length === 0) {
-    return `${said} needs at least one span or block`
-  }
-  return undefined
-}
-
-const layerOf = (value: unknown, at: number): Option.Option<Layer> => {
-  const layer = (value ?? {}) as LayerInput
-  if (layerFault(layer, at) !== undefined) return Option.none()
-  return Option.some({ title: String(layer.title).trim(), blocks: blocksOf(layer) })
-}
-
-const parsed = (text: string): Option.Option<Record<string, unknown>> => {
-  try {
-    const value: unknown = JSON.parse(text)
-    return typeof value === "object" && value !== null
-      ? Option.some(value as Record<string, unknown>)
-      : Option.none()
-  } catch {
-    return Option.none()
-  }
-}
-
-const readLayers = Effect.fn("Review.Layers.readLayers")(function* (text: string) {
-  const document = yield* Option.match(parsed(text), {
-    onNone: () => new MalformedLayers({ reason: "the layers is not a JSON object" }),
-    onSome: Effect.succeed,
-  })
-  const raw = document["layers"]
-  if (!Array.isArray(raw) || raw.length === 0) {
-    return yield* new MalformedLayers({ reason: "the document needs a layers array" })
-  }
-  const fault = raw
-    .map((entry, at) => layerFault(((entry ?? {}) as LayerInput), at))
-    .find((said) => said !== undefined)
-  if (fault !== undefined) return yield* new MalformedLayers({ reason: fault })
-  const layers = raw.flatMap((entry, at) =>
-    Option.match(layerOf(entry, at), {
-      onNone: (): ReadonlyArray<Layer> => [],
-      onSome: (layer) => [layer],
-    }),
-  )
-  const summary = document["summary"]
-  return { summary: typeof summary === "string" ? summary : "", layers }
-})
 
 const fromStored = (stored: StoredLayers): Layers => ({
   ...stored,
@@ -233,14 +130,23 @@ const partIn = (patches: ReadonlyArray<Patch>, layer: Layer, path: string): Repo
     ),
   )
 
+const placedAt = (places: ReadonlyArray<Place>, at: number): Pick<ReportedLayer, "address" | "ticket" | "sublayer"> => {
+  const place = places[at]
+  if (place === undefined) return { address: String(at + 1) }
+  if (place.sublayer === undefined) return { address: place.address }
+  return { address: place.address, ticket: place.number, sublayer: place.sublayer }
+}
+
 const reportedLayers = (patches: ReadonlyArray<Patch>, layers: Layers): ReadonlyArray<ReportedLayer> => {
   const present = new Set(patches.map((patch) => patch.path))
-  return withFullCoverage(patches, layers).layers.map((layer, at) => {
+  const full = withFullCoverage(patches, layers).layers
+  const places = placesOf(full.length, layers.tickets ?? [])
+  return full.map((layer, at) => {
     const named = unique(spansOfLayer(layer).map((span) => span.path))
     const gap = coverage(patches, [layer])
     const lines = linesClaimed(patches, layer)
     const files = named.filter((path) => present.has(path))
-    return {
+    return Object.assign(placedAt(places, at), {
       title: layer.title,
       note: noteOf(layer),
       files,
@@ -253,7 +159,7 @@ const reportedLayers = (patches: ReadonlyArray<Patch>, layers: Layers): Readonly
       vanished: named.filter((path) => !present.has(path)),
       unclaimed: at >= layers.layers.length,
       parts: files.map((path) => partIn(patches, layer, path)),
-    }
+    })
   })
 }
 
@@ -269,6 +175,7 @@ const reportOf = (
   outdated: ReadonlyArray<OutdatedSpan> = [],
 ): LayersReport => {
   const status = statusOf(patches, layers, branchHead)
+  const reported = reportedLayers(patches, layers)
   return {
     version: status.version,
     parent: Option.getOrUndefined(status.parent),
@@ -286,7 +193,9 @@ const reportOf = (
     split: layers.split ?? [],
     vanished: status.vanished,
     outdated,
-    layers: reportedLayers(patches, layers),
+    layers: reported,
+    topLevel: topLevelOf(layers),
+    tickets: ticketsOf({ patches, layers, reported, outdated }),
   }
 }
 
@@ -360,6 +269,7 @@ export const set = Effect.fn("Review.Layers.set")(function* (
     layers: stamped(input.layers, sources),
     blobs: Object.fromEntries(patches.filter((patch) => sources.has(patch.path)).map((patch) => [patch.path, patch.blob])),
     split: yield* splitsFound(patches, input.layers, sources),
+    ...(input.tickets.length === 0 ? {} : { tickets: input.tickets }),
   }
   yield* store.saveLayers(worktree.path, toStored(layers))
   return reportOf(patches, layers, worktree.head)
@@ -379,17 +289,17 @@ const readInLayer = (layer: ReportedLayer, reading: Reading): ReadonlyArray<stri
     return reading.parts.includes(partOf(path, spans))
   })
 
-const withRead = (report: LayersReport, reading: Reading): LayersReport => ({
-  ...report,
-  layers: report.layers.map((layer) => {
+const withRead = (report: LayersReport, reading: Reading): LayersReport => {
+  const layers = report.layers.map((layer) => {
     const read = readInLayer(layer, reading)
     return Object.assign({}, layer, {
       read,
       done: layer.files.length > 0 && read.length === layer.files.length,
       parts: layer.parts.map((part) => ({ ...part, read: read.includes(part.path) })),
     })
-  }),
-})
+  })
+  return { ...report, layers, tickets: ticketsRead(report.tickets, layers) }
+}
 
 type Placing = Pick<Thread, "file" | "side" | "start" | "end" | "about">
 
@@ -432,6 +342,10 @@ const withThreads = (report: LayersReport, threads: ReadonlyArray<Thread>): Laye
         stand: loudest(mine),
         parts: layer.parts.map((part) => partWithThreads(part, mine)),
       })
+    }),
+    tickets: report.tickets.map((ticket) => {
+      const mine = open.filter((one) => holdsAny(ticket.layers, one.layers)).map((one) => one.thread)
+      return Object.assign({}, ticket, { open: mine.length, stand: loudest(mine) })
     }),
   }
 }
@@ -566,11 +480,20 @@ export const read = Effect.fn("Review.Layers.read")(function* (reading: BranchRe
   const worktree = reading.worktree
   const found = yield* storedLayers(worktree)
   if (Option.isNone(found)) {
-    return { layers: [] as ReadonlyArray<ReportedLayer>, stale: false, summary: "" }
+    return {
+      layers: [] as ReadonlyArray<ReportedLayer>,
+      tickets: [] as ReadonlyArray<ReportedTicket>,
+      topLevel: 0,
+      stale: false,
+      summary: "",
+    }
   }
   const outdated = yield* outdatedIn(worktree, reading.patches, found.value)
+  const reported = reportedLayers(reading.patches, found.value)
   return {
-    layers: reportedLayers(reading.patches, found.value),
+    layers: reported,
+    tickets: ticketsOf({ patches: reading.patches, layers: found.value, reported, outdated }),
+    topLevel: topLevelOf(found.value),
     stale: found.value.head !== worktree.head || outdated.length > 0,
     rebased: found.value.base !== worktree.base,
     summary: found.value.summary,
@@ -744,4 +667,32 @@ export const vouchIn = Effect.fn("Review.Layers.vouchIn")(function* (
   const spans = layer.spans.filter((span) => span.path === file)
   if (holding < 2 || spans.length === 0) return yield* toggle(reading, file, marking)
   return yield* vouchPart(reading, file, partOf(file, spans), marking)
+})
+
+const WHOLE = /^\d+$/
+
+export const vouchAt = Effect.fn("Review.Layers.vouchAt")(function* (
+  reading: BranchReading,
+  file: string,
+  address: string,
+  marking: Marking = {},
+) {
+  const held = yield* read(reading)
+  const position = held.layers.findIndex((layer) => layer.address === address)
+  if (position !== -1) return yield* vouchIn(reading, file, position + 1, marking)
+  const ticket = held.tickets.find((one) => one.address === address)
+  if (ticket === undefined) {
+    return yield* new UnknownLayer({
+      layer: WHOLE.test(address) ? Number(address) : address,
+      known: held.layers.length,
+      addresses: held.layers.map((layer) => layer.address),
+    })
+  }
+  return yield* new LayerIsTicket({
+    layer: address,
+    title: ticket.title,
+    sublayers: held.layers
+      .filter((layer) => layer.ticket === ticket.number)
+      .map((layer) => ({ address: layer.address, title: layer.title })),
+  })
 })

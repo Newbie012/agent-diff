@@ -53,7 +53,7 @@ const ADVICE: Readonly<Record<string, Advice>> = {
   MalformedLayers: {
     exit: USAGE,
     suggestion:
-      "A layers is {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}.",
+      "A layers is {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}. A layer may hold two or more sublayers in \"layers\" in place of its spans.",
     retriable: false,
   },
   NoLayers: {
@@ -63,7 +63,14 @@ const ADVICE: Readonly<Record<string, Advice>> = {
   },
   UnknownLayer: {
     exit: NOT_FOUND,
-    suggestion: "No layer carries that number. `adiff layers show` lists them, counting from 1.",
+    suggestion:
+      "No layer carries that address. `adiff layers show` gives every layer its `address`: a number counting from 1, or 2.1 for the first sublayer of layer 2.",
+    retriable: false,
+  },
+  LayerIsTicket: {
+    exit: USAGE,
+    suggestion:
+      "That number names a layer that holds sublayers, and a file is marked read in one of them. Pass the address of a sublayer the error lists.",
     retriable: false,
   },
   NoPull: {

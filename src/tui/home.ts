@@ -7,6 +7,7 @@ import { settledInFile } from "./notes.ts"
 import { clipMiddle } from "./notespane.ts"
 import { authorHere, pullHere, selectedPatch, type TuiState } from "./state.ts"
 import { palette } from "./theme.ts"
+import { fileInLayerSaid, layerPlaceSaid } from "./tickets.ts"
 import { waitingLabel } from "./treepane.ts"
 import { clip, wrapped } from "./words.ts"
 import { GUTTER_X, PANEL_MAX } from "./chrome.ts"
@@ -152,6 +153,8 @@ export const branchCells = (branch: TuiState["branches"][number], here: boolean,
 })
 
 const placeLabel = (state: TuiState): string => {
+  const inLayer = fileInLayerSaid(state)
+  if (inLayer.length > 0) return inLayer
   const place = filePlace(state)
   return `file ${place.at} of ${place.of}`
 }
@@ -170,6 +173,7 @@ export const headerParts = (
 ): ReadonlyArray<string> => [
   branch,
   path,
+  layerPlaceSaid(state),
   state.patches.length === 0 ? "nothing to read" : placeLabel(state),
   pullLabel(state),
   state.vouched.length === 0 ? "" : reviewedCount(state),

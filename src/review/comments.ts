@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect"
 import { WHOLE_FILE, type Side } from "../domain/patch/index.ts"
 import { Git, type Worktree } from "../service/git/index.ts"
-import { codeBlocks, type Layer } from "../domain/layers/index.ts"
+import { codeBlocks, placesOf, type Layer, type Ticket } from "../domain/layers/index.ts"
 import {
   Store,
   type Batch,
@@ -57,6 +57,8 @@ export type PendingComment = {
   readonly blob?: string | undefined
   readonly replyTo?: string | undefined
   readonly layer?: string | undefined
+  readonly layerAddress?: string | undefined
+  readonly ticket?: string | undefined
   readonly thread?: ReadonlyArray<Turn> | undefined
   readonly theirs?: boolean | undefined
   readonly draft?: string | undefined
@@ -357,11 +359,10 @@ const threadBefore = (
   ).map((turn) => ({ voice: turn.voice, body: turn.body }) satisfies Turn)
 }
 
-const layerOver = (
-  layers: ReadonlyArray<Layer>,
-  comment: PendingComment,
-): string | undefined => {
-  const over = layers.flatMap((layer) =>
+type Over = { readonly at: number; readonly room: number }
+
+const layerOver = (layers: ReadonlyArray<Layer>, comment: PendingComment): number | undefined => {
+  const over = layers.flatMap((layer, at) =>
     codeBlocks(layer)
       .filter(
         (block) =>
@@ -369,22 +370,36 @@ const layerOver = (
           comment.start <= block.end &&
           comment.end >= block.start,
       )
-      .map((block) => ({ title: layer.title, room: block.end - block.start })),
+      .map((block): Over => ({ at, room: block.end - block.start })),
   )
-  return over.reduce<{ title: string; room: number } | undefined>(
+  return over.reduce<Over | undefined>(
     (tightest, one) => (tightest === undefined || one.room < tightest.room ? one : tightest),
     undefined,
-  )?.title
+  )?.at
 }
+
+type Held = { readonly layers: ReadonlyArray<Layer>; readonly tickets: ReadonlyArray<Ticket> }
 
 const layersOn = Effect.fn("Review.Comment.layersOn")(function* (worktree: string) {
   const store = yield* Store
   const found = yield* store.layers(worktree)
   return Option.match(found, {
-    onNone: () => [] as ReadonlyArray<Layer>,
-    onSome: (held) => held.layers,
+    onNone: (): Held => ({ layers: [], tickets: [] }),
+    onSome: (held): Held => ({ layers: held.layers, tickets: held.tickets ?? [] }),
   })
 })
+
+const namedBy = (held: Held, at: number): { layer?: string; layerAddress?: string; ticket?: string } => {
+  const layer = held.layers[at]
+  const place = placesOf(held.layers.length, held.tickets)[at]
+  if (layer === undefined || place === undefined) return {}
+  const ticket = held.tickets.find((one) => at >= one.first && at < one.first + one.count)
+  return {
+    layer: layer.title,
+    layerAddress: place.address,
+    ...(ticket === undefined ? {} : { ticket: ticket.title }),
+  }
+}
 
 const dressed = Effect.fn("Review.Comment.dressed")(function* (
   resolved: string,
@@ -393,16 +408,16 @@ const dressed = Effect.fn("Review.Comment.dressed")(function* (
   const store = yield* Store
   const owed = flatten(batches)
   if (owed.length === 0) return owed
-  const layers = yield* layersOn(resolved)
+  const held = yield* layersOn(resolved)
   const under = (one: PendingComment): PendingComment => {
-    const title = layerOver(layers, one)
-    return title === undefined ? one : Object.assign({}, one, { layer: title })
+    const at = layerOver(held.layers, one)
+    return at === undefined ? one : Object.assign({}, one, namedBy(held, at))
   }
   if (owed.every((one) => one.replyTo === undefined)) return owed.map(under)
-  const held = flatten(yield* store.inbox(resolved))
+  const inbox = flatten(yield* store.inbox(resolved))
   const spoken = yield* store.answers(resolved)
   const carried = (one: PendingComment): PendingComment =>
-    one.replyTo === undefined ? one : Object.assign({}, one, { thread: threadBefore(one, held, spoken) })
+    one.replyTo === undefined ? one : Object.assign({}, one, { thread: threadBefore(one, inbox, spoken) })
   return owed.map(carried).map(under)
 })
 

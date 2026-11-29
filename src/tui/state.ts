@@ -1,6 +1,12 @@
 import { preferences } from "../domain/preferences/index.ts"
 import { isMovedPast } from "../domain/review/index.ts"
-import type { BranchSummary, Match, ReportedLayer, ReportedRemark } from "../review/index.ts"
+import type {
+  BranchSummary,
+  Match,
+  ReportedLayer,
+  ReportedRemark,
+  ReportedTicket,
+} from "../review/index.ts"
 
 export type Focus = "tree" | "diff" | "review"
 
@@ -34,9 +40,10 @@ import type { Counted } from "../domain/search/index.ts"
 
 export type LayerRow = {
   readonly index: number
-  readonly kind: "title" | "dir" | "file" | "gap" | "count" | "note"
+  readonly kind: "title" | "ticket" | "dir" | "file" | "gap" | "count" | "note"
   readonly text: string
   readonly lead: boolean
+  readonly inset?: number
   readonly fileIndex?: number
   readonly reviewed?: boolean
   readonly here?: boolean
@@ -179,6 +186,9 @@ export type TuiState = {
   readonly sticky: boolean
   readonly pan: number
   readonly layers: ReadonlyArray<ReportedLayer>
+  readonly tickets: ReadonlyArray<ReportedTicket>
+  readonly topLevel: number
+  readonly shutTickets: ReadonlyArray<number>
   readonly layersStale: boolean
   readonly summary: string
   readonly pulls: Readonly<Record<string, string>>
@@ -266,6 +276,17 @@ const nothingFound = {
   paletteIndex: 0,
 }
 
+const noLayers = {
+  layers: [] as ReadonlyArray<ReportedLayer>,
+  tickets: [] as ReadonlyArray<ReportedTicket>,
+  topLevel: 0,
+  shutTickets: [] as ReadonlyArray<number>,
+  layersStale: false,
+  summary: "",
+  layerIndex: 0,
+  openLayers: [] as ReadonlyArray<number>,
+}
+
 export const initialState = (branches: ReadonlyArray<BranchSummary>): TuiState => ({
   ...nothingReviewed,
   screen: "branches",
@@ -302,13 +323,9 @@ export const initialState = (branches: ReadonlyArray<BranchSummary>): TuiState =
   wrap: false,
   sticky: true,
   pan: 0,
-  layers: [],
-  layersStale: false,
-  summary: "",
+  ...noLayers,
   pulls: {},
   forge: "asking",
-  layerIndex: 0,
-  openLayers: [],
   ...nothingFound,
   counted: { file: 0, branch: 0, worktree: 0 },
   leftOut: 0,

@@ -10,22 +10,24 @@ import type { ReportedLayer, ReportedRemark } from "../review/index.ts"
 
 export type OpenThreads = { readonly open: number; readonly stand: ThreadStand }
 
-export const threadsOn = (state: TuiState, fileIndex: number): OpenThreads => {
-  const patch = state.patches[fileIndex]
-  const stands =
-    patch === undefined
-      ? []
-      : state.sent
-          .filter(
-            (entry) =>
-              entry.file === patch.path &&
-              entry.removed !== true &&
-              entry.settled !== true &&
-              !movedPast(entry),
-          )
-          .map((entry) => threadStand(entry))
+const openOn = (state: TuiState, paths: ReadonlySet<string>): OpenThreads => {
+  const stands = state.sent
+    .filter(
+      (entry) =>
+        paths.has(entry.file) &&
+        entry.removed !== true &&
+        entry.settled !== true &&
+        !movedPast(entry),
+    )
+    .map((entry) => threadStand(entry))
   return { open: stands.length, stand: stands.reduce(louderOf, "gone") }
 }
+
+export const threadsOnFiles = (state: TuiState, fileIndexes: ReadonlyArray<number>): OpenThreads =>
+  openOn(state, new Set(fileIndexes.flatMap((at) => state.patches[at]?.path ?? [])))
+
+export const threadsOn = (state: TuiState, fileIndex: number): OpenThreads =>
+  threadsOnFiles(state, [fileIndex])
 
 export const threadsOpenOn = (
   state: TuiState,

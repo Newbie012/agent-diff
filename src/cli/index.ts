@@ -18,6 +18,7 @@ export {
   choices,
   fromStdin,
   numeric,
+  layerAddress,
   oneLine,
   oneOf,
   onlyKnown,

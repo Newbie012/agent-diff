@@ -22,7 +22,7 @@ const carrying = (frame: string): ReadonlyArray<string> =>
 const place = (frame: string): string =>
   (frame.split("\n")[0] ?? "")
     .split(/\s{2,}/)
-    .find((part) => /^file \d+ of \d+$/.test(part.trim()))
+    .find((part) => /^\d+ of \d+ in layer \S+$/.test(part.trim()))
     ?.trim() ?? ""
 
 const sixFiles = [
@@ -133,7 +133,7 @@ describe("when the first layer names nothing the branch changed", () => {
 
     // ASSERT
     const frame = await driver.screen.getFrame()
-    expect(place(frame)).toBe("file 1 of 5")
+    expect(place(frame)).toBe("1 of 5 in layer 2")
     expect(frame).toContain("pkg/one.ts")
   })
 })
@@ -157,7 +157,7 @@ describe("when two layers both claim one file", () => {
 
     // ASSERT
     const opened = await driver.screen.getFrame()
-    expect(place(opened)).toBe("file 1 of 4")
+    expect(place(opened)).toBe("1 of 1 in layer 1")
     expect(carrying(opened)).toHaveLength(1)
     expect(carrying(opened).join("\n")).not.toContain("Second")
 
@@ -166,7 +166,7 @@ describe("when two layers both claim one file", () => {
 
     // ASSERT
     const moved = await driver.screen.getFrame()
-    expect(place(moved)).toBe("file 2 of 4")
+    expect(place(moved)).toBe("1 of 1 in layer 2")
     expect(carrying(moved)).toHaveLength(1)
     expect(moved).not.toBe(opened)
   })

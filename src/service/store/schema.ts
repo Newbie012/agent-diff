@@ -157,6 +157,13 @@ const StoredLayer = Schema.Struct({
   blocks: Schema.Array(Schema.Union([Prose, Code])),
 })
 
+const StoredTicket = Schema.Struct({
+  title: Schema.String,
+  note: Schema.String,
+  first: Schema.Int,
+  count: Schema.Int,
+})
+
 export const StoredLayers = Schema.Struct({
   version: Schema.Int,
   head: Schema.String,
@@ -165,6 +172,7 @@ export const StoredLayers = Schema.Struct({
   written: Schema.String,
   summary: Schema.String,
   layers: Schema.Array(StoredLayer),
+  tickets: Schema.optionalKey(Schema.Array(StoredTicket)),
   blobs: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   split: Schema.optionalKey(Schema.Array(Split)),
 })
