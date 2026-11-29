@@ -534,6 +534,10 @@
   dir: ""
   intents:
     - a-reading-order-checked-against-its-code
+"@eliya-oss/agent-diff@0.1.0-alpha.206":
+  dir: ""
+  intents:
+    - one-wait-listens-per-worktree
 "@eliya-oss/agent-diff@0.1.0-alpha.21":
   dir: ""
   intents:
