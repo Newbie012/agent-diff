@@ -5,7 +5,6 @@ import { isReviewed } from "./files.ts"
 import {
   layerDone,
   type LayerRoom,
-  PART_INSET,
   RAIL_DIR_LEAD,
   RAIL_FILE_LEAD,
   RAIL_GUTTER,
@@ -18,7 +17,7 @@ import { clipMiddle, clipPath } from "./notespane.ts"
 import { restingOrHere } from "./panelpane.ts"
 import type { LayerRow, TuiState } from "./state.ts"
 import { palette } from "./theme.ts"
-import { addressOf, partsOf, ticketOf } from "./tickets.ts"
+import { addressOf, sublayersOf, ticketOf } from "./tickets.ts"
 import type { TreeRow } from "./tree.ts"
 import { clip, wrapped } from "./words.ts"
 import { PANE_CHROME } from "./chrome.ts"
@@ -121,20 +120,20 @@ const titleLook = (state: TuiState, row: LayerRow): LayerLook => ({
   paint: titlePaint(state, row.index),
 })
 
-const partTitleLook = (state: TuiState, row: LayerRow): LayerLook => {
+const sublayerTitleLook = (state: TuiState, row: LayerRow, inset: number): LayerLook => {
   const mark = row.lead ? titleMark(state, row) : ""
   return {
     lead: TITLE_LEAD,
     mark: " ",
     paint: titlePaint(state, row.index),
-    prefix: `${mark.padEnd(PART_INSET - 1)} `,
+    prefix: `${mark.padEnd(inset - 1)} `,
   }
 }
 
 const ticketPaint = (state: TuiState, row: LayerRow): string => {
   const ticket = ticketOf(state, row.index)
   if (ticket === undefined) return palette.muted
-  if (partsOf(ticket).includes(state.layerIndex)) return palette.ink
+  if (sublayersOf(ticket).includes(state.layerIndex)) return palette.ink
   return ticketDone(state, ticket) ? palette.faint : palette.muted
 }
 
@@ -166,7 +165,7 @@ export const layerLook = (state: TuiState, row: LayerRow): LayerLook => {
   const look = plainLook(state, row)
   const inset = row.inset ?? 0
   if (inset === 0) return look
-  return row.kind === "title" ? partTitleLook(state, row) : { ...look, lead: look.lead + inset }
+  return row.kind === "title" ? sublayerTitleLook(state, row, inset) : { ...look, lead: look.lead + inset }
 }
 
 const plainLook = (state: TuiState, row: LayerRow): LayerLook => {

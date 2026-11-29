@@ -153,6 +153,8 @@ export const branchCells = (branch: TuiState["branches"][number], here: boolean,
 })
 
 const placeLabel = (state: TuiState): string => {
+  const inLayer = fileInLayerSaid(state)
+  if (inLayer.length > 0) return inLayer
   const place = filePlace(state)
   return `file ${place.at} of ${place.of}`
 }
@@ -171,9 +173,8 @@ export const headerParts = (
 ): ReadonlyArray<string> => [
   branch,
   path,
-  state.patches.length === 0 ? "nothing to read" : placeLabel(state),
   layerPlaceSaid(state),
-  fileInLayerSaid(state),
+  state.patches.length === 0 ? "nothing to read" : placeLabel(state),
   pullLabel(state),
   state.vouched.length === 0 ? "" : reviewedCount(state),
   settledInFile(state) === 0 ? "" : `${marks().done} ${settledInFile(state)} settled`,

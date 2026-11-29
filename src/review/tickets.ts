@@ -92,7 +92,7 @@ export const ticketsOf = (told: Told): ReadonlyArray<ReportedTicket> => {
   return tickets.map((ticket) => rolled(told, ticket, ticketNumber(places, ticket)))
 }
 
-export const topLevelOf = (layers: Layers): number =>
+export const topLevelOf = (layers: Pick<Layers, "tickets"> & { readonly layers: ReadonlyArray<unknown> }): number =>
   placesOf(layers.layers.length, layers.tickets ?? []).at(-1)?.number ?? 0
 
 const readThroughout = (held: ReadonlyArray<Sublayer>, path: string): boolean =>

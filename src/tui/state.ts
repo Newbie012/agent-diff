@@ -187,6 +187,7 @@ export type TuiState = {
   readonly pan: number
   readonly layers: ReadonlyArray<ReportedLayer>
   readonly tickets: ReadonlyArray<ReportedTicket>
+  readonly topLevel: number
   readonly shutTickets: ReadonlyArray<number>
   readonly layersStale: boolean
   readonly summary: string
@@ -278,6 +279,7 @@ const nothingFound = {
 const noLayers = {
   layers: [] as ReadonlyArray<ReportedLayer>,
   tickets: [] as ReadonlyArray<ReportedTicket>,
+  topLevel: 0,
   shutTickets: [] as ReadonlyArray<number>,
   layersStale: false,
   summary: "",

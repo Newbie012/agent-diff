@@ -351,7 +351,7 @@ const foldDirectory = (state: TuiState, shut: boolean): TuiState => {
   return { ...state, closed: shut ? [...closed, target] : closed }
 }
 
-const foldPart = (state: TuiState, shut: boolean): TuiState => {
+const foldSublayer = (state: TuiState, shut: boolean): TuiState => {
   const open = state.openLayers.filter((index) => index !== state.layerIndex)
   return { ...state, openLayers: shut ? open : [...open, state.layerIndex] }
 }
@@ -363,10 +363,10 @@ const foldTicket = (state: TuiState, ticket: number, shut: boolean): TuiState =>
 
 const foldLayer = (state: TuiState, shut: boolean): TuiState => {
   const ticket = state.layers[state.layerIndex]?.ticket
-  if (ticket === undefined) return foldPart(state, shut)
+  if (ticket === undefined) return foldSublayer(state, shut)
   if (state.shutTickets.includes(ticket)) return shut ? state : foldTicket(state, ticket, false)
   if (shut && !state.openLayers.includes(state.layerIndex)) return foldTicket(state, ticket, true)
-  return foldPart(state, shut)
+  return foldSublayer(state, shut)
 }
 
 const foldThreads = (state: TuiState, shut: boolean, ids: ReadonlyArray<string>): TuiState => {
@@ -853,6 +853,7 @@ export const withColumns = (state: TuiState, columns: number): TuiState => ({ ..
 type LayersTold = {
   readonly layers: TuiState["layers"]
   readonly tickets?: TuiState["tickets"]
+  readonly topLevel: number
   readonly stale: boolean
   readonly summary?: string
 }
@@ -864,6 +865,7 @@ const laidOver = (state: TuiState, told: LayersTold, anew: boolean): TuiState =>
   ...state,
   layers: told.layers,
   tickets: told.tickets ?? [],
+  topLevel: told.topLevel,
   shutTickets: anew ? [] : ticketsKept(state, told),
   layersStale: told.stale,
   summary: told.summary ?? "",

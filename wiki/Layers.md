@@ -65,8 +65,8 @@ place of its files, and a layer whose every file is marked reviewed is ticked.
 A layer that holds sublayers is a ticket. Its row carries its number, its title, its files and lines,
 and how many of its parts are read, as "1/3 parts". Its parts sit under it, set in and numbered 2.1,
 2.2, each with its own files. On a part, `h` closes the part and then the ticket, and `l` opens them
-again. The header reads "layer 2 of 4 · part 2 of 3", and marking the last file of a part reads
-"Layer 2.2 read · next 2.3" with the next part's title.
+again. The header reads "layer 2 of 4 · part 2 of 3  3 of 7 in layer 2.2", and marking the last
+file of a part reads "Layer 2.2 read · next 2.3" with the next part's title.
 
 The prose the agent wrote sits above the code it describes, in the diff.
 

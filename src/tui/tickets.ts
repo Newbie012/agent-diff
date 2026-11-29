@@ -8,12 +8,12 @@ export const ticketOf = (state: TuiState, layerIndex: number): ReportedTicket | 
   return number === undefined ? undefined : state.tickets.find((ticket) => ticket.number === number)
 }
 
-export const partsOf = (ticket: ReportedTicket): ReadonlyArray<number> =>
+export const sublayersOf = (ticket: ReportedTicket): ReadonlyArray<number> =>
   ticket.layers.map((position) => position - 1)
 
-export const firstPart = (ticket: ReportedTicket): number => (ticket.layers[0] ?? 1) - 1
+export const firstSublayer = (ticket: ReportedTicket): number => (ticket.layers[0] ?? 1) - 1
 
-export const lastPart = (ticket: ReportedTicket): number => (ticket.layers.at(-1) ?? 1) - 1
+export const lastSublayer = (ticket: ReportedTicket): number => (ticket.layers.at(-1) ?? 1) - 1
 
 export const ticketShut = (state: TuiState, ticket: ReportedTicket): boolean =>
   state.shutTickets.includes(ticket.number)
@@ -21,30 +21,31 @@ export const ticketShut = (state: TuiState, ticket: ReportedTicket): boolean =>
 export const addressOf = (state: TuiState, layerIndex: number): string =>
   state.layers[layerIndex]?.address ?? String(layerIndex + 1)
 
-const topLevelOf = (state: TuiState): number =>
+const SUBLAYER_MARK_MIN = 3
+
+export const sublayerInset = (state: TuiState): number =>
+  1 +
   Math.max(
-    0,
-    ...state.layers
-      .filter((layer) => !layer.unclaimed)
-      .map((layer) => layer.ticket ?? Number(layer.address)),
+    SUBLAYER_MARK_MIN,
+    ...state.layers.filter((layer) => layer.sublayer !== undefined).map((layer) => layer.address.length),
   )
 
 export const layerPlaceSaid = (state: TuiState): string => {
   const layer = onLayers(state) ? selectedLayer(state) : undefined
-  if (layer === undefined) return ""
-  if (layer.unclaimed) return REMAINDER_TITLE
-  const top = `layer ${layer.ticket ?? layer.address} of ${topLevelOf(state)}`
+  if (layer === undefined || layer.unclaimed) return ""
+  const top = `layer ${layer.ticket ?? layer.address} of ${state.topLevel}`
   const ticket = ticketOf(state, state.layerIndex)
   return ticket === undefined ? top : `${top} · part ${layer.sublayer ?? 1} of ${ticket.sublayers}`
 }
 
 export const fileInLayerSaid = (state: TuiState): string => {
   const layer = onLayers(state) ? selectedLayer(state) : undefined
-  if (layer === undefined || layer.unclaimed) return ""
+  if (layer === undefined) return ""
   const files = layerFiles(state, state.layerIndex)
   const at = files.indexOf(state.patchIndex)
   if (at === -1) return ""
-  return `${at + 1} of ${files.length} in layer ${layer.address}`
+  const which = layer.unclaimed ? REMAINDER_TITLE : `in layer ${layer.address}`
+  return `${at + 1} of ${files.length} ${which}`
 }
 
 export const nextLayerSaid = (state: TuiState, layerIndex: number): string => {

@@ -483,6 +483,7 @@ export const read = Effect.fn("Review.Layers.read")(function* (reading: BranchRe
     return {
       layers: [] as ReadonlyArray<ReportedLayer>,
       tickets: [] as ReadonlyArray<ReportedTicket>,
+      topLevel: 0,
       stale: false,
       summary: "",
     }
@@ -492,6 +493,7 @@ export const read = Effect.fn("Review.Layers.read")(function* (reading: BranchRe
   return {
     layers: reported,
     tickets: ticketsOf({ patches: reading.patches, layers: found.value, reported, outdated }),
+    topLevel: topLevelOf(found.value),
     stale: found.value.head !== worktree.head || outdated.length > 0,
     rebased: found.value.base !== worktree.base,
     summary: found.value.summary,

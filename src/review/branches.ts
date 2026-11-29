@@ -4,6 +4,7 @@ import { parsePatches, type Patch } from "../domain/patch/index.ts"
 import { AT_ONCE, Git, type Worktree } from "../service/git/index.ts"
 import { Store } from "../service/store/index.ts"
 import { BranchMoved, UnknownBase, UnknownBranch, UnknownWorktree } from "./error.ts"
+import { topLevelOf } from "./tickets.ts"
 
 export const realOf = (worktree: string): Effect.Effect<string, UnknownWorktree> =>
   Effect.tryPromise({
@@ -153,7 +154,7 @@ const waitingOn = Effect.fn("Review.Branch.waitingOn")(function* (worktree: Work
   const told = yield* store.layers(worktree.path)
   return {
     unanswered: owed.reduce((total, batch) => total + batch.comments.length, 0),
-    layers: Option.match(told, { onNone: () => 0, onSome: (layers) => layers.layers.length }),
+    layers: Option.match(told, { onNone: () => 0, onSome: topLevelOf }),
     stale: Option.match(told, { onNone: () => false, onSome: (layers) => layers.head !== worktree.head }),
   }
 })

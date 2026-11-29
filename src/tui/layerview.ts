@@ -3,9 +3,9 @@ import type { ReportedTicket } from "../review/index.ts"
 import { CONTEXT_STEPS, isReviewed, layerFiles, layerHolds, readIn } from "./files.ts"
 import { treeWidth } from "./layout.ts"
 import { standMark } from "./marks.ts"
-import { threadsInTicket } from "./notes.ts"
+import { threadsOnFiles } from "./notes.ts"
 import { type LayerRow, onLayers, selectedLayer, type TuiState } from "./state.ts"
-import { firstPart, partsOf, ticketOf, ticketShut } from "./tickets.ts"
+import { firstSublayer, sublayerInset, sublayersOf, ticketOf, ticketShut } from "./tickets.ts"
 import { clip, counted, wordWrapped, wrapped } from "./words.ts"
 
 export const proseFor = (state: TuiState, path: string): ReadonlyArray<ProseAnchor> => {
@@ -178,13 +178,11 @@ const layerCard = (
   return [...titleRows(state, index, room.title, marked), ...body]
 }
 
-export const PART_INSET = 4
-
 const NOTE_ROWS = 2
 
 export const ticketRead = (state: TuiState, ticket: ReportedTicket): { done: number; all: number } => {
-  const parts = partsOf(ticket)
-  return { done: parts.filter((at) => layerDone(state, at)).length, all: parts.length }
+  const sublayers = sublayersOf(ticket)
+  return { done: sublayers.filter((at) => layerDone(state, at)).length, all: sublayers.length }
 }
 
 export const ticketDone = (state: TuiState, ticket: ReportedTicket): boolean => {
@@ -192,23 +190,25 @@ export const ticketDone = (state: TuiState, ticket: ReportedTicket): boolean => 
   return read.all > 0 && read.done === read.all
 }
 
-const setIn = (room: LayerRoom): LayerRoom => ({
-  title: Math.max(4, room.title - PART_INSET),
-  dir: Math.max(4, room.dir - PART_INSET),
-  file: Math.max(4, room.file - PART_INSET),
+const setIn = (room: LayerRoom, inset: number): LayerRoom => ({
+  title: Math.max(4, room.title - inset),
+  dir: Math.max(4, room.dir - inset),
+  file: Math.max(4, room.file - inset),
 })
 
-const partCard = (
+const sublayerCard = (
   state: TuiState,
   index: number,
   room: LayerRoom,
   shown: ReadonlySet<number>,
-): ReadonlyArray<LayerRow> =>
-  layerCard(state, index, setIn(room), shown).map((row) => Object.assign({}, row, { inset: PART_INSET }))
+): ReadonlyArray<LayerRow> => {
+  const inset = sublayerInset(state)
+  return layerCard(state, index, setIn(room, inset), shown).map((row) => Object.assign({}, row, { inset }))
+}
 
 const openSaid = (state: TuiState, ticket: ReportedTicket): string => {
   if (!ticketShut(state, ticket)) return ""
-  const threads = threadsInTicket(state, partsOf(ticket).flatMap((at) => state.layers[at] ?? []))
+  const threads = threadsOnFiles(state, sublayersOf(ticket).flatMap((at) => layerFiles(state, at)))
   return threads.open > 0 ? ` · ${threads.open}${standMark(threads.stand)}` : ""
 }
 
@@ -216,12 +216,12 @@ const ticketCount = (state: TuiState, ticket: ReportedTicket, room: number): Rea
   const read = ticketRead(state, ticket)
   const files = counted(ticket.files.length, "file")
   const said = `${files}${linesSaid(ticket)} · ${read.done}/${read.all} parts${openSaid(state, ticket)}`
-  return textRows(firstPart(ticket), said, room, "count")
+  return textRows(firstSublayer(ticket), said, room, "count")
 }
 
 const ticketHead = (state: TuiState, ticket: ReportedTicket, room: LayerRoom): ReadonlyArray<LayerRow> => {
-  const index = firstPart(ticket)
-  const marked = ticketShut(state, ticket) && partsOf(ticket).some((at) => holdsCursor(state, at))
+  const index = firstSublayer(ticket)
+  const marked = ticketShut(state, ticket) && sublayersOf(ticket).some((at) => holdsCursor(state, at))
   const title = heldLines(ticket.title, room.title, TITLE_ROWS).map((text, at) => ({
     index,
     kind: "ticket" as const,
@@ -236,7 +236,7 @@ const ticketNote = (ticket: ReportedTicket, room: number): ReadonlyArray<LayerRo
   ticket.note.trim().length === 0
     ? []
     : heldLines(ticket.note, room, NOTE_ROWS).map((text) => ({
-        index: firstPart(ticket),
+        index: firstSublayer(ticket),
         kind: "note" as const,
         text,
         lead: false,
@@ -250,8 +250,8 @@ const ticketCard = (
 ): ReadonlyArray<LayerRow> => {
   const head = ticketHead(state, ticket, room)
   if (ticketShut(state, ticket)) return head
-  const parts = partsOf(ticket).flatMap((at) => partCard(state, at, room, shown))
-  return [...head, ...ticketNote(ticket, room.file), ...parts]
+  const sublayers = sublayersOf(ticket).flatMap((at) => sublayerCard(state, at, room, shown))
+  return [...head, ...ticketNote(ticket, room.file), ...sublayers]
 }
 
 const cardAt = (
@@ -262,7 +262,7 @@ const cardAt = (
 ): ReadonlyArray<LayerRow> => {
   const ticket = ticketOf(state, index)
   if (ticket === undefined) return layerCard(state, index, room, shown)
-  return firstPart(ticket) === index ? ticketCard(state, ticket, room, shown) : []
+  return firstSublayer(ticket) === index ? ticketCard(state, ticket, room, shown) : []
 }
 
 export const layerRows = (

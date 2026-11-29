@@ -13,7 +13,7 @@ import {
 } from "./state.ts"
 import { counted } from "./words.ts"
 import { layerDone, ticketDone } from "./layerview.ts"
-import { addressOf, lastPart, nextLayerSaid, ticketOf } from "./tickets.ts"
+import { addressOf, lastSublayer, nextLayerSaid, ticketOf } from "./tickets.ts"
 import { Layers, Thread, Vouch, type VouchReport } from "../review/index.ts"
 import { readingOf, worktreeOf } from "./reading.ts"
 import { loadSent } from "./reading.ts"
@@ -114,9 +114,10 @@ export const markedSaid = (app: Terminal, report: VouchReport, asked: Marking): 
 const finishedSaid = (before: TuiState, after: TuiState): string => {
   const at = after.layerIndex
   if (!onLayers(after) || layerDone(before, at) || !layerDone(after, at)) return ""
+  if (after.layers[at]?.unclaimed === true) return ""
   const ticket = ticketOf(after, at)
   if (ticket !== undefined && ticketDone(after, ticket)) {
-    return ` · Layer ${ticket.address} read${nextLayerSaid(after, lastPart(ticket) + 1)}`
+    return ` · Layer ${ticket.address} read${nextLayerSaid(after, lastSublayer(ticket) + 1)}`
   }
   return ` · Layer ${addressOf(after, at)} read${nextLayerSaid(after, at + 1)}`
 }
