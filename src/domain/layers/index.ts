@@ -4,11 +4,13 @@ export { FOLDS_FROM, quietKey, quietLayers, quietRows } from "./quiet.ts"
 export { REMAINDER_TITLE } from "./model.ts"
 export { outdatedSpans, stamped } from "./text.ts"
 export { sharedPaths, splitsIn } from "./split.ts"
+export { placesOf, ticketNumber } from "./nesting.ts"
 export type {
   Coverage,
   Declaration,
   LineCount,
   OutdatedSpan,
+  Place,
   Span,
   Split,
   Layer,
@@ -16,4 +18,5 @@ export type {
   LayerBlock,
   LayersStatus,
   ProseAnchor,
+  Ticket,
 } from "./model.ts"

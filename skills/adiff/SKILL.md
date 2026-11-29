@@ -27,7 +27,9 @@ Each comment carries the code it is about. `snippet` is the exact text the revie
 A comment on code one of your layers explains carries `layer`, that layer's title as your latest
 revision has it. The code the layer describes is about to change under your hands, so the layers go
 stale the moment you act on the comment: write a new revision with `adiff layers set` before you
-answer, and say in the answer that you did.
+answer, and say in the answer that you did. `layerAddress` is where that layer sits in your
+document: `3` for the third layer, `2.2` for the second sublayer of layer 2. A comment on a
+sublayer's code also carries `ticket`, the title of the layer that holds it.
 
 A comment keeps coming back until it is answered. A second plain `take` returns it again, so answer
 what you take. Settling or removing it also retires it: those are the reviewer saying they no longer
@@ -328,6 +330,46 @@ adiff layers set --worktree . --file - <<'JSON'
 JSON
 ```
 
+### One ticket, several pull-request-sized parts
+
+Write each layer the size of one pull request: something a reviewer reads in one sitting. A big
+ticket needs several of those, and written flat they sit beside the layers of the next ticket with
+nothing to say which belong together. So give the ticket one layer, and put its parts inside it as
+**sublayers**:
+
+```json
+{
+  "summary": "Team invitations end to end, then roles.",
+  "layers": [
+    { "title": "Shared plumbing", "spans": [{ "path": "src/mail/queue.ts", "start": 1, "end": 40 }] },
+    {
+      "title": "Team invitations",
+      "note": "An owner invites a teammate by email, and the teammate joins from the link.",
+      "layers": [
+        { "title": "Invitation model and migration", "spans": [{ "path": "src/db/invites.ts", "start": 1, "end": 58 }] },
+        { "title": "Send and resend the email", "spans": [{ "path": "src/mail/invite.ts", "start": 1, "end": 96 }] },
+        { "title": "Accept flow in the web app", "spans": [{ "path": "src/ui/Accept.tsx", "start": 1, "end": 120 }] }
+      ]
+    },
+    { "title": "Roles and permissions", "spans": [{ "path": "src/roles.ts", "start": 1, "end": 80 }] }
+  ]
+}
+```
+
+- A layer that holds sublayers has a title and a note, and `layers` where a plain layer has
+  `spans`. Its code lives in its sublayers.
+- It holds two or more sublayers. One part is a plain layer.
+- A sublayer is a plain layer: title, note, spans or blocks. It holds no `layers` of its own.
+- Use sublayers when one ticket has several parts that each stand as a pull request. A change that
+  reads in one sitting stays a plain layer, and a branch of one ticket with three small layers
+  stays flat.
+
+The reviewer reads the sublayers in order as 2.1, 2.2, 2.3, and the layer above them is read when
+all of them are. In the answer, `layers` lists what the reviewer reads, in order, each with its
+`address`, and `tickets` lists every layer that holds sublayers with its sublayers' counts added
+up. A layer number elsewhere in the answer (`outdated[].layer`, `split[].layers`) is a position in
+that `layers` list, counting from 1: read its `address` to find it in your document.
+
 Rules that make a layers worth reading:
 
 - **Order is the point.** Layer 1 is what the reader must understand before layer 2 makes sense.
@@ -361,8 +403,9 @@ old line number. A line two layers both claim counts in each.
 
 `layers set` refuses a document it cannot use and says which layer is wrong and why: a span that
 ends before it starts, a span starting below line 1, a start or end that is not a whole number, a
-block with no `kind`, a layer with no title. It no longer drops a bad span quietly, so a layer that
-used to cover less than you thought now fails loudly instead.
+block with no `kind`, a layer with no title, a layer holding one sublayer, a sublayer holding layers
+of its own, a layer holding sublayers and spans together. It no longer drops a bad span quietly, so
+a layer that used to cover less than you thought now fails loudly instead.
 ```
 
 `total` counts hunks. `covered` counts the ones where every changed line sits inside a layer, and

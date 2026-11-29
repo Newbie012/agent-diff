@@ -31,6 +31,7 @@ export type LayerInput = {
   readonly note?: string
   readonly blocks?: ReadonlyArray<BlockInput>
   readonly spans?: ReadonlyArray<{ readonly path: string; readonly start: number; readonly end: number }>
+  readonly layers?: ReadonlyArray<LayerInput>
 }
 
 export type LayersInput = {

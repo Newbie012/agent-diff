@@ -249,9 +249,9 @@ const commands: ReadonlyArray<Written> = [
       {
         name: "layer",
         required: false,
-        value: "number",
+        value: "address",
         about:
-          "Mark the file read in this layer only, counting from 1, when more than one layer claims it",
+          "Mark the file read in this layer only, when more than one layer claims it: a layer's number counting from 1, or a sublayer's address such as 2.2",
       },
       {
         name: "blob",
@@ -436,7 +436,7 @@ const commands: ReadonlyArray<Written> = [
         required: true,
         value: "path|-",
         about:
-          "The document, as a file path or - to read stdin: {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"note\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}. A layer may carry blocks instead of spans, interleaving {\"kind\":\"prose\",\"markdown\":\"…\"} with {\"kind\":\"code\",\"path\":\"…\",\"start\":1,\"end\":9}",
+          "The document, as a file path or - to read stdin: {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"note\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}. A layer may carry blocks instead of spans, interleaving {\"kind\":\"prose\",\"markdown\":\"…\"} with {\"kind\":\"code\",\"path\":\"…\",\"start\":1,\"end\":9}. A layer may hold sublayers instead of code: {\"title\":\"…\",\"note\":\"…\",\"layers\":[…]} with two or more layers inside, each with its own spans or blocks and no layers of its own",
       },
     ],
     dataKey: "layers",

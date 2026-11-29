@@ -148,7 +148,9 @@ State lives under a root — `~/.adiff` by default, `ADIFF_ROOT` to override:
   a comment filed before the reading order existed would never name one at all. Where two layers
   claim the line, the tighter span wins, because it is the layer written about that code rather than
   around it. A comment on code no layer claims carries no layer, and neither does any comment on a
-  branch with no reading order.
+  branch with no reading order. A comment that carries `layer` also carries `layerAddress`, the layer's
+  address in the reading order, and one on a [sublayer](CONTEXT.md#sublayer)'s code carries `ticket`,
+  the title of the ticket above it ([PRD 006](006-narrative-review.md)).
 - **An answer is one line of JSON** in the outbox: the comment it answers, its body, the HEAD it
   was written against, whether it asks the reviewer something, and when. Appending never rewrites.
 - **The agent can say what it is doing on a comment it took, in one line.** Between taking a
