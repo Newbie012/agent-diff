@@ -22,11 +22,12 @@ const isPart = (kind: string): kind is Part => PARTS.some((part) => part === kin
 
 /**
  * The answers a change asks for again: a comment changes the marks on files and layers, a mark
- * (state) changes what is read, the layers and the marks.
+ * (state) changes what is read, the layers and the marks. New layers change what is read too:
+ * adiff names the layers a change since review touched, and keeps a layer read, by their spans.
  */
 const getAsked = (parts: readonly Part[], hasLayers: boolean) => ({
   comments: parts.includes('comments') || parts.includes('state'),
-  progress: parts.includes('state'),
+  progress: parts.includes('state') || parts.includes('layers'),
   layers: parts.includes('layers') || (hasLayers && parts.length > 0),
 })
 

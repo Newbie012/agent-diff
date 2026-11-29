@@ -1,3 +1,4 @@
+import { KeyTip } from '@/components/icon-button'
 import { Kbd } from '@/components/ui/kbd'
 import { useOnShown } from '@/hooks/use-on-shown'
 import type { PileEntry } from '@/lib/threads-first'
@@ -155,19 +156,18 @@ const ThreadsColumn = ({ onTurn, ...props }: ColumnProps) => {
         )}
         <span className='text-subtle tabular-nums'>{`${String(lead.left)} left`}</span>
         <span className='flex-1' />
-        <button
-          className='inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50'
-          disabled={lead.current === undefined || lead.current.isAboutBranch}
-          onClick={() => {
-            lead.showInDiff()
-          }}
-          type='button'
-        >
-          Show in the diff
-          <span className='key-hint'>
-            <Kbd>↵</Kbd>
-          </span>
-        </button>
+        <KeyTip keys={['↵']}>
+          <button
+            className='inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50'
+            disabled={lead.current === undefined || lead.current.isAboutBranch}
+            onClick={() => {
+              lead.showInDiff()
+            }}
+            type='button'
+          >
+            Show in the diff
+          </button>
+        </KeyTip>
       </div>
       <div className='grid gap-2.5 px-4 pt-3 pb-24'>
         {groups.map((group, index) => (
