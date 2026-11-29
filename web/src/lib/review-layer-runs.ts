@@ -186,6 +186,29 @@ const withRun = (runs: Runs, range: readonly [number, number]): Runs =>
     ? runs.filter(([first, last]) => first !== range[0] || last !== range[1])
     : [...runs, range]
 
-export { GAP, getLayerClaim, getLineAt, getRunLine, isChange, isOther, NO_RUNS, pushRow, withRun }
+/** The runs of one file with the change on `line` opened, unless an open run already holds it. */
+const withLineOpened = (
+  runs: Runs,
+  { rows, line }: { rows: RenderedRow[]; line: number },
+): Runs => {
+  const row = rows.find((one) => one.new === line)
+
+  return row === undefined || !isChange(row) || runs.some((range) => isWithin(range, row))
+    ? runs
+    : [...runs, [line, line]]
+}
+
+export {
+  GAP,
+  getLayerClaim,
+  getLineAt,
+  getRunLine,
+  isChange,
+  isOther,
+  NO_RUNS,
+  pushRow,
+  withLineOpened,
+  withRun,
+}
 
 export type { LayerClaim, Runs }

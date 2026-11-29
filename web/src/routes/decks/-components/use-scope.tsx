@@ -5,6 +5,7 @@ import type { RenderedReviewFile, RenderedRow } from '@/lib/view-types'
 
 import { ScopeStack } from './review-scope'
 import { placeRow } from './scope-place'
+import { widenedTo } from './use-fold-open'
 import type { ReviewPaneProps } from './use-review-model'
 import { useScopeLines } from './use-scope-lines'
 
@@ -17,6 +18,7 @@ interface ScopeInput {
 const useScopeJump = ({
   props,
   file,
+  whole,
   container,
 }: ScopeInput & { container: HTMLElement | null }) => {
   const { state, setState } = props
@@ -36,8 +38,8 @@ const useScopeJump = ({
   return (line: number) => {
     setWanted(line)
 
-    if (!rows.some((row) => row.new === line) && state.context !== 'whole') {
-      setState({ ...state, context: 'whole' })
+    if (!rows.some((row) => row.new === line)) {
+      setState(widenedTo(state, { path: state.selected, line, rows: whole?.rows ?? [] }))
     }
   }
 }

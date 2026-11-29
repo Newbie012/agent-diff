@@ -4,12 +4,15 @@ import type { RefObject } from 'react'
 import { useOnShown } from '@/hooks/use-on-shown'
 import type { RenderedReviewFile } from '@/lib/view-types'
 
+import { widenedTo } from './use-fold-open'
 import type { ReviewPaneProps } from './use-review-model'
 
 interface JumpTarget {
   path: string
   line: number
   row: number | null
+  /** Whether the diff already widened to the whole file to find the line. */
+  isWidened: boolean
 }
 
 interface TypeJumpInput {
@@ -23,29 +26,54 @@ interface TypeJumpInput {
 const findRow = (file: RenderedReviewFile | undefined, line: number) =>
   file?.rows.findIndex((row) => row.new === line) ?? -1
 
+/** The step a target on the open file is at: opened, found after widening, or scrolled to. */
+const getStepKey = (target: JumpTarget, shown: RenderedReviewFile | undefined) => {
+  const at = `${target.path}:${String(target.line)}`
+
+  if (target.row !== null) {
+    return `scroll:${at}:${String(target.row)}`
+  }
+
+  if (!target.isWidened) {
+    return `open:${at}`
+  }
+
+  const row = findRow(shown, target.line)
+
+  return row === -1 ? '' : `found:${at}:${String(row)}`
+}
+
+/** The key changes once per step, and is empty until the target's file is drawn. */
 const getKey = (target: JumpTarget | null, input: TypeJumpInput) => {
   if (target === null || input.shown?.path !== target.path) {
     return ''
   }
 
-  if (!input.props.isFileLoaded(target.path)) {
-    return ''
-  }
-
-  const at = `${target.path}:${String(target.line)}`
-
-  return target.row === null ? `open:${at}` : `scroll:${at}:${String(target.row)}`
+  return input.props.isFileLoaded(target.path) ? getStepKey(target, input.shown) : ''
 }
 
-const openAt = ({ props, shown, whole }: TypeJumpInput, line: number) => {
-  const shownRow = findRow(shown, line)
-  const wholeRow = findRow(whole, line)
-  const row = shownRow === -1 ? Math.max(0, wholeRow) : shownRow
-  const context = shownRow === -1 && wholeRow !== -1 ? 'whole' : props.state.context
+/**
+ * Puts the diff cursor on the line once it shows. A line folded away widens the diff to the whole
+ * file first, which also opens it when another layer's lines hide it; the next draw finds it.
+ */
+const openAt = ({ props, shown, whole }: TypeJumpInput, target: JumpTarget): JumpTarget => {
+  const shownRow = findRow(shown, target.line)
 
-  props.setState({ ...props.state, context, focus: 'diff', row, anchor: null })
+  const isHidden = shownRow === -1 && !target.isWidened && findRow(whole, target.line) !== -1
 
-  return row
+  if (isHidden && whole !== undefined) {
+    props.setState(
+      widenedTo(props.state, { path: target.path, line: target.line, rows: whole.rows }),
+    )
+
+    return { ...target, isWidened: true }
+  }
+
+  const row = Math.max(0, shownRow)
+
+  props.setState({ ...props.state, focus: 'diff', row, anchor: null })
+
+  return { ...target, row }
 }
 
 const scrollTo = (paneRef: RefObject<HTMLElement | null>, row: number) => {
@@ -63,7 +91,7 @@ const useTypeJump = (input: TypeJumpInput) => {
 
   useOnShown(getKey(target, input), () => {
     if (target?.row === null) {
-      setTarget({ ...target, row: openAt(input, target.line) })
+      setTarget(openAt(input, target))
     } else if (target !== null) {
       scrollTo(paneRef, target.row)
       setTarget(null)
@@ -74,7 +102,7 @@ const useTypeJump = (input: TypeJumpInput) => {
     canJump: (path: string) => paths.has(path),
     handleJump: (path: string, line: number) => {
       input.onOpen(path)
-      setTarget({ path, line, row: null })
+      setTarget({ path, line, row: null, isWidened: false })
     },
   }
 }
