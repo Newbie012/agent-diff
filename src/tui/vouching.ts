@@ -12,6 +12,8 @@ import {
   type TuiState,
 } from "./state.ts"
 import { counted } from "./words.ts"
+import { layerDone, ticketDone } from "./layerview.ts"
+import { addressOf, lastPart, nextLayerSaid, ticketOf } from "./tickets.ts"
 import { Layers, Thread, Vouch, type VouchReport } from "../review/index.ts"
 import { readingOf, worktreeOf } from "./reading.ts"
 import { loadSent } from "./reading.ts"
@@ -94,11 +96,12 @@ export const marking = (app: Terminal, asked: Marking): Work => {
     if (branch === undefined) return
     const report = yield* vouching(app, branch.branch, asked.path)
     const next = withVouched(app.state, report.vouched, report.parts)
+    const finished = finishedSaid(app.state, next)
     if (!asked.advance) {
-      app.commit(withNotice(next, markedSaid(app, report, asked)))
+      app.commit(withNotice(next, `${markedSaid(app, report, asked)}${finished}`))
       return
     }
-    movedOn(app, next, asked.named, asked.settled)
+    movedOn(app, next, { ...asked, finished })
   })
 }
 
@@ -108,15 +111,31 @@ export const markedSaid = (app: Terminal, report: VouchReport, asked: Marking): 
   return marked ? markedIs(asked.named, asked.settled) : `unmarked ${asked.named}`
 }
 
-export const movedOn = (app: Terminal, next: TuiState, path: string, settled: number): void => {
-  const said = markedIs(path, settled)
+const finishedSaid = (before: TuiState, after: TuiState): string => {
+  const at = after.layerIndex
+  if (!onLayers(after) || layerDone(before, at) || !layerDone(after, at)) return ""
+  const ticket = ticketOf(after, at)
+  if (ticket !== undefined && ticketDone(after, ticket)) {
+    return ` · Layer ${ticket.address} read${nextLayerSaid(after, lastPart(ticket) + 1)}`
+  }
+  return ` · Layer ${addressOf(after, at)} read${nextLayerSaid(after, at + 1)}`
+}
+
+type Moved = {
+  readonly named: string
+  readonly settled: number
+  readonly finished: string
+}
+
+const movedOn = (app: Terminal, next: TuiState, moved: Moved): void => {
+  const said = markedIs(moved.named, moved.settled)
   const target = nextUnreviewed(next, next.patchIndex)
   if (target === undefined) {
-    const done = settled === 0 ? "every file reviewed" : `${said}, and every file reviewed`
+    const done = moved.settled === 0 ? "every file reviewed" : `${said}, and every file reviewed`
     app.commit(withNotice(next, done))
     return
   }
-  app.commit(withNotice(atFile(next, target), said))
+  app.commit(withNotice(atFile(next, target), `${said}${moved.finished}`))
 }
 
 export const readHere = (app: Terminal): boolean => {

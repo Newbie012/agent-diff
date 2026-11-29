@@ -67,7 +67,7 @@ describe("when a ticket's sublayers are read in the rail", () => {
     await reading(driver)
 
     // ACT
-    await driver.screen.open({ width: 120, height: 40, review: true })
+    await driver.screen.open({ width: 160, height: 40, review: true })
 
     // ASSERT
     const pane = paneOf(await driver.screen.getFrame())
@@ -85,7 +85,7 @@ describe("when a ticket's sublayers are read in the rail", () => {
     // ARRANGE
     await using driver = await TestDriver.create()
     await reading(driver)
-    await driver.screen.open({ width: 120, height: 40, review: true })
+    await driver.screen.open({ width: 160, height: 40, review: true })
     await driver.screen.pressKeys(["]"])
 
     // ACT
@@ -101,7 +101,7 @@ describe("when a ticket's sublayers are read in the rail", () => {
     // ARRANGE
     await using driver = await TestDriver.create()
     await reading(driver)
-    await driver.screen.open({ width: 120, height: 40, review: true })
+    await driver.screen.open({ width: 160, height: 40, review: true })
     await driver.screen.pressKeys(["]", "h", "h"])
 
     // ACT
@@ -115,7 +115,7 @@ describe("when a ticket's sublayers are read in the rail", () => {
     // ARRANGE
     await using driver = await TestDriver.create()
     await reading(driver)
-    await driver.screen.open({ width: 140, height: 40, review: true })
+    await driver.screen.open({ width: 160, height: 40, review: true })
 
     // ACT
     await driver.screen.pressKeys(["]", "]"])
@@ -130,7 +130,7 @@ describe("when a ticket's sublayers are read in the rail", () => {
     // ARRANGE
     await using driver = await TestDriver.create()
     await reading(driver)
-    await driver.screen.open({ width: 140, height: 40, review: true })
+    await driver.screen.open({ width: 160, height: 40, review: true })
     await driver.screen.pressKeys(["]"])
 
     // ACT
@@ -144,7 +144,7 @@ describe("when a ticket's sublayers are read in the rail", () => {
     // ARRANGE
     await using driver = await TestDriver.create()
     await reading(driver)
-    await driver.screen.open({ width: 140, height: 40, review: true })
+    await driver.screen.open({ width: 160, height: 40, review: true })
     await driver.screen.pressKeys(["]", "m", "]", "m", "]"])
 
     // ACT
@@ -164,7 +164,7 @@ describe("when a ticket folded shut holds an open comment", () => {
     await using driver = await TestDriver.create()
     const branch = await reading(driver)
     await driver.app.runComment({ branch: branch.name, file: "src/mail.ts", start: 2, end: 2, body: "name the queue" })
-    await driver.screen.open({ width: 120, height: 40, review: true })
+    await driver.screen.open({ width: 160, height: 40, review: true })
     await driver.screen.pressKeys(["]"])
 
     // ACT

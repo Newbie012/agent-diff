@@ -27,6 +27,22 @@ export const threadsOn = (state: TuiState, fileIndex: number): OpenThreads => {
   return { open: stands.length, stand: stands.reduce(louderOf, "gone") }
 }
 
+export const threadsInTicket = (
+  state: TuiState,
+  parts: ReadonlyArray<ReportedLayer>,
+): OpenThreads => {
+  const stands = state.sent
+    .filter(
+      (entry) =>
+        entry.removed !== true &&
+        entry.settled !== true &&
+        !movedPast(entry) &&
+        parts.some((layer) => coveredBy(layer, entry.file, entry)),
+    )
+    .map((entry) => threadStand(entry))
+  return { open: stands.length, stand: stands.reduce(louderOf, "gone") }
+}
+
 export const threadsOpenOn = (
   state: TuiState,
   fileIndex: number,

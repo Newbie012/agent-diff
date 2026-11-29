@@ -65,7 +65,7 @@ const chosenAway = (state: TuiState): string => {
 }
 
 const standingOn = (state: TuiState): string => {
-  if (!state.reportFull) return `standing on layer ${state.layerIndex + 1}`
+  if (!state.reportFull) return `standing on layer ${state.layers[state.layerIndex]?.address ?? "none"}`
   return `standing on \`${state.layers[state.layerIndex]?.title ?? "none"}\``
 }
 

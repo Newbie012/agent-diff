@@ -5,10 +5,12 @@ import { isReviewed } from "./files.ts"
 import {
   layerDone,
   type LayerRoom,
+  PART_INSET,
   RAIL_DIR_LEAD,
   RAIL_FILE_LEAD,
   RAIL_GUTTER,
   RAIL_TITLE_LEAD,
+  ticketDone,
 } from "./layerview.ts"
 import { marks, standMark } from "./marks.ts"
 import { threadsOn } from "./notes.ts"
@@ -16,6 +18,7 @@ import { clipMiddle, clipPath } from "./notespane.ts"
 import { restingOrHere } from "./panelpane.ts"
 import type { LayerRow, TuiState } from "./state.ts"
 import { palette } from "./theme.ts"
+import { addressOf, partsOf, ticketOf } from "./tickets.ts"
 import type { TreeRow } from "./tree.ts"
 import { clip, wrapped } from "./words.ts"
 import { PANE_CHROME } from "./chrome.ts"
@@ -89,6 +92,7 @@ type LayerLook = {
   readonly lead: number
   readonly mark: string
   readonly paint: string
+  readonly prefix?: string
 }
 
 export const litRow = (row: LayerRow, state: TuiState, drawn: TextChunk): TextChunk =>
@@ -108,13 +112,42 @@ const titleMark = (state: TuiState, row: LayerRow): string => {
   if (!row.lead) return " "
   if (layerDone(state, row.index)) return marks().done
   if (leftOver(state, row.index)) return "0"
-  return `${row.index + 1}`
+  return addressOf(state, row.index)
 }
 
 const titleLook = (state: TuiState, row: LayerRow): LayerLook => ({
   lead: TITLE_LEAD,
   mark: titleMark(state, row),
   paint: titlePaint(state, row.index),
+})
+
+const partTitleLook = (state: TuiState, row: LayerRow): LayerLook => {
+  const mark = row.lead ? titleMark(state, row) : ""
+  return {
+    lead: TITLE_LEAD,
+    mark: " ",
+    paint: titlePaint(state, row.index),
+    prefix: `${mark.padEnd(PART_INSET - 1)} `,
+  }
+}
+
+const ticketPaint = (state: TuiState, row: LayerRow): string => {
+  const ticket = ticketOf(state, row.index)
+  if (ticket === undefined) return palette.muted
+  if (partsOf(ticket).includes(state.layerIndex)) return palette.ink
+  return ticketDone(state, ticket) ? palette.faint : palette.muted
+}
+
+const ticketMark = (state: TuiState, row: LayerRow): string => {
+  const ticket = ticketOf(state, row.index)
+  if (!row.lead || ticket === undefined) return " "
+  return ticketDone(state, ticket) ? marks().done : ticket.address
+}
+
+const ticketLook = (state: TuiState, row: LayerRow): LayerLook => ({
+  lead: TITLE_LEAD,
+  mark: ticketMark(state, row),
+  paint: ticketPaint(state, row),
 })
 
 const fileMark = (state: TuiState, row: LayerRow): string => {
@@ -130,6 +163,13 @@ const fileLook = (state: TuiState, row: LayerRow): LayerLook => ({
 })
 
 export const layerLook = (state: TuiState, row: LayerRow): LayerLook => {
+  const look = plainLook(state, row)
+  const inset = row.inset ?? 0
+  if (inset === 0) return look
+  return row.kind === "title" ? partTitleLook(state, row) : { ...look, lead: look.lead + inset }
+}
+
+const plainLook = (state: TuiState, row: LayerRow): LayerLook => {
   switch (row.kind) {
     case "file":
       return fileLook(state, row)
@@ -143,6 +183,8 @@ export const layerLook = (state: TuiState, row: LayerRow): LayerLook => {
       return { lead: FILE_LEAD, mark: " ", paint: palette.muted }
     case "title":
       return titleLook(state, row)
+    case "ticket":
+      return ticketLook(state, row)
     default:
       return absurd(row.kind)
   }
@@ -156,6 +198,6 @@ const layerGutter = (row: LayerRow, look: LayerLook): string => {
 export const layerText = (row: LayerRow, look: LayerLook, room: LayerRoom): string =>
   row.kind === "gap"
     ? ""
-    : `${layerGutter(row, look)}${" ".repeat(look.lead - GUTTER)}${row.text}`.padEnd(
+    : `${layerGutter(row, look)}${" ".repeat(look.lead - GUTTER)}${look.prefix ?? ""}${row.text}`.padEnd(
         room.title + TITLE_LEAD,
       )

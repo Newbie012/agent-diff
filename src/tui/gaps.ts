@@ -220,7 +220,7 @@ const saidOf = (state: TuiState, at: number): string => {
   if (at === -1) return "no layer claims them"
   const layer = state.layers[at]
   if (layer === undefined || layer.title === REMAINDER_TITLE) return "no layer claims them"
-  return `layer ${at + 1} explains them`
+  return `layer ${layer.address} explains them`
 }
 
 const lineOf = (row: Row): number | undefined =>
