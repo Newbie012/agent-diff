@@ -74,6 +74,15 @@ const openAt = ({ props, shown, whole }: TypeJumpInput, target: JumpTarget): Jum
 
   return { ...target, row }
 }
+
+const scrollTo = (paneRef: RefObject<HTMLElement | null>, row: number) => {
+  paneRef.current
+    ?.querySelector(`[data-review-row="${String(row)}"]`)
+    ?.scrollIntoView({ block: 'center' })
+
+  paneRef.current?.focus({ preventScroll: true })
+}
+
 const useTypeJump = (input: TypeJumpInput) => {
   const [target, setTarget] = useState<JumpTarget | null>(null)
   const { props, paneRef } = input
