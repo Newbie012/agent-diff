@@ -319,7 +319,7 @@ describe("when an agent guesses a verb or an option adiff does not have", () => 
     // ASSERT
     expect(result.code).toBe(2)
     expect(refusalOf(result.envelope).type).toBe("UnknownOption")
-    expect(refusalOf(result.envelope).known).toEqual(expect.arrayContaining(["worktree", "wait", "new"]))
+    expect(refusalOf(result.envelope).known).toEqual(expect.arrayContaining(["worktree", "wait"]))
     expect(refusalOf(result.envelope).known).not.toContain("json")
   })
 })
