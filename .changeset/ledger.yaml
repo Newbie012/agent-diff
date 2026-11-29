@@ -584,6 +584,10 @@
   dir: ""
   intents:
     - a-long-name-wraps-inside-its-box
+"@eliya-oss/agent-diff@0.1.0-alpha.217":
+  dir: ""
+  intents:
+    - the-homebrew-install-carries-the-page
 "@eliya-oss/agent-diff@0.1.0-alpha.22":
   dir: ""
   intents:
