@@ -1,4 +1,4 @@
-import { Kbd } from '@/components/ui/kbd'
+import { KeyTip } from '@/components/icon-button'
 
 import { ReviewDiffColumn } from './review-diff-column'
 import { FileActions } from './review-file-actions'
@@ -25,31 +25,28 @@ const LEAD_BUTTON =
 
 /** The diff or the threads in the middle (`T`); the threads say how many are left. */
 const LeadSwitch = ({ isThreads, left, onTurn }: LeadSwitchProps) => (
-  <fieldset className='m-0 inline-flex min-w-0 shrink-0 items-center gap-0.5 rounded-lg border border-border bg-background p-0.5'>
-    <legend className='sr-only'>What fills the middle</legend>
-    <button
-      aria-pressed={!isThreads}
-      className={LEAD_BUTTON}
-      onClick={isThreads ? onTurn : undefined}
-      title='The diff in the middle (T)'
-      type='button'
-    >
-      Diff
-    </button>
-    <button
-      aria-pressed={isThreads}
-      className={LEAD_BUTTON}
-      onClick={isThreads ? undefined : onTurn}
-      title='Every thread that needs you, in the middle (T)'
-      type='button'
-    >
-      Threads
-      <span className='font-normal text-subtle tabular-nums'>{`${String(left)} left`}</span>
-      <span className='key-hint'>
-        <Kbd>T</Kbd>
-      </span>
-    </button>
-  </fieldset>
+  <KeyTip keys={['T']} label='The diff, or every thread that needs you, in the middle'>
+    <fieldset className='m-0 inline-flex min-w-0 shrink-0 items-center gap-0.5 rounded-lg border border-border bg-background p-0.5'>
+      <legend className='sr-only'>What fills the middle</legend>
+      <button
+        aria-pressed={!isThreads}
+        className={LEAD_BUTTON}
+        onClick={isThreads ? onTurn : undefined}
+        type='button'
+      >
+        Diff
+      </button>
+      <button
+        aria-pressed={isThreads}
+        className={LEAD_BUTTON}
+        onClick={isThreads ? undefined : onTurn}
+        type='button'
+      >
+        Threads
+        <span className='font-normal text-subtle tabular-nums'>{`${String(left)} left`}</span>
+      </button>
+    </fieldset>
+  </KeyTip>
 )
 
 /** What fills the middle: the selected file's diff, or every thread that needs you (`T`). */
