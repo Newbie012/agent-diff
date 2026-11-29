@@ -16,7 +16,7 @@ describe("when adiff upgrade reports", () => {
     expect(mine.filter((line) => line.trim().length > 0)).toEqual([
       "$ npm i -g @eliya-oss/agent-diff@alpha",
       "adiff 9.9.9 is installed now.",
-      "Run `npx skills update adiff` to bring the skill up with it.",
+      "Run `npx skills update adiff adiff-web` to bring both skills up with it.",
     ])
   })
 

@@ -71,6 +71,14 @@ Two agents working in `domain/patch` and `service/git` cannot collide, because n
 into the other's internals and the shared surface is a single reviewable file. See
 [ADR-002](.agents/adr/ADR-002-effect-v4-and-module-boundaries.md).
 
+## The page
+
+`web/` holds the page, the review in a browser: a TanStack Start app that is its own pnpm workspace
+package, `adiff-web`, with its own lint, formatter, TypeScript and build. Nothing in `src/` imports
+from it and it imports nothing from `src/`. It starts `adiff serve` and draws what adiff answers.
+[PRD 016](.agents/prd/016-the-page.md) is its contract and
+[ADR-009](.agents/adr/ADR-009-the-page-lives-in-this-repository.md) the reason it sits here.
+
 ## Effect conventions
 
 Effect v4 (`4.0.0-beta.*`). `effect/unstable/*` may break in minor releases; treat those imports as

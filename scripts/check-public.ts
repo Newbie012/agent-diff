@@ -2,7 +2,7 @@
 // Refuses text bound for a public page that carries anything private: a person, a private
 // repository, a ticket, or a report of who asked. Reads a file when given one, so a PR body can be
 // checked before it is posted; with no argument it checks every change intent, the changelog, the
-// wiki and the PRD contracts. Proves each refusal on its own fixtures first.
+// wiki, the PRD and ADR pages, the skills and the page's guides in web/. Proves each refusal on its own fixtures first.
 import { readFile } from "node:fs/promises"
 import { execFileSync } from "node:child_process"
 import { globSync } from "node:fs"
@@ -33,7 +33,7 @@ const RULES: ReadonlyArray<Rule> = [
 ]
 
 const ALLOWED =
-  /^(?:alpha|beta|next|node|base|utf|ipv4|sha|md|es|http|v\d|x86|arm)-[\dA-Za-z]/i
+  /^(?:alpha|beta|next|node|base|utf|ipv4|sha|md|es|http|v\d|x86|arm|top|size|sep)-[\dA-Za-z]/i
 
 const FIXTURES: ReadonlyArray<readonly [string, string]> = [
   ["who-asked", "Guy reported it and the harness confirms it."],
@@ -43,10 +43,11 @@ const FIXTURES: ReadonlyArray<readonly [string, string]> = [
 ]
 
 const wrongIn = (text: string): ReadonlyArray<Rule> =>
-  RULES.filter((rule) => {
-    const found = rule.of.exec(text)
-    return found !== null && !ALLOWED.test(found[0])
-  })
+  RULES.filter((rule) =>
+    [...text.matchAll(new RegExp(rule.of, `${rule.of.flags}g`))].some(
+      (found) => !ALLOWED.test(found[0]),
+    ),
+  )
 
 const proved = (): boolean => {
   for (const [name, text] of FIXTURES) {
@@ -70,6 +71,9 @@ const targets = (): ReadonlyArray<string> =>
         ...globSync(".changeset/*.md"),
         ...globSync("wiki/*.md"),
         ...globSync(".agents/prd/*.md"),
+        ...globSync(".agents/adr/*.md"),
+        ...globSync("skills/*/SKILL.md"),
+        ...globSync("web/*.md"),
         ...PAGES,
       ]
     : [asked]

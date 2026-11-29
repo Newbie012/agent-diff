@@ -213,6 +213,27 @@ listens on a worktree at a time.
 
 ---
 
+## Clients
+
+### Page
+
+The review in a browser: the program in `web/` that draws a branch's review from adiff's answers.
+"The page" always means this one. It is a [second client](#second-client), and
+[PRD 016](016-the-page.md) owns it.
+
+### Second client
+
+A program other than the terminal that reads and writes a review through adiff's commands. It draws
+what adiff answers and works out no number, state or order itself.
+[PRD 014](014-a-second-client.md) owns what adiff answers one.
+
+### Serve
+
+`adiff serve`: one long-lived adiff that answers a request per line on a pipe and reports when a
+review it watches changes. A [second client](#second-client) that asks often keeps one running.
+
+---
+
 ## Layers
 
 ### Layers

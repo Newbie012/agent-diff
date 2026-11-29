@@ -176,8 +176,8 @@ takes either. With neither, the review is the worktree the command is run in.
   standing between them and the one fact they came for. The command is on its own line, prefixed
   `$`, because they asked what was run; the installer's own output is left alone rather than
   swallowed, so a slow install visibly lives; and the last line names the version. Under that sits
-  one line naming `npx skills update adiff`, because the skill is half of what was installed and
-  adiff cannot update it: the skills CLI owns where it went. `--json` runs it silently, because a
+  one line naming `npx skills update adiff adiff-web`, because the skills are half of what was
+  installed and adiff cannot update them: the skills CLI owns where it went. `--json` runs it silently, because a
   caller parses stdout.
 - **Explanation is what a refusal is for.** A route adiff cannot run has to say why, because
   otherwise doing nothing reads as a failure. A route it can run does not, because the outcome

@@ -56,7 +56,8 @@
     "node_modules",
     "dist",
     "tools/fixtures",
-    "tools/effect-fixtures"
+    "tools/effect-fixtures",
+    "web"
   ],
   "overrides": [
     {

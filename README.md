@@ -7,7 +7,7 @@ you comment on the lines in a terminal, the agent that wrote them answers under 
 point stays open until you settle it.
 
 <pre align="center">brew install Newbie012/tap/adiff</pre>
-<pre align="center">npx skills add Newbie012/agent-diff --skill adiff -g</pre>
+<pre align="center">npx skills add Newbie012/agent-diff --skill adiff --skill adiff-web -g</pre>
 
 <p align="center"><a href="docs/install.md">Other ways to install</a></p>
 

@@ -28,6 +28,28 @@ jobs:
 
       - run: pnpm build
 
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - run: npm install -g --allow-scripts=pnpm pnpm@12.0.0-beta.3
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter adiff-web run typecheck
+
+      - run: pnpm --filter adiff-web run lint
+
+      - run: pnpm --filter adiff-web run format:check
+
+      - run: pnpm --filter adiff-web run build
+
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15

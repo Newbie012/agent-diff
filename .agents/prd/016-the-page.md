@@ -1,0 +1,142 @@
+# PRD-016 — The page: the review in a browser
+
+> The page shows a branch's review in a browser by asking one long-lived `adiff serve`, and draws
+> only what adiff answers.
+
+- **Status:** `accepted`
+- **Owner:** TBD
+- **Last updated:** 2026-11-29
+
+## Problem Statement
+
+A reviewer reads some branches in the terminal and some in a browser, on a laptop or on a phone.
+The browser page lived in a repository of its own. A change to an answer of `adiff serve` and the
+change to the page that reads it shipped apart, so the page could run against an adiff that no
+longer answered what it drew, and nobody could review the two halves as one change.
+
+The page also grew up on one machine. Its address, its start command and the prompt it hands an
+agent all assumed that machine's setup.
+
+## Solution
+
+The page lives in this repository, in `web/`, and a change to a `serve` answer lands with the change
+to the page that reads it. The page is a [second client](CONTEXT.md#second-client) as
+[PRD 014](014-a-second-client.md) describes one: it starts `adiff serve` once, asks it every
+question, and watches each open review through it.
+
+adiff owns every number, state, order and rule of a review. The page draws adiff's answers and
+shows a reviewer's own write before adiff's answer to it arrives. When the two disagree, adiff's
+answer replaces what the page showed.
+
+The page runs for anybody who has adiff. It serves `http://localhost:4317` unless told another
+port, it refuses an adiff too old to answer what it draws and names the version it needs, and
+everything it tells an agent to run is an adiff command.
+
+## User Stories
+
+1. As a `reviewer`, I want to open a worktree's review from a link, so that an agent can hand me
+   its work in the browser.
+2. As a `reviewer`, I want the page to redraw when a comment, an answer or a mark changes, so that
+   the page and the terminal show one review.
+3. As a `reviewer` with an old adiff, I want the page to name the adiff it found and the version it
+   needs, so that I know what to upgrade.
+4. As a `reviewer`, I want a mark I set to show at once and to roll back with a line saying what
+   did not happen, so that the page never shows a state adiff refused.
+5. As a `reviewer` whose `serve` stopped, I want the page to keep answering, so that a crash costs
+   speed and not the review.
+6. As an `operator`, I want the page on a fixed local port that I can change, so that it runs with
+   or without a local proxy in front of it.
+7. As a `contributor`, I want a change to a `serve` answer and to the page in one pull request, so
+   that I review the contract and its reader together.
+
+## Implementation Decisions
+
+### Owns
+
+- How the page uses `adiff serve`: the requests it sends, the events it acts on, the errors it
+  shows and what it does when `serve` is gone.
+- The oldest adiff the page runs, and the refusal for an older one.
+- The page's address, and the link that opens a review.
+- Which repositories a link may name.
+- The rule that the page draws answers and never works one out.
+
+### Does not own
+
+- What `serve` and each command answer: [PRD 014](014-a-second-client.md) and
+  [PRD 007](007-command-surface.md).
+- Filing, taking and answering comments: [PRD 004](004-comment-delivery.md).
+- How the page looks and which keys it answers: `web/AGENTS.md` and `web/DESIGN.md`.
+
+### Public contract
+
+- **The page starts one `adiff serve` and keeps it for as long as the page's server runs.**
+  `ADIFF_BIN` names the adiff to start, split on spaces, and defaults to `adiff`. Every git the
+  page or its adiff runs gets `GIT_OPTIONAL_LOCKS=0`, so reading never holds a lock an agent's
+  commit needs.
+- **A question is one request line, `{"id": <number>, "args": [...]}`.** The page gives each
+  request its own number and matches the answer by it, since answers come back as they finish. The
+  answer line is `{"id", "exit", "answer"}`, and `answer` is the envelope the command prints when
+  run alone.
+- **A watch is `{"id": <number>, "watch": ["--repo", …, "--branch", …]}`.** The page keeps one
+  watch per open review and acts on each `{"id", "event": "changed", "what": [...]}`. It reads
+  again only the answers `what` names: `comments` reads the comments, `state` the progress and the
+  comments, `layers` the layers. `watch` moves only the line saying who is listening. `other` reads
+  drafts, remarks and the pull request. The page ends a watch with `{"id", "unwatch": true}`.
+- **`serve` does not report a commit, so the page checks the branch head itself** every two
+  seconds, and watches the worktree's files, and reads the diff again when either moved.
+- **A refusal reaches the reviewer in adiff's words.** An answer with `ok: false` carries
+  `error.type` and `error.suggestion`. The page shows the suggestion, or the type when there is
+  none. A write that is refused rolls back what the page showed for it.
+- **The page refuses an adiff older than the one it was written against.** It reads
+  `adiff --version` once. For an older adiff every question is answered with `AdiffTooOld`, whose
+  text names the path of the adiff found, its version and the version the page needs. The page
+  reads the version again every 30 seconds while it refuses, so an upgrade takes effect without a
+  restart. An adiff whose version cannot be read is asked anyway.
+- **Without `serve`, the page asks one adiff per question.** When `serve` exits or cannot start,
+  every waiting question is asked again that way, and the page tries `serve` again after 30
+  seconds. A command `serve` refuses with `NotServed` or `UnknownCommand` is asked the same way.
+  With no watch, the page compares the review every four seconds and then reads every answer.
+- **The page serves `http://localhost:4317`.** `PORT`, or `--port` on its start command, names
+  another port. Nothing in the page names a host: its links are relative, and its check that a
+  write comes from its own origin compares the request's `Host` header.
+- **`ADIFF_WEB_URL` is the address an agent hands a reviewer**, read by the `adiff-web` skill and
+  defaulting to `http://localhost:4317`. An operator who puts a proxy in front of the page sets it
+  to the proxy's address.
+- **`/review?worktree=<path>` opens a review**, and so does `/review?repo=<path>&branch=<name>`.
+  Each takes `&base=<ref>`, and `/` with the same query redirects there.
+- **A link may only name a repository under `REVIEW_REPO_ROOTS`**, a colon-separated list that
+  defaults to the home directory. The page runs git and adiff wherever a link points, so a path
+  outside the list is refused, naming the list.
+- **Every write is optimistic.** A comment, a reply, a mark or a settle shows at once, then the
+  page replaces it with adiff's answer.
+- **The prompt the page gives an agent names adiff commands only**: `comment take`, `comment take
+  --wait`, `comment answer` and `comment list`.
+
+### Deferred decisions
+
+| Decision | Trigger |
+| --- | --- |
+| Reading who is listening through a command. Today the page reads `watch.json` and `state.json` in the store to say whether an agent is listening and how many comments it took. | A `serve` answer that says who is listening |
+| Tests that drive the page | The first defect in the page that its typecheck and lint both passed |
+| Moving the oldest adiff the page runs to the version the page ships with | `adiff web`, which starts the page beside its own adiff |
+
+## Testing Decisions
+
+`serve` is observed at the command boundary in [PRD 008](008-tests-and-drivers.md), through the
+`app` sub-driver, and [PRD 014](014-a-second-client.md) names that coverage: an answer is the
+envelope the command prints alone, a refusal carries its exit code, a watched review reports a
+change, and a line that is not a request is answered.
+
+The page has no tests of its own. CI runs its typecheck, its lint, its format check and its build
+on every pull request, so a `serve` answer that changes shape under a typed reader fails there.
+
+## Out of Scope
+
+- A hosted or shared page. The page serves the machine it runs on.
+- Signing in. Whoever can reach the port can read and write every review under
+  `REVIEW_REPO_ROOTS`, so the page listens on localhost unless the operator says otherwise.
+
+## Further Notes
+
+The page and the terminal are two toolchains in one repository.
+[ADR-009](../adr/ADR-009-the-page-lives-in-this-repository.md) records why.
