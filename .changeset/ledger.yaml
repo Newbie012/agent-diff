@@ -580,6 +580,10 @@
   dir: ""
   intents:
     - a-code-block-in-a-comment-scrolls-on-its-own
+"@eliya-oss/agent-diff@0.1.0-alpha.216":
+  dir: ""
+  intents:
+    - a-long-name-wraps-inside-its-box
 "@eliya-oss/agent-diff@0.1.0-alpha.22":
   dir: ""
   intents:
