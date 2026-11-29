@@ -107,6 +107,18 @@ const ADVICE: Readonly<Record<string, Advice>> = {
       "serve answers only commands that answer in JSON. Run the review terminal, review pane, resume and upgrade on their own.",
     retriable: false,
   },
+  PageNotShipped: {
+    exit: FAILED,
+    suggestion:
+      "This adiff carries no page. The npm package does: run `npm i -g @eliya-oss/agent-diff@alpha`, then `adiff web` from that install.",
+    retriable: false,
+  },
+  PageStopped: {
+    exit: FAILED,
+    suggestion:
+      "The page did not start, and `said` is why. When the port is in use, name another with PORT, as in `PORT=4400 adiff web`.",
+    retriable: false,
+  },
   BadRequest: {
     exit: USAGE,
     suggestion:

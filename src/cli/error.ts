@@ -66,3 +66,12 @@ export class NotServed extends Data.TaggedError("NotServed")<{
 export class BadRequest extends Data.TaggedError("BadRequest")<{
   readonly line: string
 }> {}
+
+export class PageNotShipped extends Data.TaggedError("PageNotShipped")<{
+  readonly looked: ReadonlyArray<string>
+}> {}
+
+export class PageStopped extends Data.TaggedError("PageStopped")<{
+  readonly port: number
+  readonly said: string
+}> {}

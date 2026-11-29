@@ -50,6 +50,27 @@ jobs:
 
       - run: pnpm --filter adiff-web run build
 
+      - run: pnpm build && node scripts/check-page-packed.ts
+
+      - name: check adiff web starts the built page
+        run: |
+          node bin/adiff.js web > address.txt &
+          for _ in $(seq 1 30); do
+            [ -s address.txt ] && break
+            sleep 1
+          done
+          ADDRESS=$(head -n 1 address.txt)
+          if [ "$ADDRESS" != "http://localhost:4317" ]; then
+            echo "::error::adiff web printed '$ADDRESS' where http://localhost:4317 was expected."
+            exit 1
+          fi
+          STATUS=$(curl -s -o review.html -w '%{http_code}' "$ADDRESS/review?worktree=$PWD")
+          if [ "$STATUS" != "200" ] || ! grep -q "<title>Review" review.html; then
+            echo "::error::The page answered $STATUS for a review of this checkout, or drew no review."
+            exit 1
+          fi
+          echo "::notice::adiff web serves the built page at $ADDRESS."
+
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15

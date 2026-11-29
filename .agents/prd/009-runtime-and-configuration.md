@@ -63,7 +63,7 @@ The store's internal layout ([PRD 004](004-comment-delivery.md)); command option
 - **State lives at `~/.adiff`**, overridden by `ADIFF_ROOT`. Nothing adiff does is configured by a
   file; the few other variables it reads exist to point it somewhere else for a test or to turn one
   behavior off: `ADIFF_REGISTRY`, `ADIFF_NO_UPGRADE_CHECK` and `ADIFF_UPGRADE_ROUTE` for the upgrade
-  check, and `ADIFF_SESSION`, `ADIFF_FONT` and `ADIFF_MARKS` for the terminal.
+  check, `ADIFF_WEB_DIR` and `PORT` for `adiff web` ([PRD 016](016-the-page.md)), and `ADIFF_SESSION`, `ADIFF_FONT` and `ADIFF_MARKS` for the terminal.
 - **`ADIFF_UPGRADE_ROUTE` names the install adiff should believe it has.** Detection reads the paths
   of the running executable and adiff's own module, which is right in every install anyone has hit
   and unprovable in a test that upgrades nothing for real. Naming the route makes each one

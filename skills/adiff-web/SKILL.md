@@ -27,19 +27,20 @@ Check whether it already runs, and never start a second one:
 curl -s -o /dev/null -w '%{http_code}\n' "$PAGE/"     # 200 when it is up
 ```
 
-The page ships in the adiff repository, in `web/`. From a checkout of
-`https://github.com/Newbie012/agent-diff`:
+adiff starts it:
 
 ```bash
-pnpm install
-pnpm --filter adiff-web dev          # serves http://localhost:4317
-PORT=5000 pnpm --filter adiff-web dev   # another port
+adiff web              # prints http://localhost:4317 and keeps running
+PORT=5000 adiff web    # another port
 ```
 
 Ask the user to start it in a terminal of their own. A page started inside your session passes your
 session's environment to the headless agents it starts, and stops when your session does.
 
-The page needs `adiff` on its `PATH`. `ADIFF_BIN` names another one.
+`adiff web` answers `PageNotShipped` on an adiff installed with Homebrew or from a release binary,
+which carry no page. The npm install does: `npm i -g @eliya-oss/agent-diff@alpha`.
+
+The page asks the adiff that started it. `ADIFF_BIN` names another one.
 
 ## Hand a review over
 
@@ -60,6 +61,8 @@ the user's home directory. The page refuses any other path and names the list.
 
 - **Nothing answers at the address.** The page is not running, or it runs on another port. Ask the
   user which address they open, and set `ADIFF_WEB_URL` to it.
+- **`adiff web` answers `PageStopped`.** Its `said` field is the page's last line. A port already
+  in use is the usual cause: start it with another `PORT`.
 - **Every review says the adiff it found is too old.** The message names the path and the version
   it needs. Run `adiff upgrade`, or point `ADIFF_BIN` at a newer adiff. The page reads the version
   again within 30 seconds, with no restart.
@@ -113,5 +116,4 @@ Two variables move the page's own files:
 
 - `ADIFF_WEB_CONFIG`: the settings file, `~/.config/adiff-web/config.json` by default. It holds
   the chosen agent and any command the user changed.
-- `ADIFF_WEB_RUNS`: where each headless run's record and log go, `.runs/` under the folder the
-  page was started in by default.
+- `ADIFF_WEB_RUNS`: where each headless run's record and log go, `~/.adiff/web/runs` by default.
