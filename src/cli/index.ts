@@ -20,6 +20,7 @@ export {
   findCommand,
   knownIn,
   removedIn,
+  retiredIn,
   nearestCommand,
   valuedIn,
   verbsUnder,
