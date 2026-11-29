@@ -160,6 +160,12 @@ const getListener = async (address: Address) => {
 const isNested = (name: string) =>
   NESTED_NAMES.has(name) || NESTED_PREFIXES.some((prefix) => name.startsWith(prefix))
 
+/**
+ * The agent starts in an interactive shell, which runs the reviewer's rc files. oh-my-zsh may then
+ * ask whether to update, and a headless agent has nobody to answer, so it is told not to ask.
+ */
+const NO_SHELL_PROMPTS = { DISABLE_AUTO_UPDATE: 'true', DISABLE_UPDATE_PROMPT: 'true' }
+
 /** This server's environment, less what would make the new agent think it runs inside another. */
 const getCleanEnv = (prompt: string) => {
   const env: Record<string, string> = { ADIFF_PROMPT: prompt }
@@ -170,7 +176,7 @@ const getCleanEnv = (prompt: string) => {
     }
   })
 
-  return env
+  return { ...env, ...NO_SHELL_PROMPTS }
 }
 
 class ListenerRefusedError extends Error {

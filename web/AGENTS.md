@@ -198,10 +198,20 @@ reads the patch again if any of them was a `moved`, else every answer any of the
 phone drops the stream while it sleeps: when the page comes back after 15 seconds away, or finds the
 stream closed, it opens it anew, and every reconnect reads the whole review again, since what
 changed meanwhile was never sent
-(`use-event-source.ts`). A file's rows are cached by its content and base, not the branch head, so
+(`use-event-source.ts`). The server ends a stream once, on whichever comes first of the browser
+cancelling it and the request aborting: every timer, the file watch and adiff's watch stop, and
+nothing is written to it after (`review-events.ts`). A file's rows are cached by its content and base, not the branch head, so
 a commit redraws only the files it touched; a file whose read fails is asked for again. A file whose content changes keeps its last rows on screen until the new ones are in (`getLastRead` in `use-review-files.ts`), so an agent's edit, as when it answers a comment, never tears the open diff down to "Reading …" and replays every thread's entrance. A slide
 carries the outline the server holds only while nothing it was read from has moved since, and a
 failed read is never kept as that outline.
+
+A request the browser closes (it navigated, reloaded, or dropped a page load or a server call)
+gets an empty 499 and logs nothing. TanStack Start rethrows the request's abort reason, and its own
+copy of h3 logs that as an unhandled 500 before any nitro middleware sees it, so the 499 comes from
+a pnpm patch of `@tanstack/start-server-core` (`patches/`). A TanStack upgrade must carry the patch
+forward, or drop it once upstream answers an aborted request quietly.
+
+When `adiff serve` stops, every open review's watch hears it and falls back to polling the review.
 
 Line comments, replies, settling, removing and restoring, reviewed marks (`adiff file review`, per
 layer with `--layer` for a file two layers share), remarks, drafts and the base all live in adiff,

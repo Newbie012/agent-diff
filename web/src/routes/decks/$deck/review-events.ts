@@ -82,26 +82,35 @@ type Say = (text: string) => void
 
 /**
  * Sends who answers the review whenever it changes: on adiff's word that an agent looked or took a
- * comment, and on a timer only while the status turns with time.
+ * comment, and on a timer only while the status turns with time. Once stopped, a read still on its
+ * way neither sends nor sets the timer again.
  */
 const watchListener = (address: Address, say: Say) => {
-  const kept = { told: '', timer: undefined as ReturnType<typeof setTimeout> | undefined }
+  const kept = {
+    told: '',
+    isStopped: false,
+    timer: undefined as ReturnType<typeof setTimeout> | undefined,
+  }
 
-  const check = async () => {
-    clearTimeout(kept.timer)
+  const isStopped = () => kept.isStopped
 
-    const now = await getListener(address).catch(() => null)
-
-    if (now === null) {
-      return
-    }
-
-    const text = JSON.stringify(now)
-
+  const tell = (text: string) => {
     if (text !== kept.told) {
       kept.told = text
       say(`event: listener\ndata: ${text}\n\n`)
     }
+  }
+
+  const check = async () => {
+    clearTimeout(kept.timer)
+
+    const now = isStopped() ? null : await getListener(address).catch(() => null)
+
+    if (now === null || isStopped()) {
+      return
+    }
+
+    tell(JSON.stringify(now))
 
     if (now.isListening || now.run?.state === 'running') {
       kept.timer = setTimeout(() => void check(), LISTENER_MS)
@@ -113,6 +122,7 @@ const watchListener = (address: Address, say: Say) => {
   return {
     check: () => void check(),
     stop: () => {
+      kept.isStopped = true
       clearTimeout(kept.timer)
     },
   }
@@ -131,51 +141,106 @@ const onChanged = (say: Say, listener: ReturnType<typeof watchListener>) => (wha
   }
 }
 
-const streamFor = (address: Address, signal: AbortSignal) =>
-  new ReadableStream<Uint8Array>({
+/**
+ * Starts everything a review's stream listens to and returns how to stop each. A watch adiff loses
+ * falls back to polling, handed to `keepLater`, which keeps it only while the stream is still open.
+ */
+const watchAll = (address: Address, say: Say, keepLater: (start: () => () => void) => void) => {
+  const listener = watchListener(address, say)
+  const changed = onChanged(say, listener)
+
+  const everything = () => {
+    changed([...PARTS, 'other'])
+  }
+
+  const beat = setInterval(() => {
+    say(': still here\n\n')
+  }, BEAT_MS)
+
+  return [
+    watchMoves(address, () => {
+      say('event: moved\ndata: {}\n\n')
+    }),
+    listener.stop,
+    () => {
+      clearInterval(beat)
+    },
+    watchReview(address, {
+      onChange: changed,
+      onLost: () => {
+        keepLater(() => pollStamp(address, everything))
+      },
+    }) ?? pollStamp(address, everything),
+  ]
+}
+
+/**
+ * The stream ends once, whichever comes first: the browser cancels it (it closed the page, reloaded
+ * or let the stream go) or the request aborts. Ending stops every timer and watcher and releases
+ * adiff's watch, and nothing is written to the stream after it.
+ */
+const streamFor = (address: Address, signal: AbortSignal) => {
+  const stops: (() => void)[] = []
+  const kept = { isOpen: true }
+
+  const end = () => {
+    if (!kept.isOpen) {
+      return
+    }
+
+    kept.isOpen = false
+
+    stops.forEach((stop) => {
+      stop()
+    })
+  }
+
+  const sayOn = (controller: ReadableStreamDefaultController<Uint8Array>) => (text: string) => {
+    if (!kept.isOpen) {
+      return
+    }
+
+    try {
+      controller.enqueue(encoder.encode(text))
+    } catch {
+      end()
+    }
+  }
+
+  return new ReadableStream<Uint8Array>({
     start: (controller) => {
-      const say = (text: string) => {
-        controller.enqueue(encoder.encode(text))
+      const say = sayOn(controller)
+
+      const onAbort = () => {
+        if (kept.isOpen) {
+          end()
+          controller.close()
+        }
       }
 
-      const listener = watchListener(address, say)
-      const changed = onChanged(say, listener)
-
-      const moved = () => {
-        say('event: moved\ndata: {}\n\n')
+      const keepLater = (begin: () => () => void) => {
+        if (kept.isOpen) {
+          stops.push(begin())
+        }
       }
 
-      const everything = () => {
-        changed([...PARTS, 'other'])
+      stops.push(...watchAll(address, say, keepLater), () => {
+        signal.removeEventListener('abort', onAbort)
+      })
+
+      signal.addEventListener('abort', onAbort)
+
+      if (signal.aborted) {
+        onAbort()
+
+        return
       }
-
-      const stops: (() => void)[] = [watchMoves(address, moved), listener.stop]
-
-      stops.push(
-        watchReview(address, {
-          onChange: changed,
-          onLost: () => {
-            stops.push(pollStamp(address, everything))
-          },
-        }) ?? pollStamp(address, everything),
-      )
-
-      const beat = setInterval(() => {
-        say(': still here\n\n')
-      }, BEAT_MS)
 
       say(': watching\n\n')
-
-      signal.addEventListener('abort', () => {
-        stops.forEach((stop) => {
-          stop()
-        })
-
-        clearInterval(beat)
-        controller.close()
-      })
     },
+    cancel: end,
   })
+}
 
 export const Route = createFileRoute('/decks/$deck/review-events')({
   server: {

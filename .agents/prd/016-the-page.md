@@ -83,6 +83,9 @@ everything it tells an agent to run is an adiff command.
   again only the answers `what` names: `comments` reads the comments, `state` the progress and the
   comments, `layers` the layers. `watch` moves only the line saying who is listening. `other` reads
   drafts, remarks and the pull request. The page ends a watch with `{"id", "unwatch": true}`.
+  It ends it as soon as the browser lets the review go, by closing, reloading or dropping the
+  stream, and writes nothing to that stream after, so a page left open for a day holds one watch
+  per open review and no more.
 - **`serve` does not report a commit, so the page checks the branch head itself** every two
   seconds, and watches the worktree's files, and reads the diff again when either moved.
 - **A refusal reaches the reviewer in adiff's words.** An answer with `ok: false` carries
@@ -137,6 +140,12 @@ everything it tells an agent to run is an adiff command.
   Every layer number the page shows is an address too, read as `layers[n - 1].address` where an
   answer gives a position, and a ticket's counts are the ones `tickets` gives
   ([PRD 006](006-narrative-review.md)).
+- **A request the browser closes is not a server error.** The page answers it with nothing and
+  logs nothing, whether the browser navigated, reloaded or ended a page load or a server call.
+- **A headless agent does not wait on its shell.** It starts in an interactive shell for the
+  reviewer's aliases and `PATH`, with no input, and with `DISABLE_AUTO_UPDATE` and
+  `DISABLE_UPDATE_PROMPT` set, so oh-my-zsh does not ask to update unless the reviewer's own
+  `zstyle ':omz:update' mode` overrides them.
 - **The prompt the page gives an agent names adiff commands only**: `comment take`, `comment take
   --wait`, `comment answer` and `comment list`.
 

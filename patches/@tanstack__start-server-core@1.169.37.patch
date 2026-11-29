@@ -1,0 +1,18 @@
+diff --git a/dist/esm/request-response.js b/dist/esm/request-response.js
+index d5e677c151dae610247571a9d95ae9cb6b7116da..c02165557f81d252f6ce1ae77d4d229d29e366ab 100644
+--- a/dist/esm/request-response.js
++++ b/dist/esm/request-response.js
+@@ -43,7 +43,12 @@ function requestHandler(handler) {
+ 			});
+ 			throw error;
+ 		}
+-		return toResponse(attachResponseHeaders(eventStorage.run({ h3Event }, () => handler(request, requestOpts)), h3Event), h3Event);
++		const handled = eventStorage.run({ h3Event }, () => handler(request, requestOpts));
++		const quiet = isPromiseLike(handled) ? Promise.resolve(handled).catch((error) => {
++			if (request.signal?.aborted) return new Response(null, { status: 499 });
++			throw error;
++		}) : handled;
++		return toResponse(attachResponseHeaders(quiet, h3Event), h3Event);
+ 	};
+ }
+ function getH3Event() {
