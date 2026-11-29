@@ -16,8 +16,10 @@ export const version = (): string => manifest.version
 
 const opening = (about: string): string => about.split(". ")[0] ?? about
 
+const REVIEWERS = "[reviewer]"
+
 const line = (command: CommandSpec): string =>
-  `  ${command.name.padEnd(NAME_ROOM)}${opening(command.about)}`
+  `  ${command.name.padEnd(NAME_ROOM)}${opening(command.about)}${command.audience === "reviewer" ? ` ${REVIEWERS}` : ""}`
 
 export const banner = (): string =>
   [
@@ -31,12 +33,13 @@ export const banner = (): string =>
     "",
     "An agent working in that worktree answers them:",
     "",
-    "  adiff comment take --worktree .                          collect every comment owed an answer",
-    "  adiff comment take --worktree . --wait 6900              block until a new comment arrives",
-    "  adiff comment answer --worktree . --id <id> --body '…'",
-    "  adiff layers set --worktree . --json -        publish a reading order, when asked",
+    "  adiff comment take                          collect every comment owed an answer",
+    "  adiff comment take --wait 6900              block until a new comment arrives",
+    "  adiff comment answer <id> --body '…'",
+    "  adiff layers set --file -                   publish a reading order, when asked",
     "",
     "Every comment carries an id, and an answer goes back to the reviewer under it.",
+    "Run inside the worktree, a command acts on that worktree's review.",
     "",
     "adiff --help lists every command. adiff describe answers the same as JSON,",
     "and describe --command 'comment take' answers for one.",
@@ -56,6 +59,8 @@ export const help = (): string =>
     "  adiff <command> [options]",
     "",
     ...groups.flatMap(under),
+    `${REVIEWERS} marks a command that speaks for the person reviewing. An agent leaves those to them.`,
+    "",
     "Run `adiff <command> --help` for what it needs, or `adiff describe` for the same as JSON.",
   ].join("\n")
 
@@ -65,7 +70,7 @@ const placeholder = (spec: OptionSpec): string =>
 const wanted = (spec: OptionSpec): string =>
   spec.required ? placeholder(spec) : `[${placeholder(spec)}]`
 
-const REVIEW = "(--worktree <path> | --repo <path> --branch <name>)"
+const REVIEW = "[--worktree <path> | --repo <path> --branch <name>]"
 
 const addressed = (name: string): boolean =>
   addressing.some((spec) => spec.name === name)
@@ -76,15 +81,14 @@ export const usageOf = (command: CommandSpec): string => {
   return [`adiff ${command.name}`, ...parts].join(" ")
 }
 
-const FIELDS: OptionSpec = {
-  name: "fields",
-  required: false,
-  value: "a,b",
-  about: "Narrow the answer to these fields, at every level",
-}
-
 const option = (spec: OptionSpec): string =>
   `  ${placeholder(spec).padEnd(OPTION_ROOM)}${spec.about}${spec.required ? " (required)" : ""}`
+
+const FOR: Readonly<Record<CommandSpec["audience"], string>> = {
+  reviewer: "For the reviewer. It speaks for the person reviewing, so an agent leaves it to them.",
+  agent: "For the agent working in the worktree under review.",
+  anyone: "For the reviewer and the agent alike.",
+}
 
 const answers = (command: CommandSpec): ReadonlyArray<string> =>
   command.dataKey === ""
@@ -94,20 +98,24 @@ const answers = (command: CommandSpec): ReadonlyArray<string> =>
 export const helpFor = (name: string): string | undefined => {
   const command = findCommand(name)
   if (command === undefined) return undefined
-  const shown = command.dataKey === "" ? command.options : [...command.options, FIELDS]
   return [
     `adiff ${command.name}`,
     "",
     command.about,
     "",
+    FOR[command.audience],
+    "",
     "Usage",
     `  ${usageOf(command)}`,
     ...(command.addresses === "review"
-      ? ["", "Naming the review is required: give --worktree, or --repo with --branch."]
+      ? [
+          "",
+          "Name the review with --worktree, or with --repo and --branch. With neither, the review is the worktree this command is run in.",
+        ]
       : []),
     "",
     "Options",
-    ...shown.map(option),
+    ...command.options.map(option),
     "",
     "Example",
     `  ${command.example}`,

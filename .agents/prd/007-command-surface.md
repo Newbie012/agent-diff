@@ -11,7 +11,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-11-12
+- **Last updated:** 2026-11-29
 
 ## Problem Statement
 
@@ -54,7 +54,7 @@ Commands are noun-verb, so the nouns group and a new verb does not need a new to
 
 A review is addressed by `<review>`, which is either `--worktree <path>` or the pair
 `--repo <path> --branch <name>`. Both name the same thing, so every command that acts on a review
-takes either.
+takes either. With neither, the review is the worktree the command is run in.
 
 | Command | Options | Answers |
 | --- | --- | --- |
@@ -62,14 +62,14 @@ takes either.
 | `comment send` | `<review> --file --start --end --body [--side] [--id] [--at]` | `{ok, batch}` |
 | `comment take` | `<review> [--wait <seconds>]` | `{ok, comments: [...], branch}`, and `replaced: true` on a wait a newer wait ended |
 | `comment answer` | `<review> --id --body [--question] [--choice …]` | `{ok, answered}` |
-| `comment doing` | `<review> --id --body` | `{ok, doing}` |
+| `comment doing` | `<review> --id [--body]` | `{ok, doing}` |
 | `comment list` | `<review>` | `{ok, comments: [...]}` |
 | `comment resolve` | `<review> --id` | `{ok, settled}` |
 | `comment remove` | `<review> --id` | `{ok, removed}` |
 | `comment restore` | `<review> --id` | `{ok, restored}` |
 | `file review` | `<review> --file` | `{ok, reviewed, total}` |
 | `review progress` | `<review>` | `{ok, reviewed, changed, total}` |
-| `layers set` | `<review> --json <file\|->` | `{ok, layers}` |
+| `layers set` | `<review> --file <file\|->` | `{ok, layers}` |
 | `layers show` | `<review>` | `{ok, layers}` |
 | `review open` | `--repo` | opens the terminal |
 | `review pane` | `--repo` | `{ok, opened, pane, command}` |
@@ -111,6 +111,12 @@ takes either.
 | `UnselectableRange` | The file and the range the diff does not show |
 | `UnknownCommand` | The name that was given, and the nearest name or noun's verbs |
 | `MissingOption` | The option that was required |
+| `UnknownOption` | The option given, the command, the options it takes, and the nearest one |
+| `RemovedOption` | The option a command no longer takes, the command, and the reason |
+| `UnexpectedArgument` | The bare word given, and the command that takes none |
+| `SeveralIds` | The ids given to a command that takes one |
+| `IdGivenTwice` | The bare id and the `--id` it was given beside |
+| `AmbiguousId` | The start of an id, and the ids it fits |
 
 - **`--side` defaults to `new`.** Anything other than `old` reads as `new`.
 - **`--id` and `--at` default to a fresh UUID and the current time.** They exist so a caller can
@@ -159,9 +165,8 @@ takes either.
 - **`upgrade` answers a person, because a person is who runs it.** Every other verb exists to be
   called; `upgrade` exists to be typed, and its answer is about the installation rather than about
   the repository. So it prints prose on stdout, and `--json` gives the envelope for a caller that
-  wants `route`, `current`, `latest` or `ran` as data. The flag name collides with `layers set
-  --json <file>`, which names a document rather than a format; the collision is worth the
-  conventional name, since a caller reads the options out of `describe` rather than guessing them.
+  wants `route`, `current`, `latest` or `ran` as data. `upgrade` is the only command that takes
+  `--json`, because it is the only one whose answer is prose without it.
   `--json` changes the shape of the answer and nothing else: `upgrade --json` upgrades, and a caller
   that only wants to know pairs it with `--check`.
 - **An upgrade that can be done says two things: the command, and the version it landed on.**
@@ -255,6 +260,51 @@ takes either.
   suggestion. Listing every command in every refusal buries the useful part, and `describe` already
   exists for a caller that wants the whole surface.
 
+- **A review left unnamed is the worktree the command is run in.** An agent works inside the
+  worktree under review, so the current folder is the answer it expects. A command that acts on a
+  review and is given neither `--worktree` nor `--repo` with `--branch` uses the worktree that holds
+  the current folder, from any folder inside it. `--branch` alone names a branch of the repository
+  the command is run in. Outside a git worktree the command is refused with `MissingOption`, as
+  before.
+- **A comment id can be given bare.** `comment doing c1` means `comment doing --id c1`, on every
+  command whose options include `--id`. A bare id beside `--id` is refused with `IdGivenTwice`,
+  because adiff cannot tell which one was meant. Two bare ids are refused with `SeveralIds`, and the
+  suggestion says to run the command once for each. A bare word on a command with no `--id` is
+  refused with `UnexpectedArgument`, because a word adiff dropped in silence looks like a word it
+  used.
+- **The start of an id names it when no other id starts the same way.** A caller that kept the
+  first eight characters of an id can pass those. An id given in full always names itself. A start
+  that fits several ids is refused with `AmbiguousId`, which lists the ids it fits. This holds for
+  comment ids, draft ids and remark ids, on `--id` and on `comment reply --to`.
+- **`comment doing` needs no `--body`.** Without one the line reads `Working on it`, so the
+  shortest call an agent can make still tells the reviewer the comment was picked up.
+- **`--json` is refused where it does nothing.** Every command but `upgrade` answers in JSON
+  already, and an option accepted in silence teaches a caller that it worked. The refusal is
+  `RemovedOption`, and its `reason` says the answer is JSON without it.
+- **`layers set` reads its document from `--file`.** The option names a file, or `-` for stdin.
+  `layers set --json` still works as another name for `--file`, because skills update separately
+  from the binary and an agent following an older installed skill must still be able to write its
+  layers; given beside `--file`, it is dropped. Retired and renamed options come from the one table
+  in the catalog.
+- **`--fields ok` is accepted.** `ok` is in every answer, so naming it is never a mistake. Named
+  alone it narrows the answer to `{"ok":true}`, which is what a caller that only wants to know the
+  command worked is asking for.
+- **An unknown option names the nearest one the command takes.** `UnknownOption` carries the
+  `command`, its `usage` line, the options that command takes as `known`, and `didYouMean` when the
+  option given is a near miss or a common other name for one: `--comment` for `--id`, `--message`
+  for `--body`.
+- **An unknown verb names the verb that does the same thing.** `layers get` is one letter from
+  `layers set`, and the caller meant `layers show`. So `get`, `view`, `ls`, `delete` and `rm` name
+  the verb with their meaning before spelling is compared, and the refusal carries the noun's
+  `verbs` beside `didYouMean`.
+- **Every command says who it is for.** The catalog carries `audience` on each command: `reviewer`
+  for a command that speaks for the person reviewing (opening the terminal, writing or settling a
+  comment, sending a review, changing a preference), `agent` for a command that speaks for the
+  agent in the worktree (taking a comment, answering it, writing layers), and `anyone` for the rest,
+  which only read or hold work for the reviewer to send. `describe` answers it, a command's help
+  page names it, and the top-level help marks the reviewer's commands. A caller that exposes adiff
+  to an agent as tools reads this field to leave the reviewer's commands out.
+
 ### Deferred decisions
 
 | Decision | Trigger |
@@ -286,6 +336,10 @@ Behaviors that must be covered:
 - `upgrade --run` behaves exactly as `upgrade` does.
 - `review pane` in Harbor opens the review as a child terminal running `adiff review open`.
 - `comment answer --choice` given once, or five times, is refused.
+- A command run inside a worktree with no review named acts on that worktree.
+- A bare id, the start of an id, and `comment doing` with no `--body` each do what the full form does.
+- `--json` on a command that already answers in JSON is refused, and `layers set --json` reads the document as `--file` would.
+- `describe` and help say who each command is for.
 
 ## Out of Scope
 

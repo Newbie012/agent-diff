@@ -124,7 +124,7 @@ const layersInto = (space: Workspace, layers: LayersInput): void => {
   if (worktree === undefined) return
   execFileSync(
     NODE,
-    runArgs(["layers", "set", "--worktree", worktree, "--json", "-"]),
+    runArgs(["layers", "set", "--worktree", worktree, "--file", "-"]),
     {
       cwd: space.repo,
       input: JSON.stringify(layers),

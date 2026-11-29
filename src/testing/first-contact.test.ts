@@ -122,9 +122,9 @@ describe("when a reading order is published", () => {
     const spec = (result.envelope as {
       commands: ReadonlyArray<{ options: ReadonlyArray<{ name: string; about: string }> }>
     }).commands[0]
-    const json = spec?.options.find((option) => option.name === "json")?.about ?? ""
-    expect(json).toContain("summary")
-    expect(json).toContain("layers")
-    expect(json).toContain("spans")
+    const document = spec?.options.find((option) => option.name === "file")?.about ?? ""
+    expect(document).toContain("summary")
+    expect(document).toContain("layers")
+    expect(document).toContain("spans")
   })
 })

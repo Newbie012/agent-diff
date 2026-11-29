@@ -7,7 +7,11 @@ export type Options = Readonly<Record<string, string>>
 
 const FLAG = /^--(?<name>[^=]+)(?:=(?<value>[\s\S]*))?$/
 
-type Taken = { readonly options: Record<string, string>; readonly held: string | undefined }
+type Taken = {
+  readonly options: Record<string, string>
+  readonly held: string | undefined
+  readonly bare: ReadonlyArray<string>
+}
 
 const REPEATED: ReadonlySet<string> = new Set(["choice"])
 
@@ -21,29 +25,38 @@ const withValue = (options: Record<string, string>, name: string, value: string)
 
 const flagOn = (taken: Taken, token: string, valued: ReadonlySet<string>): Taken => {
   const found = FLAG.exec(token)?.groups
-  if (found === undefined) return taken
+  if (found === undefined) return { ...taken, bare: [...taken.bare, token] }
   const name = found["name"] ?? ""
   const value = found["value"]
-  if (value !== undefined) return { options: withValue(taken.options, name, value), held: undefined }
-  if (valued.has(name)) return { options: taken.options, held: name }
-  return { options: { ...taken.options, [name]: "true" }, held: undefined }
+  if (value !== undefined) return { ...taken, options: withValue(taken.options, name, value) }
+  if (valued.has(name)) return { ...taken, held: name }
+  return { ...taken, options: { ...taken.options, [name]: "true" } }
 }
 
 const tokenOn = (taken: Taken, token: string, valued: ReadonlySet<string>): Taken =>
   taken.held === undefined
     ? flagOn(taken, token, valued)
-    : { options: withValue(taken.options, taken.held, token), held: undefined }
+    : { ...taken, options: withValue(taken.options, taken.held, token), held: undefined }
+
+const takenFrom = (argv: ReadonlyArray<string>, valued: ReadonlySet<string>): Taken =>
+  argv.reduce<Taken>((held, token) => tokenOn(held, token, valued), {
+    options: {},
+    held: undefined,
+    bare: [],
+  })
 
 export const optionsFrom = (
   argv: ReadonlyArray<string>,
   valued: ReadonlySet<string> = new Set(),
 ): Options => {
-  const taken = argv.reduce<Taken>((held, token) => tokenOn(held, token, valued), {
-    options: {},
-    held: undefined,
-  })
+  const taken = takenFrom(argv, valued)
   return taken.held === undefined ? taken.options : { ...taken.options, [taken.held]: "" }
 }
+
+export const bareIn = (
+  argv: ReadonlyArray<string>,
+  valued: ReadonlySet<string> = new Set(),
+): ReadonlyArray<string> => takenFrom(argv, valued).bare
 
 export const onlyKnown = (
   options: Options,

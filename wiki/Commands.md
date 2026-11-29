@@ -21,7 +21,7 @@ instead. It is the only command that needs the flag.
 
 Every command that acts on a review takes either `--worktree <path>`, or `--repo <path>` with
 `--branch <name>`. So the same command runs from your checkout and from the agent's worktree, and
-standing in the branch `--worktree .` is enough.
+standing anywhere inside the branch's worktree you can leave both out.
 
 `--branch` takes the name `branch list` reports. `--base <ref>` diffs the branch against that ref for
 this one command, and `auto` asks for the stacked parent explicitly.

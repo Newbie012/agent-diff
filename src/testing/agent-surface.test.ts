@@ -63,7 +63,7 @@ describe("when an agent uses adiff without reading the documentation", () => {
         safety: "write",
         dataKey: "layers",
         options: expect.arrayContaining([
-          expect.objectContaining({ name: "json", required: true }),
+          expect.objectContaining({ name: "file", required: true }),
         ]),
       }),
     )
@@ -114,7 +114,7 @@ describe("when an agent uses adiff without reading the documentation", () => {
     await driver.branch.create({ name: "add-a-third-line" })
 
     // ACT
-    const result = await driver.app.runBranches(["--fields", "branch,files"])
+    const result = await driver.app.runBranches(["branch", "files"])
 
     // ASSERT
     expect(result.envelope).toEqual({

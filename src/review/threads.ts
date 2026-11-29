@@ -2,6 +2,7 @@ import { Effect } from "effect"
 import { Store, type Batch, type StoredAnswer, type StoreUnreadable } from "../service/store/index.ts"
 import type { Worktree } from "../service/git/index.ts"
 import { ThreadOpen, UnknownComment } from "./error.ts"
+import { startingWith } from "./ids.ts"
 import type { BranchReading } from "./branches.ts"
 import { placedAll, type Placed } from "./placing.ts"
 import { isMovedPast, isOpen, louderOf, sectionOf, standOf, type ThreadSection, type ThreadStand } from "../domain/review/index.ts"
@@ -232,6 +233,11 @@ const rootOf = Effect.fn("Review.Thread.rootOf")(function* (worktree: Worktree, 
   const store = yield* Store
   const root = rootIn(yield* store.inbox(worktree.path), id)
   return root === undefined ? yield* new UnknownComment({ id }) : root
+})
+
+export const idStarting = Effect.fn("Review.Thread.idStarting")(function* (worktree: Worktree, given: string) {
+  const store = yield* Store
+  return yield* startingWith(idsIn(yield* store.inbox(worktree.path)), given)
 })
 
 const isKnown = Effect.fn("Review.Thread.isKnown")(function* (worktree: Worktree, id: string) {
