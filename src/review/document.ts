@@ -82,7 +82,7 @@ const layerFault = (layer: LayerInput, address: string): string | undefined => {
   return undefined
 }
 
-const inputOf = (value: unknown): LayerInput => (value ?? {}) as LayerInput
+const inputOf = (value: unknown): LayerInput => value ?? {}
 
 const sublayersOf = (ticket: LayerInput): ReadonlyArray<unknown> =>
   Array.isArray(ticket.layers) ? ticket.layers : []

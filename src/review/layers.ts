@@ -146,7 +146,7 @@ const reportedLayers = (patches: ReadonlyArray<Patch>, layers: Layers): Readonly
     const gap = coverage(patches, [layer])
     const lines = linesClaimed(patches, layer)
     const files = named.filter((path) => present.has(path))
-    return {
+    return Object.assign(placedAt(places, at), {
       title: layer.title,
       note: noteOf(layer),
       files,
@@ -159,8 +159,7 @@ const reportedLayers = (patches: ReadonlyArray<Patch>, layers: Layers): Readonly
       vanished: named.filter((path) => !present.has(path)),
       unclaimed: at >= layers.layers.length,
       parts: files.map((path) => partIn(patches, layer, path)),
-      ...placedAt(places, at),
-    }
+    })
   })
 }
 
