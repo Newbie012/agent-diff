@@ -21,6 +21,7 @@ export default defineConfig({
     react(),
     nitro({
       traceDeps: ['prismjs*'],
+      handlers: [{ route: '/**', middleware: true, handler: './src/lib/client-gone.server.ts' }],
       routeRules: {
         '/assets/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       },
