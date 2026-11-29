@@ -85,9 +85,9 @@ export const uploadImage = createServerFn({ method: 'POST' })
 export const markReviewFile = createServerFn({ method: 'POST' })
   .validator(reviewMarkSchema)
   .handler(async ({ data }) => {
-    const layers = await markReviewed(findReviewBlock(data), data)
+    const told = await markReviewed(findReviewBlock(data), data)
 
-    return { ok: true, layers }
+    return { ok: true, told }
   })
 
 export const loadReviewOutline = createServerFn({ method: 'GET' })

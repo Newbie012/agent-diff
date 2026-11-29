@@ -1,5 +1,5 @@
-import { getIntro } from '@/lib/layer-prose'
-import type { ReviewLayer } from '@/lib/view-types'
+import type { LayerIntro } from '@/lib/layer-prose'
+import { cn } from '@/lib/utils'
 
 /**
  * Names from code inside prose: `backticks`, camelCase and PascalCase words, `?query=`,
@@ -43,22 +43,26 @@ const NoteGlyph = ({ className }: { className: string }) => (
 
 /**
  * The open layer's lead in the rail: the intro's first sentence only. The rest of the intro opens
- * over the layer's first file, where it is read; a click goes there.
+ * over the layer's first file, where it is read; a click goes there. A ticket's part sets its lead
+ * under the part's title.
  */
 const LayerLead = ({
-  layer,
+  intro,
+  isPart = false,
   isIntroShown,
   onOpenIntro,
 }: {
-  layer: ReviewLayer | undefined
+  intro: Pick<LayerIntro, 'lead'> | null
+  isPart?: boolean
   isIntroShown: boolean
   onOpenIntro: () => void
-}) => {
-  const intro = layer === undefined ? null : getIntro(layer)
-
-  return intro === null ? null : (
+}) =>
+  intro === null ? null : (
     <button
-      className='mt-0.5 mb-1 grid w-full gap-0.5 rounded-md py-1.5 ps-8 pe-2 text-start text-ui text-muted-foreground hover:bg-row-hover hover:text-foreground max-md:text-sm'
+      className={cn(
+        'mt-0.5 mb-1 grid w-full gap-0.5 rounded-md py-1.5 pe-2 text-start text-ui text-muted-foreground hover:bg-row-hover hover:text-foreground max-md:text-sm',
+        isPart ? 'ps-10.5' : 'ps-8',
+      )}
       onClick={onOpenIntro}
       type='button'
     >
@@ -70,6 +74,5 @@ const LayerLead = ({
       </span>
     </button>
   )
-}
 
 export { LayerLead, NoteGlyph, Words }

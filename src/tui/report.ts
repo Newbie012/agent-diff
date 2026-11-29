@@ -65,14 +65,14 @@ const chosenAway = (state: TuiState): string => {
 }
 
 const standingOn = (state: TuiState): string => {
-  if (!state.reportFull) return `standing on layer ${state.layerIndex + 1}`
+  if (!state.reportFull) return `standing on layer ${state.layers[state.layerIndex]?.address ?? "none"}`
   return `standing on \`${state.layers[state.layerIndex]?.title ?? "none"}\``
 }
 
 const layersLine = (state: TuiState): string => {
   if (state.layers.length === 0) return "- no reading order on this branch"
   const spans = state.layers.reduce((sum, layer) => sum + layer.spans.length, 0)
-  return `- reading order: ${counted(state.layers.length, "layer")} over ${counted(spans, "span")}, rail on ${state.rail}, ${state.layersStale ? "stale" : "current"}, ${standingOn(state)}`
+  return `- reading order: ${counted(state.topLevel, "layer")} over ${counted(spans, "span")}, rail on ${state.rail}, ${state.layersStale ? "stale" : "current"}, ${standingOn(state)}`
 }
 
 const remarksLine = (state: TuiState): string => {

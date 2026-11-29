@@ -2,7 +2,7 @@ import { ExternalLink, Maximize2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { IconButton } from '@/components/icon-button'
-import type { RenderedMedia } from '@/lib/view-types'
+import type { RenderedMedia } from '@/lib/block-types'
 
 import { useOpenGallery } from './gallery'
 import type { GalleryImage } from './gallery'

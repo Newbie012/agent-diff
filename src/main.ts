@@ -37,6 +37,7 @@ import {
   strangeField,
   nearestCommand,
   numeric,
+  layerAddress,
   spot,
   oneOf,
   onlyKnown,
@@ -390,7 +391,7 @@ const vouched = Effect.fn("Main.vouched")(function* (options: Options) {
   const file = yield* required(options, "file")
   const marking = { blob: options["blob"], at: options["at"] }
   if (options["layer"] === undefined) return yield* Vouch.toggle(reading, file, marking)
-  return yield* Layers.vouchIn(reading, file, yield* numeric(options, "layer"), marking)
+  return yield* Layers.vouchAt(reading, file, yield* layerAddress(options, "layer"), marking)
 })
 
 const fileReview = Effect.fn("Main.fileReview")(function* (options: Options) {

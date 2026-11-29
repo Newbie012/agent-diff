@@ -150,6 +150,11 @@ already read.
   layer's own spans and `unclaimed` marks the `not in any layer` layer ([PRD
   006](006-narrative-review.md)). Summing the whole diff of every file a layer names counts a file
   that three layers share three times.
+- **A client draws a layer's number from its `address`, and a ticket from `tickets`.** A layer
+  number in an answer is a position in `layers`, and a sublayer's position is not the "2.2" the
+  screen shows, so the client reads `layers[n - 1].address`. A ticket's row, its counts and how many
+  of its sublayers are done come from `tickets` ([PRD 006](006-narrative-review.md)), so a client
+  never adds up a ticket itself.
 - **Each comment `comment list` reports carries what the terminal decides about it.** `stand` is its
   mark: `filed` (○), `waiting` (◎), `answered` (●), `asked` (◉), `settled` (✓) or `gone`, for a
   removed one. `movedPast` is true when the code it was written on is gone from the diff, or changed
@@ -214,9 +219,11 @@ already read.
   row removed since review has no line in the file now, so it takes the layers of the nearest line
   that is, the same rule that names the layers in `since[].layers`, and folds with the change it
   belongs to rather than away from it.
-- **`file review --layer <n>` marks a file read in layer `n` only**, counting from 1, when more than
-  one layer claims it, as `m` does on the layers rail. A file only one layer claims is marked
-  whole. A number no layer carries is refused with `UnknownLayer`.
+- **`file review --layer <address>` marks a file read in that layer only**, when more than one
+  layer claims it, as `m` does on the layers rail. The address is the layer's `address` in
+  `layers show` (`3`, or `2.2` for a sublayer), not its position in the list, so a client sends
+  `layers[n].address`. A file only one layer claims is marked whole. An address no layer carries is
+  refused with `UnknownLayer`, and a ticket's own number with `LayerIsTicket`.
 
 - **`adiff serve` reads one JSON request per line on stdin and writes one JSON line per answer on
   stdout.** `{"id": 7, "args": ["comment", "list", "--repo", "…", "--branch", "…"]}` is answered by

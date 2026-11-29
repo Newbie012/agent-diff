@@ -23,6 +23,7 @@ export type {
 export type { AcceptRequest, Remark as ReportedRemark, RemarkState } from "./remarks.ts"
 export type { Marking, ProgressReport, SinceReview, VouchReport } from "./vouching.ts"
 export type { LayersReport, ReportedLayer } from "./layers.ts"
+export type { ReportedTicket } from "./tickets.ts"
 export type { Dispatched, DraftRequest, ReportedDraft, Rewrite } from "./drafts.ts"
 export type { Match, Searched } from "./search.ts"
 export type { ReportedPull } from "./pulls.ts"
@@ -33,6 +34,7 @@ export {
   NoLayers,
   NoPull,
   UnknownLayer,
+  LayerIsTicket,
   NothingDrafted,
   NothingSaid,
   NotVouched,

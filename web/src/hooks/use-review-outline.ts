@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useEventSource } from '@/hooks/use-event-source'
 import { useSettling } from '@/hooks/use-settling'
+import { nameThreadLayers } from '@/lib/adiff-answers'
 import { createCoalesced } from '@/lib/coalesce'
 import { loadReviewOutline } from '@/lib/decks.functions'
 import { tellListener } from '@/lib/listener-feed'
 import { createReads, readNewest } from '@/lib/newest-read'
 import { loadReviewParts } from '@/lib/review.functions'
-import type { ReviewLayer, ReviewOutline } from '@/lib/view-types'
+import type { LayerFields, ReviewOutline } from '@/lib/view-types'
 
 interface ReviewTarget {
   deck: string
@@ -261,18 +262,20 @@ export const useReviewOutline = (
 
 /**
  * The layers adiff answered the last mark with, laid over the outline they were answered against
- * until the review is read again, so a layer reads done at once.
+ * until the review is read again, so a layer reads done at once. Each thread names its first layer
+ * by that layer's address.
  */
 export const useAnsweredLayers = (outline: ReviewOutline) => {
-  const [answered, setAnswered] = useState<{ on: ReviewOutline; layers: ReviewLayer[] } | null>(
-    null,
-  )
+  const [answered, setAnswered] = useState<{ on: ReviewOutline; told: LayerFields } | null>(null)
+  const told = answered?.on === outline ? answered.told : outline
 
   return {
-    layers: answered?.on === outline ? answered.layers : outline.layers,
-    handleLayers: (layers: ReviewLayer[] | null) => {
-      if (layers !== null) {
-        setAnswered({ on: outline, layers })
+    layers: told.layers,
+    tickets: told.tickets,
+    threads: nameThreadLayers(outline.threads, told.layers),
+    handleLayers: (next: LayerFields | null) => {
+      if (next !== null) {
+        setAnswered({ on: outline, told: next })
       }
     },
   }

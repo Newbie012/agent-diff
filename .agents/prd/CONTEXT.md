@@ -242,6 +242,19 @@ An agent-authored reading order over the same diff — a beginning, a middle, an
 alphabetical file order. Optional, versioned, and pinned to a commit, so a reader can tell when the
 layers describes code that has since changed.
 
+### Ticket
+
+A layer that holds [sublayers](#sublayer). It has a title and a note, and its code lives in its
+sublayers. One ticket is one piece of work too big to read as a single pull request. It takes a
+whole number in the reading order, like a plain layer: 2.
+
+### Sublayer
+
+A layer inside a [ticket](#ticket), sized to read like one pull request. It has a title, a note and
+spans, as a plain layer has, and it holds no layers of its own. It is numbered under its ticket:
+2.1, 2.2. Where the screen counts sublayers it says "part" ("part 2 of 3", "1/3 parts"), which is
+the screen's word only. In this glossary a [part](#part) is one file's lines in one layer.
+
 ### Quiet line
 
 A changed [row](#row) inside a [hunk](#hunk) the open layer shows, which another layer claims. It

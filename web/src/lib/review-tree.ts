@@ -136,19 +136,15 @@ const getTreeRows = (paths: readonly string[], collapsed: ReadonlySet<string>) =
 /** The paths as the tree lists them. The list is shared between callers: copy it before changing it. */
 const getTreeOrder = (paths: readonly string[]): readonly string[] => getBuilt(paths).order
 
-interface LayerGroup {
-  key: string
-  index: number
-  title: string
-  files: string[]
-  all: string[]
-}
-
 const layerKey = (index: number) => `layer:${String(index)}`
+
+const ticketKey = (number: number) => `ticket:${String(number)}`
 
 const fileKey = (index: number, path: string) => `${layerKey(index)}:${path}`
 
 const LAYER_AT = /^layer:(?<index>\d+)/u
+
+const TICKET_AT = /^ticket:(?<number>\d+)$/u
 
 const getLayerAt = (key: string) => {
   const found = LAYER_AT.exec(key)
@@ -156,45 +152,12 @@ const getLayerAt = (key: string) => {
   return found?.groups?.['index'] === undefined ? null : Number(found.groups['index'])
 }
 
-/** The layers' files in the diff; `isShown` leaves out a layer's files the reader hid, by layer. */
-const getLayerGroups = (
-  layers: readonly { title: string; files: string[] }[],
-  {
-    present,
-    isShown,
-  }: { present: readonly string[]; isShown: (index: number, path: string) => boolean },
-): LayerGroup[] => {
-  const here = new Set(present)
+/** The ticket whose own row the key names, by its number. */
+const getTicketAt = (key: string) => {
+  const found = TICKET_AT.exec(key)
 
-  return layers.map((layer, index) => {
-    const all = layer.files.filter((path) => here.has(path))
-
-    return {
-      key: layerKey(index),
-      index,
-      title: layer.title,
-      all,
-      files: all.filter((path) => isShown(index, path)),
-    }
-  })
+  return found?.groups?.['number'] === undefined ? null : Number(found.groups['number'])
 }
-
-const getLayerRows = (groups: readonly LayerGroup[], isOpen: (group: LayerGroup) => boolean) =>
-  groups.flatMap((group): TreeRow[] => [
-    { kind: 'dir', key: group.key, label: group.title, full: group.key, depth: 0 },
-    ...(isOpen(group)
-      ? group.files.map((path): TreeRow => ({
-          kind: 'file',
-          key: fileKey(group.index, path),
-          path,
-          label: getName(path),
-          depth: 1,
-        }))
-      : []),
-  ])
-
-const getLayerOrder = (groups: readonly LayerGroup[]) =>
-  groups.flatMap((group) => group.files.map((path) => fileKey(group.index, path)))
 
 /** What the order is now, so a request for a new one knows when it has arrived. */
 const getOrderKey = (layers: readonly { title: string; files: readonly string[] }[]) =>
@@ -202,42 +165,6 @@ const getOrderKey = (layers: readonly { title: string; files: readonly string[] 
 
 /** The one row that stands for every layer already read, folded by default. */
 const READ_LAYERS = 'layer:read'
-
-/**
- * The layers rail with the read layers folded into one row at the top, so it starts at the work
- * left. Unfolded, the read layers follow that row; the rest keep the agent's order either way.
- */
-const foldReadLayers = (
-  groups: readonly LayerGroup[],
-  {
-    isDone,
-    isOpen,
-    isReadOpen,
-  }: {
-    isDone: (group: LayerGroup) => boolean
-    isOpen: (group: LayerGroup) => boolean
-    isReadOpen: boolean
-  },
-) => {
-  const done = groups.filter((group) => isDone(group))
-  const rest = groups.filter((group) => !isDone(group))
-
-  if (done.length === 0) {
-    return { rows: getLayerRows(groups, isOpen), order: getLayerOrder(groups), done, rest }
-  }
-
-  const head: TreeRow = {
-    kind: 'dir',
-    key: READ_LAYERS,
-    label: `${String(done.length)} ${done.length === 1 ? 'layer' : 'layers'} read`,
-    full: READ_LAYERS,
-    depth: 0,
-  }
-
-  const shown = isReadOpen ? [...done, ...rest] : rest
-
-  return { rows: [head, ...getLayerRows(shown, isOpen)], order: getLayerOrder(shown), done, rest }
-}
 
 const getFolder = (path: string) => getParent(path)
 
@@ -254,19 +181,17 @@ const shortenFolder = (folder: string) => {
 export {
   fileKey,
   getOrderKey,
-  foldReadLayers,
   READ_LAYERS,
   getFolder,
   getLayerAt,
-  getLayerGroups,
-  getLayerOrder,
-  getLayerRows,
+  getTicketAt,
   getName,
   getTreeOrder,
   getTreeRows,
   layerKey,
+  ticketKey,
   shorten,
   shortenFolder,
 }
 
-export type { LayerGroup, TreeRow }
+export type { TreeRow }

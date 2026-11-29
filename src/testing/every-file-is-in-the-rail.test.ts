@@ -13,7 +13,7 @@ const railOf = (frame: string): string =>
     .join("\n")
 
 const place = (frame: string): string =>
-  (frame.split("\n")[0] ?? "").split(/\s{2,}/).find((part) => part.startsWith("file ")) ?? ""
+  (frame.split("\n")[0] ?? "").split(/\s{2,}/).find((part) => /^\d+ of \d+ /.test(part)) ?? ""
 
 describe("when the layers rail is drawn", () => {
   test("then a file no layer could order is still listed", async () => {
@@ -63,7 +63,8 @@ describe("when the layers rail is drawn", () => {
     seen.add(place(await driver.screen.getFrame()))
 
     // ASSERT
-    expect(started).toContain("of 3")
+    expect(started).toBe("1 of 1 in layer 1")
+    expect(seen).toContain("2 of 2 not in any layer")
     expect(seen.size).toBe(3)
   })
 })

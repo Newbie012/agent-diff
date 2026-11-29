@@ -171,13 +171,21 @@ const panned = (state: TuiState, delta: number): TuiState => {
   return { ...state, pan: Math.max(0, state.pan + delta) }
 }
 
+const openedOn = (
+  state: TuiState,
+  layer: number,
+): Pick<TuiState, "openLayers" | "shutTickets"> => ({
+  openLayers: state.openLayers.includes(layer) ? state.openLayers : [...state.openLayers, layer],
+  shutTickets: state.shutTickets.filter((number) => number !== state.layers[layer]?.ticket),
+})
+
 export const atLayer = (state: TuiState, layer: number): TuiState => {
   const landed = readingOrder(state).find((one) => one.layer === layer)
   if (landed === undefined) return { ...state, layerIndex: layer }
   return {
     ...state,
     layerIndex: layer,
-    openLayers: state.openLayers.includes(layer) ? state.openLayers : [...state.openLayers, layer],
+    ...openedOn(state, layer),
     patchIndex: landed.file,
     top: 0,
     cursor: landingOn({ ...state, layerIndex: layer }, landed.file),
@@ -195,9 +203,7 @@ const moveLayer = (state: TuiState, delta: number): TuiState => {
   return {
     ...state,
     layerIndex: landed.layer,
-    openLayers: state.openLayers.includes(landed.layer)
-      ? state.openLayers
-      : [...state.openLayers, landed.layer],
+    ...openedOn(state, landed.layer),
     patchIndex: landed.file,
     railScroll: -1,
     top: 0,
@@ -345,9 +351,22 @@ const foldDirectory = (state: TuiState, shut: boolean): TuiState => {
   return { ...state, closed: shut ? [...closed, target] : closed }
 }
 
-const foldLayer = (state: TuiState, shut: boolean): TuiState => {
+const foldSublayer = (state: TuiState, shut: boolean): TuiState => {
   const open = state.openLayers.filter((index) => index !== state.layerIndex)
   return { ...state, openLayers: shut ? open : [...open, state.layerIndex] }
+}
+
+const foldTicket = (state: TuiState, ticket: number, shut: boolean): TuiState => {
+  const others = state.shutTickets.filter((number) => number !== ticket)
+  return { ...state, shutTickets: shut ? [...others, ticket] : others }
+}
+
+const foldLayer = (state: TuiState, shut: boolean): TuiState => {
+  const ticket = state.layers[state.layerIndex]?.ticket
+  if (ticket === undefined) return foldSublayer(state, shut)
+  if (state.shutTickets.includes(ticket)) return shut ? state : foldTicket(state, ticket, false)
+  if (shut && !state.openLayers.includes(state.layerIndex)) return foldTicket(state, ticket, true)
+  return foldSublayer(state, shut)
 }
 
 const foldThreads = (state: TuiState, shut: boolean, ids: ReadonlyArray<string>): TuiState => {
@@ -434,9 +453,7 @@ const moveFile = (state: TuiState, delta: number): TuiState => {
     ...state,
     notice: around ? CAME_AROUND[delta > 0 ? "forward" : "back"] : "",
     layerIndex: layer,
-    openLayers: state.openLayers.includes(layer)
-      ? state.openLayers
-      : [...state.openLayers, layer],
+    ...openedOn(state, layer),
     closed: revealing(state, next),
     patchIndex: next,
     top: 0,
@@ -833,13 +850,23 @@ export const withArrived = (state: TuiState, arrived: TuiState["arrived"]): TuiS
 
 export const withColumns = (state: TuiState, columns: number): TuiState => ({ ...state, columns })
 
-const laidOver = (
-  state: TuiState,
-  told: { layers: TuiState["layers"]; stale: boolean; summary?: string },
-  anew: boolean,
-): TuiState => ({
+type LayersTold = {
+  readonly layers: TuiState["layers"]
+  readonly tickets?: TuiState["tickets"]
+  readonly topLevel: number
+  readonly stale: boolean
+  readonly summary?: string
+}
+
+const ticketsKept = (state: TuiState, told: LayersTold): ReadonlyArray<number> =>
+  state.shutTickets.filter((number) => (told.tickets ?? []).some((one) => one.number === number))
+
+const laidOver = (state: TuiState, told: LayersTold, anew: boolean): TuiState => ({
   ...state,
   layers: told.layers,
+  tickets: told.tickets ?? [],
+  topLevel: told.topLevel,
+  shutTickets: anew ? [] : ticketsKept(state, told),
   layersStale: told.stale,
   summary: told.summary ?? "",
   layerIndex: anew ? 0 : Math.min(state.layerIndex, Math.max(0, told.layers.length - 1)),
@@ -855,16 +882,11 @@ const onLayerHolding = (state: TuiState): TuiState => {
   return {
     ...state,
     layerIndex: layer,
-    openLayers: state.openLayers.includes(layer)
-      ? state.openLayers
-      : [...state.openLayers, layer],
+    ...openedOn(state, layer),
   }
 }
 
-export const withLayers = (
-  state: TuiState,
-  told: { layers: TuiState["layers"]; stale: boolean; summary?: string },
-): TuiState => {
+export const withLayers = (state: TuiState, told: LayersTold): TuiState => {
   const layers = told.layers
   const anew = state.layers.length === 0
   const opened = laidOver(state, told, anew)

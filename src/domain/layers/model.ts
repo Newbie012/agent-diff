@@ -15,6 +15,19 @@ export type Layer = {
   readonly blocks: ReadonlyArray<LayerBlock>
 }
 
+export type Ticket = {
+  readonly title: string
+  readonly note: string
+  readonly first: number
+  readonly count: number
+}
+
+export type Place = {
+  readonly address: string
+  readonly number: number
+  readonly sublayer?: number
+}
+
 export type Layers = {
   readonly version: number
   readonly head: string
@@ -23,6 +36,7 @@ export type Layers = {
   readonly written: string
   readonly summary: string
   readonly layers: ReadonlyArray<Layer>
+  readonly tickets?: ReadonlyArray<Ticket>
   readonly blobs?: Readonly<Record<string, string>>
   readonly split?: ReadonlyArray<Split>
 }

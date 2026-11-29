@@ -36,9 +36,15 @@ numbers are the new side of the diff, the same numbers `adiff comment take` repo
 `{"kind":"code","path":"…","start":1,"end":9}`, which is what puts the agent's prose above the code it
 describes.
 
+A layer may hold two or more sublayers in place of spans, for a ticket too big to read as one pull
+request: `{"title":"…","note":"…","layers":[…]}`. Each sublayer is a layer with its own spans, and it
+holds no layers of its own. The reading order runs through them as 2.1, 2.2, 2.3, and the layer that
+holds them is read once all of them are.
+
 `layers set` refuses a document it cannot use and says which layer is wrong and why: a span that ends
 before it starts, a span starting below line 1, a start or end that is not a whole number, a block with
-no `kind`, or a layer with no title. Setting layers again supersedes the previous set and bumps
+no `kind`, a layer with no title, a layer holding one sublayer, a sublayer holding layers of its own,
+or a layer holding sublayers and spans together. Setting layers again supersedes the previous set and bumps
 `version`.
 
 ## What the rail shows
@@ -55,6 +61,12 @@ the first of the next.
 place of its files, and a layer whose every file is marked reviewed is ticked.
 
 ![A closed layer giving its read count in place of its files](https://github.com/user-attachments/assets/7a9c5f03-8f48-40cd-938a-dafa5ca0e329)
+
+A layer that holds sublayers is a ticket. Its row carries its number, its title, its files and lines,
+and how many of its parts are read, as "1/3 parts". Its parts sit under it, set in and numbered 2.1,
+2.2, each with its own files. On a part, `h` closes the part and then the ticket, and `l` opens them
+again. The header reads "layer 2 of 4 · part 2 of 3  3 of 7 in layer 2.2", and marking the last
+file of a part reads "Layer 2.2 read · next 2.3" with the next part's title.
 
 The prose the agent wrote sits above the code it describes, in the diff.
 

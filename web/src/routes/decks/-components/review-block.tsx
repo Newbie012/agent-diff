@@ -67,6 +67,8 @@ const LoadedReview = ({
     title: stub.title,
     files: shown.files,
     layers: answered.layers,
+    tickets: answered.tickets,
+    threads: answered.threads,
   }
 
   const pane = {

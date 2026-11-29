@@ -118,6 +118,19 @@ export const numeric = Effect.fn("Cli.numeric")(function* (options: Options, nam
     : new BadOption({ option: name, given: raw, allowed: ["a whole number of 1 or more"] })
 })
 
+const LAYER_ADDRESS = /^[1-9]\d*(?:\.[1-9]\d*)?$/
+
+export const layerAddress = Effect.fn("Cli.layerAddress")(function* (options: Options, name: string) {
+  const raw = yield* required(options, name)
+  return yield* LAYER_ADDRESS.test(raw)
+    ? Effect.succeed(raw)
+    : new BadOption({
+        option: name,
+        given: raw,
+        allowed: ["a layer's number, such as 2", "a sublayer's address, such as 2.2"],
+      })
+})
+
 const SPOT = /^(?<side>new|old):(?<line>[1-9]\d*)$/
 
 export const spot = Effect.fn("Cli.spot")(function* (options: Options, name: string) {

@@ -1,4 +1,4 @@
-import type { RenderedWording, WordSegment } from '@/lib/view-types'
+import type { RenderedWording, WordSegment } from '@/lib/block-types'
 
 const Segment = ({ segment }: { segment: WordSegment }) => {
   if (segment.op === 'del') {
