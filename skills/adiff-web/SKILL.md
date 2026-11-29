@@ -37,8 +37,8 @@ PORT=5000 adiff web    # another port
 Ask the user to start it in a terminal of their own. A page started inside your session passes your
 session's environment to the headless agents it starts, and stops when your session does.
 
-`adiff web` answers `PageNotShipped` on an adiff installed with Homebrew or from a release binary,
-which carry no page. The npm install does: `npm i -g @eliya-oss/agent-diff@alpha`.
+`adiff web` answers `PageNotShipped` on a release binary unpacked by hand, which carries no page.
+The Homebrew install does: `brew install Newbie012/tap/adiff`.
 
 The page asks the adiff that started it. `ADIFF_BIN` names another one.
 

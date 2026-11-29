@@ -55,7 +55,7 @@ that skill, as before.
 
 `adiff web` starts the same review as a page, on `http://localhost:4317` or the port `PORT` names.
 Open `/review?worktree=<path>` there, or let your agent hand you the link: the `adiff-web` skill
-teaches it to. The page ships with the npm install, `npm i -g @eliya-oss/agent-diff@alpha`.
+teaches it to. The page ships with the Homebrew install, and with the npm one.
 
 ## Requirements
 

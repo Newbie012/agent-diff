@@ -112,7 +112,7 @@ describe("when PORT is not a port", () => {
 })
 
 describe("when adiff has no page beside it", () => {
-  test("then adiff web refuses with PageNotShipped and names the npm install that carries the page", async () => {
+  test("then adiff web refuses with PageNotShipped and names the Homebrew install that carries the page", async () => {
     // ARRANGE
     await using driver = await TestDriver.create()
 
@@ -123,7 +123,7 @@ describe("when adiff has no page beside it", () => {
     expect(ended.code).toBe(1)
     expect(JSON.parse(ended.stderr)).toMatchObject({
       ok: false,
-      error: { type: "PageNotShipped", suggestion: expect.stringContaining("npm i -g @eliya-oss/agent-diff@alpha") },
+      error: { type: "PageNotShipped", suggestion: expect.stringContaining("brew install Newbie012/tap/adiff") },
     })
   })
 })

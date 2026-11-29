@@ -117,7 +117,7 @@ const ADVICE: Readonly<Record<string, Advice>> = {
   PageNotShipped: {
     exit: FAILED,
     suggestion:
-      "This adiff carries no page. The npm package does: run `npm i -g @eliya-oss/agent-diff@alpha`, then `adiff web` from that install.",
+      "This adiff carries no page. The Homebrew install does: run `brew install Newbie012/tap/adiff`, then `adiff web` from that install.",
     retriable: false,
   },
   PageStopped: {
