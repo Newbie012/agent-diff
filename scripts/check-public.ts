@@ -33,7 +33,7 @@ const RULES: ReadonlyArray<Rule> = [
 ]
 
 const ALLOWED =
-  /^(?:alpha|beta|next|node|base|utf|ipv4|sha|md|es|http|v\d|x86|arm|top|size)-[\dA-Za-z]/i
+  /^(?:alpha|beta|next|node|base|utf|ipv4|sha|md|es|http|v\d|x86|arm|top|size|sep)-[\dA-Za-z]/i
 
 const FIXTURES: ReadonlyArray<readonly [string, string]> = [
   ["who-asked", "Guy reported it and the harness confirms it."],
