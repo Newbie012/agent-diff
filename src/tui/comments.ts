@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { Effect, Option } from "effect"
 import { anchorFor } from "../domain/patch/index.ts"
 import type { Work } from "./needs.ts"
-import { allRevealed, openedAt, reduce, withNotice, withNoticeHere, withSent } from "./reduce.ts"
+import { allRevealed, inWrittenLayer, openedAt, reduce, withNotice, withNoticeHere, withSent } from "./reduce.ts"
 import { fetchRemarks, openRemark, sendRemarkAnswer } from "./remarks.ts"
 import { turnedTo } from "./source.ts"
 import type { Terminal } from "./terminal.ts"
@@ -15,7 +15,7 @@ import { panelEntry, type PanelEntry } from "./panel.ts"
 import { selectedBranch, selectedPatch, type StagedComment, theirPull, type TuiState, movedPast } from "./state.ts"
 import { counted } from "./words.ts"
 import { Comment, type CommentRequest, Draft, Layers } from "../review/index.ts"
-import { writtenIn } from "./stack.ts"
+import { writtenIn, writtenLanding } from "./stack.ts"
 import { staying, worktreeOf } from "./reading.ts"
 import { loadSent } from "./reading.ts"
 
@@ -51,7 +51,9 @@ export const openPanelEntry = (app: Terminal): Work => {
       return
     }
     yield* readRewrite(app, entry)
-    const at = app.state.patches.findIndex((patch) => patch.path === entry.comment.file)
+    const landing = writtenLanding(app.state, entry.comment)
+    if (landing !== undefined) app.commit(inWrittenLayer(app.state, landing))
+    const at = landing?.patchIndex ?? app.state.patches.findIndex((patch) => patch.path === entry.comment.file)
     if (at === -1 || movedPast(entry.comment)) {
       yield* openAway(app, entry, at)
       return

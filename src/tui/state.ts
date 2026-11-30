@@ -403,3 +403,12 @@ export const sentIn = (state: TuiState, layer: ReportedLayer | undefined): Reado
 }
 
 export const sentOn = (state: TuiState): ReadonlyArray<StagedComment> => sentIn(state, rangedLayer(state))
+
+export const writtenLayer = (state: TuiState, entry: Pick<StagedComment, "layerAt">): number | undefined => {
+  if (entry.layerAt === undefined || state.stack.length === 0) return undefined
+  const at = state.layers.findIndex((layer) => layer.at === entry.layerAt)
+  return at === -1 ? undefined : at
+}
+
+export const placedInLayer = (state: TuiState, entry: StagedComment): StagedComment =>
+  writtenLayer(state, entry) === undefined ? entry : asWritten(entry)

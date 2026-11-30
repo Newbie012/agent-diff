@@ -490,7 +490,7 @@ const partWithThreads = (part: ReportedPart, threads: ReadonlyArray<Thread>): Re
 
 const withThreads = (report: LayersReport, threads: ReadonlyArray<Thread>): LayersReport => {
   const open = threads
-    .filter((thread) => isOpen(thread.stand) && !thread.movedPast)
+    .filter((thread) => isOpen(thread.stand) && (thread.layerAt !== undefined || !thread.movedPast))
     .map((thread) => ({ thread, layers: layersHolding(report.layers, thread) }))
   return {
     ...report,

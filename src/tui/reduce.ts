@@ -348,6 +348,9 @@ const landedOn = (state: TuiState, landing: Landing): TuiState => {
   }
 }
 
+export const inWrittenLayer = (state: TuiState, landing: Landing): TuiState =>
+  landedOn({ ...state, rail: "layers", ...openedOn(state, landing.layerIndex) }, landing)
+
 const swapped = (state: TuiState, path: string): TuiState => {
   if (state.stack.length === 0) return state
   return landedOn(state, onStack(state) ? stackLanding(state, path) : branchLanding(state, path))
