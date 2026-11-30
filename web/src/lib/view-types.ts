@@ -79,12 +79,41 @@ export interface LayerProse {
   after: boolean
 }
 
+/**
+ * A stacked layer's range: the commit it ends at (`ref`, resolved to `at`) and the one it starts
+ * from (`parent`, resolved to `from`). Its diff is `from..at`, not the branch's.
+ */
+export interface LayerRange {
+  ref: string
+  parent: string
+  at: string
+  from: string
+}
+
+/** A layer whose ref resolves to another commit than the one the order recorded. */
+export interface MovedLayer {
+  address: string
+  title: string
+  ref: string
+  was: string
+  now: string
+}
+
+/** The stack's last ref, and the branch's head it stops short of. */
+export interface StackEnd {
+  ref: string
+  at: string
+  head: string
+}
+
 export interface ReviewLayer extends CommentMark {
   /** The number the screen shows, as adiff gives it: `3`, or `2.2` for a sublayer. */
   address: string
   /** A sublayer's ticket by its number, and its place under it from 1; null for others. */
   ticket: number | null
   sublayer: number | null
+  /** In a stack, the commits the layer's own diff runs between; null for a slice of the branch. */
+  range: LayerRange | null
   title: string
   note: string
   /** The note in pieces, in the order the agent wrote them. */
@@ -161,6 +190,10 @@ export interface ReviewThread {
   layers: number[]
   /** The address of the first of them (`2.2`), as the screen names it; null in no layer. */
   layerAddress: string | null
+  /** Written in a stacked layer: the commit that layer ended at then; null otherwise. */
+  layerAt: string | null
+  /** The lines it was written on in that layer's own diff, which `start` and `end` are not. */
+  layerLines: { side: 'old' | 'new'; start: number; end: number } | null
   state: string
   unread: number
   /** What the agent says it is doing on the thread it took, until it answers. */
@@ -178,6 +211,10 @@ export interface RenderedReview {
   order: string[]
   summary: string
   isLayersStale: boolean
+  /** In a stack, the layers whose ref moved since the order was written. */
+  moved: MovedLayer[]
+  /** In a stack whose last ref is not the branch's head, where it ends. */
+  stackEnd: StackEnd | null
   /** Changed lines no layer claims: the order left them out, or they came after it. */
   unclaimedLines: number
   layers: ReviewLayer[]

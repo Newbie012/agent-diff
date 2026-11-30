@@ -1,5 +1,6 @@
 import { fileKey, getName, layerKey, READ_LAYERS, ticketKey } from './review-tree.ts'
 import type { TreeRow } from './review-tree.ts'
+import type { LayerRange } from './view-types.ts'
 
 interface LayerGroup {
   kind: 'layer'
@@ -26,9 +27,18 @@ interface TicketGroup {
 /** One numbered entry of the reading order: a plain layer, or a ticket with its sublayers. */
 type RailEntry = LayerGroup | TicketGroup
 
-/** The layers' files in the diff; `isShown` leaves out a layer's files the reader hid, by layer. */
+/**
+ * The layers' files in the diff; `isShown` leaves out a layer's files the reader hid, by layer. A
+ * stacked layer reads its own diff, so it lists every file adiff names, in the branch's diff or not.
+ */
 const getLayerGroups = (
-  layers: readonly { title: string; address: string; ticket: number | null; files: string[] }[],
+  layers: readonly {
+    title: string
+    address: string
+    ticket: number | null
+    files: string[]
+    range: LayerRange | null
+  }[],
   {
     present,
     isShown,
@@ -37,7 +47,7 @@ const getLayerGroups = (
   const here = new Set(present)
 
   return layers.map((layer, index) => {
-    const all = layer.files.filter((path) => here.has(path))
+    const all = layer.range === null ? layer.files.filter((path) => here.has(path)) : layer.files
 
     return {
       kind: 'layer',

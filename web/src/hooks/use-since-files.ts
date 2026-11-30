@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { getLayerAsk, useLayerFiles } from '@/hooks/use-layer-files'
 import { getLastRead, useReviewFiles } from '@/hooks/use-review-files'
 import { loadSinceFile } from '@/lib/review-read.functions'
 import { isChangedIn } from '@/lib/since-review'
-import type { RenderedReviewFile, ReviewOutline, SinceReview } from '@/lib/view-types'
+import type { RenderedReviewFile, ReviewLayer, ReviewOutline, SinceReview } from '@/lib/view-types'
 
 interface SinceInput {
   place: string
@@ -123,18 +124,67 @@ const useSinceFiles = ({ place, branch, since, selected, layer, current }: Since
 }
 
 /**
- * The branch's files as the review draws them: each with its rows once they are in, and the
- * selected one since review when it changed after it was marked.
+ * The files a stacked layer shows: its own diff's, each with its rows once in, over the branch's.
+ * A file only the layer changes joins them. Each has its blob at the layer's ref, which a mark in
+ * the layer is made on.
+ */
+const withLayerFiles = (
+  branchFiles: RenderedReviewFile[],
+  own: readonly RenderedReviewFile[],
+): RenderedReviewFile[] => {
+  const inBranch = new Set(branchFiles.map((file) => file.path))
+  const byPath = new Map(own.map((file) => [file.path, file]))
+
+  return [
+    ...branchFiles.map((file) => byPath.get(file.path) ?? file),
+    ...own.filter((file) => !inBranch.has(file.path)),
+  ]
+}
+
+/** A stacked layer's own files, each with its rows once in; none while no stacked layer is open. */
+const useStackedFiles = (
+  { place, branch }: { place: string; branch: string },
+  { open, selected }: { open: ReviewLayer | undefined; selected: string },
+) => {
+  const ask = getLayerAsk(open)
+  const metas = useLayerFiles({ place, branch, ask })
+
+  const own = useReviewFiles({
+    place,
+    branch,
+    files: metas ?? [],
+    selected: ask === null ? '' : selected,
+    order: open?.files ?? [],
+    layer: ask,
+  })
+
+  return {
+    files: (metas ?? []).map((file) => own.fileFor(file) ?? file),
+    isLoaded: (path: string) => {
+      const meta = metas?.find((candidate) => candidate.path === path)
+
+      return meta !== undefined && own.fileFor(meta) !== undefined
+    },
+  }
+}
+
+/**
+ * The branch's files as the review draws them: each with its rows once in, and the selected one
+ * since review when it changed after it was marked. In a stacked layer, that layer's own diff.
  */
 export const useShownFiles = (
   { place, branch }: { place: string; branch: string },
   { outline, selected, layer }: { outline: ReviewOutline; selected: string; layer: number | null },
 ) => {
+  const open = layer === null ? undefined : outline.layers[layer]
+  const isRanged = open !== undefined && open.range !== null
+  const stacked = useStackedFiles({ place, branch }, { open, selected })
+
   const files = useReviewFiles({
     place,
     branch,
     files: outline.files,
-    selected,
+    selected: isRanged ? '' : selected,
     order: outline.order,
   })
 
@@ -143,15 +193,21 @@ export const useShownFiles = (
   const since = useSinceFiles({
     place,
     branch,
-    since: outline.since,
+    since: isRanged ? [] : outline.since,
     selected,
     layer,
     current: picked === undefined ? undefined : files.fileFor(picked),
   })
 
+  const branchFiles = outline.files.map((file) => since.swap(files.fileFor(file) ?? file))
+
   return {
-    files: outline.files.map((file) => since.swap(files.fileFor(file) ?? file)),
+    files: isRanged ? withLayerFiles(branchFiles, stacked.files) : branchFiles,
     isFileLoaded: (path: string) => {
+      if (isRanged && open.files.includes(path)) {
+        return stacked.isLoaded(path)
+      }
+
       const file = outline.files.find((candidate) => candidate.path === path)
 
       return file !== undefined && files.fileFor(file) !== undefined && !since.isWaiting(path)

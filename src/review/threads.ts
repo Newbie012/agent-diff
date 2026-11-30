@@ -47,6 +47,7 @@ export type Thread = {
   readonly settled: boolean
   readonly layers?: ReadonlyArray<number>
   readonly layerAt?: string
+  readonly layerLines?: LayerLines
   readonly doing?: ThreadDoing
 }
 
@@ -177,6 +178,20 @@ const factsOf = (gathered: Gathered, conversation: Conversation) => {
   }
 }
 
+type LayerLines = {
+  readonly side: string
+  readonly start: number
+  readonly end: number
+}
+
+const writtenIn = (
+  anchor: { readonly side: string; readonly start: number; readonly end: number },
+  at: string,
+): { readonly layerAt: string; readonly layerLines: LayerLines } => ({
+  layerAt: at,
+  layerLines: { side: anchor.side, start: anchor.start, end: anchor.end },
+})
+
 const threadOf = (held: Held, replies: ReadonlyArray<Held>, conversation: Conversation): Thread => {
   const { comment, batch } = held
   const ids = new Set([comment.id, ...replies.map((one) => one.comment.id)])
@@ -208,7 +223,7 @@ const threadOf = (held: Held, replies: ReadonlyArray<Held>, conversation: Conver
     answers: mine.map(answerOf),
     turns,
     settled,
-    ...(comment.anchor.at === undefined ? {} : { layerAt: comment.anchor.at }),
+    ...(comment.anchor.at === undefined ? {} : writtenIn(comment.anchor, comment.anchor.at)),
     ...(doing === undefined ? {} : { doing }),
   }
 }

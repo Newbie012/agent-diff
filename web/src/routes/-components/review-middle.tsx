@@ -2,6 +2,7 @@ import { KeyTip } from '@/components/icon-button'
 
 import { ReviewDiffColumn } from './review-diff-column'
 import { FileActions } from './review-file-actions'
+import { isStackedOpen } from './review-layout'
 import { ThreadsColumn } from './threads-column'
 import type { ReviewPaneProps } from './use-review-model'
 import type { useReviewPane } from './use-review-pane'
@@ -74,6 +75,7 @@ const ReviewMiddle = ({ props, pane, lead, onPress }: MiddleProps) => {
         <FileActions
           canOpen={props.block.worktree !== null && pane.file?.status !== 'deleted'}
           isLayered={state.isLayered}
+          isStacked={isStackedOpen(props.block, state)}
           isReviewed={pane.file !== undefined && pane.model.isReadHere(pane.file.path)}
           onPress={onPress}
         />

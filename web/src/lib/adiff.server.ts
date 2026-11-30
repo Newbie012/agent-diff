@@ -98,18 +98,29 @@ const addressed = ({ repo, branch }: Address) => ['--repo', repo, '--branch', br
 const based = (address: Address) =>
   address.base === undefined ? addressed(address) : [...addressed(address), '--base', address.base]
 
+/** The branch's patch, or with `layer` (an address such as `2.2`) that layer's own diff. */
 const getPatch = async (
   address: Address,
-  { context, file }: { context: 'all' | '0'; file?: string },
+  { context, file, layer }: { context: 'all' | '0'; file?: string; layer?: string },
 ) => {
   const only = file === undefined ? [] : ['--file', file]
-  const answer = await runAdiff(['patch', 'show', ...based(address), '--context', context, ...only])
+  const ranged = layer === undefined ? [] : ['--layer', layer]
+
+  const answer = await runAdiff([
+    'patch',
+    'show',
+    ...based(address),
+    '--context',
+    context,
+    ...only,
+    ...ranged,
+  ])
 
   return v.parse(patchSchema, answer).patch
 }
 
 /** One file's diff from the version marked reviewed to the worktree now (`patch since`). */
-const NO_LAYERS = { stale: false, summary: '', layers: [], tickets: [] }
+const NO_LAYERS = { stale: false, moved: [], summary: '', layers: [], tickets: [] }
 
 const getLayers = async (address: Address) => {
   try {
@@ -167,6 +178,8 @@ interface NewThread {
   from: string
   to: string
   body: string
+  /** A stacked layer's address, whose own diff the lines are counted in. */
+  layer?: string | undefined
 }
 
 const sendComment = async (address: Address, thread: NewThread) => {
@@ -182,6 +195,7 @@ const sendComment = async (address: Address, thread: NewThread) => {
     thread.to,
     '--body',
     thread.body,
+    ...(thread.layer === undefined ? [] : ['--layer', thread.layer]),
   ])
 
   const sent = v.safeParse(sentSchema, answer)

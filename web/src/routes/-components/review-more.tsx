@@ -27,6 +27,7 @@ import type { ReactNode } from 'react'
 
 import { useReviewPrefs } from '@/hooks/use-review-prefs'
 
+import { isStackedOpen } from './review-layout'
 import { useAgentActions } from './review-more-agent'
 import { CodeSizeRow, MoreGroup } from './review-more-rows'
 import type { MoreAction } from './review-more-rows'
@@ -132,6 +133,7 @@ const getLayerRows = ({ key, props, isNoted, isOthersShown }: GroupInput): MoreA
           label: 'Other layers',
           note: "Other layers' lines in place, quiet, rather than folded",
           isOn: isOthersShown,
+          isShown: !isStackedOpen(props.block, props.state),
         }),
       ]
     : []

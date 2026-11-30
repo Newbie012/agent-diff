@@ -1,10 +1,13 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { markReviewed } from '@/lib/adiff.server'
+import { getLayerFile, getLayerFiles } from '@/lib/layer-rows.server'
 import { findReviewAddress } from '@/lib/review-link.server'
 import { getReviewFile, getSinceFile } from '@/lib/review-rows.server'
 import {
   reviewFileSchema,
+  reviewLayerFileSchema,
+  reviewLayerSchema,
   reviewMarkSchema,
   reviewOutlineSchema,
   reviewSinceSchema,
@@ -30,3 +33,13 @@ export const loadReviewFile = createServerFn({ method: 'GET' })
 export const loadSinceFile = createServerFn({ method: 'GET' })
   .validator(reviewSinceSchema)
   .handler(({ data }) => getSinceFile(findReviewAddress(data), data))
+
+/** A stacked layer's own files, read from its diff (`patch show --layer`), without rows. */
+export const loadLayerFiles = createServerFn({ method: 'GET' })
+  .validator(reviewLayerSchema)
+  .handler(({ data }) => getLayerFiles(findReviewAddress(data), data))
+
+/** One file of a stacked layer's own diff, with its rows. */
+export const loadLayerFile = createServerFn({ method: 'GET' })
+  .validator(reviewLayerFileSchema)
+  .handler(({ data }) => getLayerFile(findReviewAddress(data), data))

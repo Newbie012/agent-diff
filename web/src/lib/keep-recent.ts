@@ -25,7 +25,11 @@ const keepRecent = <Value>(limit: number) => {
     return value === undefined ? undefined : touch(key, value)
   }
 
-  return { get, set: touch }
+  const forget = (key: string) => {
+    entries.delete(key)
+  }
+
+  return { get, set: touch, forget }
 }
 
 /** Whole reviews the server holds at once: the ones a reviewer moves between in a sitting. */

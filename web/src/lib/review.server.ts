@@ -25,6 +25,8 @@ const toFailedOutline = (address: Address, error: unknown): ReviewOutline => ({
   order: [],
   summary: '',
   isLayersStale: false,
+  moved: [],
+  stackEnd: null,
   unclaimedLines: 0,
   layers: [],
   tickets: [],

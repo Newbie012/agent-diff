@@ -1,10 +1,17 @@
 import { getLayerAt } from '@/lib/review-tree'
 import { isChangedIn } from '@/lib/since-review'
-import type { SinceReview } from '@/lib/view-types'
+import type { RenderedReview, RenderedReviewFile, SinceReview } from '@/lib/view-types'
 
+import { RangeBar } from './range-bar'
+import type { ReviewState } from './review-state'
 import { SinceBar } from './since-bar'
 
 type SinceMode = 'since' | 'full'
+
+interface SinceView {
+  modeOf: (path: string) => SinceMode | null
+  setMode: (path: string, mode: SinceMode) => void
+}
 
 /** A file reviewed, then changed: the bar that says so, over either view of it. */
 const FileSince = ({
@@ -14,10 +21,7 @@ const FileSince = ({
   cursor,
 }: {
   path: string
-  view: {
-    modeOf: (path: string) => SinceMode | null
-    setMode: (path: string, mode: SinceMode) => void
-  }
+  view: SinceView
   getSince: (path: string) => SinceReview | undefined
   /** The cursor in the layers rail, else null. */
   cursor: string | null
@@ -38,6 +42,48 @@ const FileSince = ({
   )
 }
 
+/** The stacked layer the rail has open and the file is read in, if any. */
+const getRangedLayer = (
+  { block, state }: { block: RenderedReview; state: ReviewState },
+  path: string,
+) => {
+  const at = state.isLayered ? getLayerAt(state.cursor) : null
+  const layer = at === null ? undefined : block.layers[at]
+
+  return layer?.range === null || layer?.files.includes(path) !== true ? undefined : layer
+}
+
+/**
+ * Over the file: in a stacked layer, the range its own diff runs between; else the since bar,
+ * told the open layer when the rail reads by layers.
+ */
+const FileOver = ({
+  block,
+  state,
+  file,
+  getSince,
+  view,
+}: {
+  block: RenderedReview
+  state: ReviewState
+  file: RenderedReviewFile
+  getSince: (path: string) => SinceReview | undefined
+  view: SinceView
+}) => {
+  const ranged = getRangedLayer({ block, state }, file.path)
+
+  return ranged === undefined ? (
+    <FileSince
+      cursor={state.isLayered ? state.cursor : null}
+      getSince={getSince}
+      path={file.path}
+      view={view}
+    />
+  ) : (
+    <RangeBar layer={ranged} moved={block.moved.find((one) => one.address === ranged.address)} />
+  )
+}
+
 export { LayerNotes } from './layer-intro'
 export { ReviewImage } from './review-image'
-export { FileSince }
+export { FileOver }
