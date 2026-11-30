@@ -118,3 +118,9 @@ draws the terminal on an Apple silicon Mac, before and after a round trip throug
 A Mac still runs the released binary, in `darwin-check.yml`. The formula job starts it last, and it
 runs as its own workflow so a slow macOS runner holds up neither Homebrew nor the next release.
 
+
+Both workflows pin Bun to 1.4.5, the version whose cross-compiled darwin binary was checked on a
+Mac. A Bun that stopped signing it would otherwise reach the formula before `darwin-check.yml`
+noticed, so moving Bun on is a change of its own, checked the same way. The pull-request check
+builds the darwin binary on Linux too, and runs the checks that need a running binary (its MCP
+skill, and the page laid out the way Homebrew installs it) on the Linux binaries.
