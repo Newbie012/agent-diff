@@ -77,6 +77,7 @@ import {
   Search,
   Thread,
   Vouch,
+  type Showing,
 } from "./review/index.ts"
 import { banner, help, helpFor, helpUnder, usageOf, version } from "./cli/help.ts"
 import { mcp } from "./mcp/index.ts"
@@ -436,11 +437,11 @@ const layersShow = Effect.fn("Main.layersShow")(function* (options: Options) {
 
 const patchShow = Effect.fn("Main.patchShow")(function* (options: Options) {
   const based = yield* Branch.basedAt(yield* required(options, "worktree"), options["base"])
-  const shown = yield* Diff.show(based, {
-    file: options["file"],
-    context: yield* around(options, "context"),
-  })
-  const patch = yield* Layers.tagRows(based.worktree, shown)
+  const showing: Showing = { file: options["file"], context: yield* around(options, "context") }
+  const patch =
+    options["layer"] === undefined
+      ? yield* Layers.tagRows(based.worktree, yield* Diff.show(based, showing))
+      : yield* Layers.patchOf(based, yield* layerAddress(options, "layer"), showing)
   yield* answer(options, { patch })
 })
 

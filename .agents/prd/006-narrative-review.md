@@ -5,7 +5,7 @@
 - **Status:** `active` — an agent writes a layers on the command surface, a reviewer walks it in the
   terminal
 - **Owner:** TBD
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-11-30
 
 ## Problem Statement
 
@@ -78,6 +78,10 @@ inside one ([PRD 002](002-diff-and-anchoring.md)).
   soon as the code moves, and such a comment asks for exactly that code to move, so the agent is
   told which layer it will have to rewrite. The layers are read when the comment is taken, so the
   title handed over is the one they carry then — see [PRD 004](004-comment-delivery.md).
+- **A layer may name the commits it explains.** A layer with a [range](CONTEXT.md#range) shows its
+  own diff instead of a slice of the branch's, and its counts and coverage are that diff's. A
+  document whose layers carry ranges is a [stack](CONTEXT.md#stack), owned by
+  [PRD 017](017-a-stack-in-one-review.md).
 - **A layers is optional and additive.** Every behavior in PRDs 001–005 works identically with no
   layers present.
 - **An agent writes a layers for its own worktree.** `adiff layers set --file <file|->`

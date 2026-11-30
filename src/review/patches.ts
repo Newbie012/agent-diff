@@ -3,6 +3,7 @@ import {
   anchorFor,
   enclosedBy,
   lineOn,
+  parsePatches,
   rowsForRange,
   scopeLines,
   treeOrder,
@@ -216,6 +217,43 @@ export const show = Effect.fn("Review.Diff.show")(function* (based: Based, showi
     mergeBase: worktree.base,
     head: worktree.head,
     files: yield* Effect.forEach(patches, fileShown(worktree, generated), { concurrency: 16 }),
+    order: treeOrder(patches.map((patch) => patch.path)),
+  } satisfies ShownPatch
+})
+
+export type Between = {
+  readonly parent: string
+  readonly from: string
+  readonly at: string
+}
+
+const sourceAt = Effect.fn("Review.Diff.sourceAt")(function* (worktree: Worktree, at: string, patch: Patch) {
+  if (patch.binary || patch.status === "deleted") return []
+  const git = yield* Git
+  return Option.getOrElse(yield* git.fileAt(worktree, at, patch.path), (): ReadonlyArray<string> => [])
+})
+
+const fileAt = (worktree: Worktree, at: string, generated: ReadonlySet<string>) => (patch: Patch) =>
+  Effect.map(sourceAt(worktree, at, patch), (lines) => shownFile(patch, generated, lines))
+
+const asked = (file: string | undefined) => (patch: Patch): boolean => file === undefined || patch.path === file
+
+export const between = Effect.fn("Review.Diff.between")(function* (
+  based: Based,
+  range: Between,
+  showing: Showing,
+) {
+  const git = yield* Git
+  const { worktree } = based
+  const raw = yield* git.between(worktree, range.from, range.at, linesAround(showing.context))
+  const patches = parsePatches(raw).filter(asked(showing.file))
+  const generated = yield* git.generated(worktree, patches.map((patch) => patch.path))
+  return {
+    branch: worktree.branch,
+    base: range.parent,
+    mergeBase: range.from,
+    head: range.at,
+    files: yield* Effect.forEach(patches, fileAt(worktree, range.at, generated), { concurrency: 16 }),
     order: treeOrder(patches.map((patch) => patch.path)),
   } satisfies ShownPatch
 })

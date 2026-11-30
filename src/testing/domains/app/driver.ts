@@ -43,6 +43,8 @@ export type LayerInput = {
     readonly side?: "old" | "new"
   }>
   readonly layers?: ReadonlyArray<LayerInput>
+  readonly ref?: string
+  readonly parent?: string
 }
 
 export type LayersInput = {

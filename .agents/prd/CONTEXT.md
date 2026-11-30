@@ -257,6 +257,19 @@ spans, as a plain layer has, and it holds no layers of its own. It is numbered u
 2.1, 2.2. Where the screen counts sublayers it says "part" ("part 2 of 3", "1/3 parts"), which is
 the screen's word only. In this glossary a [part](#part) is one file's lines in one layer.
 
+### Range
+
+The commits a layer explains, named by its `ref`, the commit it ends at, and its `parent`, the
+commit it starts from. A layer with a range shows its own diff, `parent..ref`, instead of a slice of
+the branch's diff. `layers set` records each name with the commit it resolved to: `at` for the
+`ref`, `from` for the `parent`.
+
+### Stack
+
+A layers document whose layers carry [ranges](#range), each starting where the one before it ends,
+so a stack of pull requests reads as one review. A document is a stack or a slice of the branch's
+diff, never both.
+
 ### Quiet line
 
 A changed [row](#row) inside a [hunk](#hunk) the open layer shows, which another layer claims. It

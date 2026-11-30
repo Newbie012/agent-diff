@@ -19,6 +19,8 @@ import {
   stamped,
   statusOf,
   withFullCoverage,
+  type Coverage,
+  type LineCount,
   type OutdatedSpan,
   type Place,
   type Placed,
@@ -27,8 +29,9 @@ import {
   type Layer,
   type Layers,
   type ProseAnchor,
+  type Range,
 } from "../domain/layers/index.ts"
-import type { Patch } from "../domain/patch/index.ts"
+import { treeOrder, type Patch } from "../domain/patch/index.ts"
 import { AT_ONCE, Git, type Worktree } from "../service/git/index.ts"
 import { Syntax } from "../service/syntax/index.ts"
 import { Store, type StoredLayers } from "../service/store/index.ts"
@@ -45,15 +48,19 @@ import {
 } from "../domain/review/index.ts"
 import { LayerIsTicket, NoLayers, UnknownFile, UnknownLayer } from "./error.ts"
 import { reply, submit } from "./comments.ts"
-import { readLayers } from "./document.ts"
+import { readLayers, type LayersDocument } from "./document.ts"
+import { diffsOf, endOf, isStacked, movedIn, stacked, type Moved, type StackEnd } from "./stack.ts"
 import { holdsAny, ticketsOf, ticketsRead, topLevelOf, type ReportedTicket } from "./tickets.ts"
 import { ASK_LEAD, list as threadsOn, type Thread } from "./threads.ts"
-import type { ShownFile, ShownHunk, ShownPatch, ShownRow } from "./patches.ts"
-import { patches as patchesIn, type BranchReading } from "./branches.ts"
+import { between, show as showPatch, type Showing, type ShownFile, type ShownHunk, type ShownPatch, type ShownRow } from "./patches.ts"
+import { CONTEXT, patches as patchesIn, type Based, type BranchReading } from "./branches.ts"
 import { fullBlob, keepMarked, readParts, restamped, stillRead, toggle, type Marking, type VouchReport } from "./vouching.ts"
 
 const STALE_ADVICE =
   "These layers describe an older commit. Read the diff again and write a new revision with layers set."
+
+const MOVED_ADVICE =
+  "The refs of the moved layers point at other commits than when these layers were written. Read those pull requests again and write a new revision with layers set."
 
 const OUTDATED_ADVICE =
   "The code under the outdated spans changed after these layers were written. Read those lines again and write a new revision with layers set."
@@ -83,6 +90,10 @@ export type ReportedLayer = {
   readonly address: string
   readonly ticket?: number
   readonly sublayer?: number
+  readonly ref?: string
+  readonly parent?: string
+  readonly at?: string
+  readonly from?: string
   readonly read?: ReadonlyArray<string>
   readonly done?: boolean
   readonly open?: number
@@ -101,7 +112,7 @@ export type LayersReport = {
   readonly covered: number
   readonly partial: number
   readonly total: number
-  readonly uncovered: ReadonlyArray<Span>
+  readonly uncovered: ReadonlyArray<Span & { readonly address?: string }>
   readonly shared: number
   readonly split: ReadonlyArray<Split>
   readonly vanished: ReadonlyArray<string>
@@ -109,6 +120,8 @@ export type LayersReport = {
   readonly layers: ReadonlyArray<ReportedLayer>
   readonly topLevel: number
   readonly tickets: ReadonlyArray<ReportedTicket>
+  readonly moved?: ReadonlyArray<Moved>
+  readonly stackEnd?: StackEnd
 }
 
 const unique = (paths: ReadonlyArray<string>): ReadonlyArray<string> => [...new Set(paths)]
@@ -203,6 +216,96 @@ const reportOf = (
   }
 }
 
+type StackRead = {
+  readonly diffs: ReadonlyArray<ReadonlyArray<Patch>>
+  readonly moved: ReadonlyArray<Moved>
+  readonly end: Option.Option<StackEnd>
+}
+
+const rangeFields = (range: Range | undefined): Pick<ReportedLayer, "ref" | "parent" | "at" | "from"> =>
+  range === undefined ? {} : { ref: range.ref, parent: range.parent, at: range.at, from: range.from }
+
+const filesInRange = (patches: ReadonlyArray<Patch>, named: ReadonlyArray<string>): ReadonlyArray<string> => {
+  const order = treeOrder(patches.map((patch) => patch.path))
+  return [...named.filter((path) => order.includes(path)), ...order.filter((path) => !named.includes(path))]
+}
+
+const rangeCoverage = (patches: ReadonlyArray<Patch>, layer: Layer): Coverage => {
+  const gap = coverage(patches, [layer])
+  return spansOfLayer(layer).length > 0 ? gap : { total: gap.total, covered: gap.total, partial: 0, missing: [] }
+}
+
+const changedIn = (patches: ReadonlyArray<Patch>): LineCount => ({
+  added: patches.reduce((sum, patch) => sum + patch.added, 0),
+  removed: patches.reduce((sum, patch) => sum + patch.removed, 0),
+})
+
+const partInRange = (patches: ReadonlyArray<Patch>, path: string): ReportedPart =>
+  Object.assign({ path }, changedIn(patches.filter((patch) => patch.path === path)))
+
+const rangedLayer = (patches: ReadonlyArray<Patch>, layer: Layer, placed: Pick<ReportedLayer, "address">): ReportedLayer => {
+  const present = new Set(patches.map((patch) => patch.path))
+  const named = unique(spansOfLayer(layer).map((span) => span.path))
+  const files = filesInRange(patches, named)
+  const gap = rangeCoverage(patches, layer)
+  return Object.assign(placed, rangeFields(layer.range), changedIn(patches), {
+    title: layer.title,
+    note: noteOf(layer),
+    files,
+    spans: spansOfLayer(layer),
+    prose: proseAnchors(layer).filter((anchor) => present.has(anchor.path)),
+    covered: gap.covered,
+    partial: gap.partial,
+    vanished: named.filter((path) => !present.has(path)),
+    unclaimed: false,
+    parts: files.map((path) => partInRange(patches, path)),
+  })
+}
+
+const total = (gaps: ReadonlyArray<Coverage>, key: "total" | "covered" | "partial"): number =>
+  gaps.reduce((sum, gap) => sum + gap[key], 0)
+
+const stackFields = (read: StackRead): Pick<LayersReport, "stale" | "advice" | "moved" | "stackEnd"> => ({
+  stale: read.moved.length > 0,
+  ...(read.moved.length > 0 ? { advice: MOVED_ADVICE } : {}),
+  moved: read.moved,
+  ...Option.match(read.end, { onNone: () => ({}), onSome: (stackEnd) => ({ stackEnd }) }),
+})
+
+const stackedReportOf = (read: StackRead, layers: Layers, branchHead: string): LayersReport => {
+  const places = placesOf(layers.layers.length, layers.tickets ?? [])
+  const reported = layers.layers.map((layer, at) => rangedLayer(read.diffs[at] ?? [], layer, placedAt(places, at)))
+  const gaps = layers.layers.map((layer, at) => rangeCoverage(read.diffs[at] ?? [], layer))
+  return {
+    version: layers.version,
+    parent: Option.getOrUndefined(layers.parent),
+    head: layers.head,
+    branchHead,
+    ...stackFields(read),
+    written: layers.written,
+    summary: layers.summary,
+    covered: total(gaps, "covered"),
+    partial: total(gaps, "partial"),
+    total: total(gaps, "total"),
+    uncovered: gaps.flatMap((gap, at) => gap.missing.map((span) => ({ ...span, address: reported[at]?.address ?? "" }))),
+    shared: 0,
+    split: [],
+    vanished: unique(reported.flatMap((layer) => layer.vanished)),
+    outdated: [],
+    layers: reported,
+    topLevel: topLevelOf(layers),
+    tickets: ticketsOf({ patches: [], layers, reported, outdated: [], stacked: true }),
+  }
+}
+
+const stackRead = Effect.fn("Review.Layers.stackRead")(function* (worktree: Worktree, layers: Layers) {
+  const [diffs, moved, end] = yield* Effect.all(
+    [diffsOf(worktree, layers.layers, CONTEXT), movedIn(worktree, layers), endOf(worktree, layers.layers)],
+    { concurrency: 3 },
+  )
+  return { diffs, moved, end } satisfies StackRead
+})
+
 const pathsOfLayer = (layer: Layer): ReadonlyArray<string> => codeBlocks(layer).map((block) => block.path)
 
 const sourcesOf = Effect.fn("Review.Layers.sourcesOf")(function* (
@@ -252,6 +355,28 @@ const storedLayers = Effect.fn("Review.Layers.storedLayers")(function* (worktree
   return Option.map(yield* store.layers(worktree.path), fromStored)
 })
 
+const reportNow = Effect.fn("Review.Layers.reportNow")(function* (
+  worktree: Worktree,
+  patches: ReadonlyArray<Patch>,
+  layers: Layers,
+) {
+  if (isStacked(layers.layers)) return stackedReportOf(yield* stackRead(worktree, layers), layers, worktree.head)
+  return reportOf(patches, layers, worktree.head, yield* outdatedIn(worktree, patches, layers))
+})
+
+const sliced = Effect.fn("Review.Layers.sliced")(function* (
+  worktree: Worktree,
+  patches: ReadonlyArray<Patch>,
+  input: LayersDocument,
+) {
+  const sources = yield* sourcesOf(worktree, unique(input.layers.flatMap(pathsOfLayer)))
+  return {
+    layers: stamped(input.layers, sources),
+    blobs: Object.fromEntries(patches.filter((patch) => sources.has(patch.path)).map((patch) => [patch.path, patch.blob])),
+    split: yield* splitsFound(patches, input.layers, sources),
+  }
+})
+
 export const set = Effect.fn("Review.Layers.set")(function* (
   worktree: Worktree,
   text: string,
@@ -259,10 +384,9 @@ export const set = Effect.fn("Review.Layers.set")(function* (
 ) {
   const store = yield* Store
   const input = yield* readLayers(text)
+  const ranged = yield* stacked(worktree, input)
   const patches = yield* patchesIn(worktree)
   const previous = yield* storedLayers(worktree)
-  const paths = unique(input.layers.flatMap(pathsOfLayer))
-  const sources = yield* sourcesOf(worktree, paths)
   const layers: Layers = {
     version: Option.match(previous, { onNone: () => 1, onSome: (old) => old.version + 1 }),
     parent: Option.map(previous, (old) => old.version),
@@ -270,13 +394,11 @@ export const set = Effect.fn("Review.Layers.set")(function* (
     base: worktree.base,
     written,
     summary: input.summary,
-    layers: stamped(input.layers, sources),
-    blobs: Object.fromEntries(patches.filter((patch) => sources.has(patch.path)).map((patch) => [patch.path, patch.blob])),
-    split: yield* splitsFound(patches, input.layers, sources),
+    ...(isStacked(ranged) ? { layers: ranged } : yield* sliced(worktree, patches, input)),
     ...(input.tickets.length === 0 ? {} : { tickets: input.tickets }),
   }
   yield* store.saveLayers(worktree.path, toStored(layers))
-  return reportOf(patches, layers, worktree.head)
+  return yield* reportNow(worktree, patches, layers)
 })
 
 type Reading = {
@@ -308,6 +430,7 @@ const withRead = (report: LayersReport, reading: Reading): LayersReport => {
 type Placing = Pick<Thread, "file" | "side" | "start" | "end" | "about">
 
 const coversThread = (layer: ReportedLayer, thread: Placing): boolean =>
+  layer.at === undefined &&
   layer.spans.some(
     (span) =>
       span.path === thread.file &&
@@ -365,8 +488,7 @@ const readReport = Effect.fn("Review.Layers.readReport")(function* (reading: Bra
   if (Option.isNone(found)) return Option.none<LayersReport>()
   const current = yield* store.state(reading.worktree.path)
   const files = reading.patches.map((patch) => ({ path: patch.path, blob: patch.blob }))
-  const outdated = yield* outdatedIn(reading.worktree, reading.patches, found.value)
-  const report = reportOf(reading.patches, found.value, reading.worktree.head, outdated)
+  const report = yield* reportNow(reading.worktree, reading.patches, found.value)
   const spans = report.layers.map((layer) => layer.spans)
   return Option.some(
     withRead(report, {
@@ -409,7 +531,8 @@ export const spansIn = Effect.fn("Review.Layers.spansIn")(function* (reading: Br
   const found = yield* storedLayers(reading.worktree)
   return Option.match(found, {
     onNone: (): ReadonlyArray<ReadonlyArray<Span>> => [],
-    onSome: (layers) => reportedLayers(reading.patches, layers).map((layer) => layer.spans),
+    onSome: (layers) =>
+      isStacked(layers.layers) ? [] : reportedLayers(reading.patches, layers).map((layer) => layer.spans),
   })
 })
 
@@ -484,13 +607,12 @@ export const read = Effect.fn("Review.Layers.read")(function* (reading: BranchRe
       summary: "",
     }
   }
-  const outdated = yield* outdatedIn(worktree, reading.patches, found.value)
-  const reported = reportedLayers(reading.patches, found.value)
+  const report = yield* reportNow(worktree, reading.patches, found.value)
   return {
-    layers: reported,
-    tickets: ticketsOf({ patches: reading.patches, layers: found.value, reported, outdated }),
-    topLevel: topLevelOf(found.value),
-    stale: found.value.head !== worktree.head || outdated.length > 0,
+    layers: report.layers,
+    tickets: report.tickets,
+    topLevel: report.topLevel,
+    stale: report.stale,
     rebased: found.value.base !== worktree.base,
     summary: found.value.summary,
   }
@@ -648,7 +770,7 @@ export const ask = Effect.fn("Review.Layers.ask")(function* (
 })
 
 const claims = (layer: ReportedLayer, file: string): boolean =>
-  layer.spans.some((span) => span.path === file)
+  layer.at === undefined && layer.spans.some((span) => span.path === file)
 
 export const vouchIn = Effect.fn("Review.Layers.vouchIn")(function* (
   reading: BranchReading,
@@ -667,15 +789,14 @@ export const vouchIn = Effect.fn("Review.Layers.vouchIn")(function* (
 
 const WHOLE = /^\d+$/
 
-export const vouchAt = Effect.fn("Review.Layers.vouchAt")(function* (
-  reading: BranchReading,
-  file: string,
-  address: string,
-  marking: Marking = {},
-) {
-  const held = yield* read(reading)
+type Held = {
+  readonly layers: ReadonlyArray<ReportedLayer>
+  readonly tickets: ReadonlyArray<ReportedTicket>
+}
+
+const positionAt = Effect.fn("Review.Layers.positionAt")(function* (held: Held, address: string) {
   const position = held.layers.findIndex((layer) => layer.address === address)
-  if (position !== -1) return yield* vouchIn(reading, file, position + 1, marking)
+  if (position !== -1) return position
   const ticket = held.tickets.find((one) => one.address === address)
   if (ticket === undefined) {
     return yield* new UnknownLayer({
@@ -691,4 +812,34 @@ export const vouchAt = Effect.fn("Review.Layers.vouchAt")(function* (
       .filter((layer) => layer.ticket === ticket.number)
       .map((layer) => ({ address: layer.address, title: layer.title })),
   })
+})
+
+export const vouchAt = Effect.fn("Review.Layers.vouchAt")(function* (
+  reading: BranchReading,
+  file: string,
+  address: string,
+  marking: Marking = {},
+) {
+  const position = yield* positionAt(yield* read(reading), address)
+  return yield* vouchIn(reading, file, position + 1, marking)
+})
+
+const narrowed = (shown: ShownPatch, layer: ReportedLayer | undefined): ShownPatch => ({
+  ...shown,
+  files: shown.files.filter((file) => layer?.files.includes(file.path) === true),
+})
+
+export const patchOf = Effect.fn("Review.Layers.patchOf")(function* (
+  based: Based,
+  address: string,
+  showing: Showing,
+) {
+  const worktree = based.worktree
+  const held = yield* read({ worktree, patches: yield* patchesIn(worktree) })
+  if (held.layers.length === 0) return yield* new NoLayers({ worktree: worktree.path })
+  const layer = held.layers[yield* positionAt(held, address)]
+  if (layer?.at === undefined || layer.from === undefined) {
+    return narrowed(yield* tagRows(worktree, yield* showPatch(based, showing)), layer)
+  }
+  return yield* between(based, { parent: layer.parent ?? "", from: layer.from, at: layer.at }, showing)
 })

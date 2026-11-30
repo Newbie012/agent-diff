@@ -2,8 +2,9 @@ import { realpath } from "node:fs/promises"
 import { Effect, Option } from "effect"
 import { parsePatches, type Patch } from "../domain/patch/index.ts"
 import { AT_ONCE, Git, type Worktree } from "../service/git/index.ts"
-import { Store } from "../service/store/index.ts"
+import { Store, type StoredLayers } from "../service/store/index.ts"
 import { BranchMoved, UnknownBase, UnknownBranch, UnknownWorktree } from "./error.ts"
+import { isStacked, movedIn } from "./stack.ts"
 import { topLevelOf } from "./tickets.ts"
 
 export const realOf = (worktree: string): Effect.Effect<string, UnknownWorktree> =>
@@ -148,6 +149,11 @@ export const reading = Effect.fn("Review.Branch.reading")(function* (
   return { worktree, patches: yield* patches(worktree) } satisfies BranchReading
 })
 
+const staleNow = Effect.fn("Review.Branch.staleNow")(function* (worktree: Worktree, layers: StoredLayers) {
+  if (!isStacked(layers.layers)) return layers.head !== worktree.head
+  return (yield* movedIn(worktree, layers)).length > 0
+})
+
 const waitingOn = Effect.fn("Review.Branch.waitingOn")(function* (worktree: Worktree) {
   const store = yield* Store
   const owed = yield* store.owed(worktree.path)
@@ -155,7 +161,7 @@ const waitingOn = Effect.fn("Review.Branch.waitingOn")(function* (worktree: Work
   return {
     unanswered: owed.reduce((total, batch) => total + batch.comments.length, 0),
     layers: Option.match(told, { onNone: () => 0, onSome: topLevelOf }),
-    stale: Option.match(told, { onNone: () => false, onSome: (layers) => layers.head !== worktree.head }),
+    stale: Option.isSome(told) && (yield* staleNow(worktree, told.value)),
   }
 })
 
