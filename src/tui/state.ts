@@ -404,6 +404,14 @@ export const sentIn = (state: TuiState, layer: ReportedLayer | undefined): Reado
 
 export const sentOn = (state: TuiState): ReadonlyArray<StagedComment> => sentIn(state, rangedLayer(state))
 
+const heldAtHead = (entry: StagedComment): boolean => entry.layerAt === undefined || entry.id !== undefined
+
+export const heldOn = (state: TuiState): ReadonlyArray<StagedComment> => {
+  const layer = rangedLayer(state)
+  if (layer?.at === undefined) return state.held.filter(heldAtHead)
+  return state.held.flatMap((entry) => (entry.layerAt === layer.at ? [asWritten(entry)] : []))
+}
+
 export const writtenLayer = (state: TuiState, entry: Pick<StagedComment, "layerAt">): number | undefined => {
   if (entry.layerAt === undefined || state.stack.length === 0) return undefined
   const at = state.layers.findIndex((layer) => layer.at === entry.layerAt)

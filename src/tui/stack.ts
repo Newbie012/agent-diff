@@ -15,6 +15,17 @@ export const writtenIn = (state: TuiState): { readonly range?: Between } => {
   return { range: { parent: layer.parent ?? "", from: layer.from, at: layer.at } }
 }
 
+export const heldIn = (state: TuiState): Pick<StagedComment, "layerAt" | "written"> => {
+  const layer = rangedLayer(state)
+  return layer?.at === undefined ? {} : { layerAt: layer.at }
+}
+
+export const rangeWritten = (state: TuiState, entry: Pick<StagedComment, "layerAt">): { readonly range?: Between } => {
+  const layer = state.layers.find((one) => entry.layerAt !== undefined && one.at === entry.layerAt)
+  if (layer?.at === undefined || layer.from === undefined) return {}
+  return { range: { parent: layer.parent ?? "", from: layer.from, at: layer.at } }
+}
+
 export const isRanged = (layer: Pick<ReportedLayer, "from" | "at"> | undefined): boolean => rangeSaid(layer).length > 0
 
 export const inLayerOrder = (layer: ReportedLayer, patches: ReadonlyArray<Patch>): ReadonlyArray<Patch> => {

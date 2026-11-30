@@ -502,7 +502,17 @@ const commands: ReadonlyArray<Written> = [
     group: DRAFTS,
     addresses: "review",
     safety: "write",
-    options: [...addressing, ...picking],
+    options: [
+      ...addressing,
+      ...picking,
+      {
+        name: "layer",
+        required: false,
+        value: "address",
+        about:
+          "Hold the comment in this layer of a stack: its lines are read in that layer's own diff, as `patch show --layer` numbers them, and `draft send` posts it where those lines sit now",
+      },
+    ],
     dataKey: "draft",
     example:
       'adiff draft add --repo . --branch their-change --file src/api.ts --start 4 --end 5 --body "why"',

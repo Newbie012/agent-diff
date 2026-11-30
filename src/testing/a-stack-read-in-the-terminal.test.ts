@@ -404,3 +404,67 @@ describe("when a reviewer marks the test read in sublayer 1.1 of the stack", () 
     expect(headerOf(await driver.screen.getFrame())).not.toContain("reviewed")
   })
 })
+
+const HELD = "is defined enough here"
+
+type Drafted = {
+  readonly body: string
+  readonly layerAt?: string
+  readonly layerLines?: { readonly side: string; readonly start: number; readonly end: number }
+}
+
+const heldInModel = async (driver: TestDriver) => {
+  const stack = await opened(driver)
+  await driver.forge.holds([{ branch: stack.name, author: "dana", head: stack.commits[2] ?? "" }])
+  await driver.screen.open(WIDE)
+  await driver.screen.untilShown("@dana")
+  await driver.screen.pressKeys(["j", "c"])
+  await driver.screen.typeText(HELD)
+  await driver.screen.pressCtrl("s")
+  return stack
+}
+
+describe("when a reviewer holds a note for the author in sublayer 1.1 of somebody else's stack", () => {
+  test("then draft list names sublayer 1.1's commit and the line the note was written on in its diff", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+
+    // ACT
+    const stack = await heldInModel(driver)
+
+    // ASSERT
+    const listed = await driver.app.run(["draft", "list", "--repo", driver.repoPath, "--branch", stack.name])
+    const drafts = (listed.envelope as { drafts: ReadonlyArray<Drafted> }).drafts
+    expect(drafts.map(({ body, layerAt, layerLines }) => ({ body, layerAt, layerLines }))).toEqual([
+      { body: HELD, layerAt: stack.commits[0], layerLines: { side: "new", start: 2, end: 2 } },
+    ])
+  })
+
+  test("then sublayer 1.1's diff shows the held note under the line it was written on", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    await heldInModel(driver)
+
+    // ACT
+    const frame = await driver.screen.getFrame()
+
+    // ASSERT
+    const diff = diffOf(frame)
+    expect(diff).toContain(HELD)
+    expect(diff.indexOf(HELD)).toBeGreaterThan(diff.indexOf("toBeDefined()"))
+  })
+
+  test("then sublayer 1.2's diff of the same test does not show the held note", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    await heldInModel(driver)
+
+    // ACT
+    await driver.screen.pressKeys(["]", "]"])
+
+    // ASSERT
+    const frame = await driver.screen.getFrame()
+    expect(headerOf(frame)).toContain("in layer 1.2")
+    expect(diffOf(frame)).not.toContain(HELD)
+  })
+})
