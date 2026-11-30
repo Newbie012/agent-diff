@@ -370,6 +370,45 @@ all of them are. In the answer, `layers` lists what the reviewer reads, in order
 up. A layer number elsewhere in the answer (`outdated[].layer`, `split[].layers`) is a position in
 that `layers` list, counting from 1: read its `address` to find it in your document.
 
+### A stack of pull requests, one layer each
+
+When you ship the work as a stack of pull requests, give each pull request's layer a `ref`: the
+branch or commit that pull request ends at. That layer then shows its own diff, from the ref before
+it to its own, so a file two pull requests both write reads whole in each of them:
+
+```json
+{
+  "summary": "Team invitations as three pull requests.",
+  "layers": [
+    {
+      "title": "Team invitations",
+      "note": "An owner invites a teammate by email.",
+      "layers": [
+        { "title": "Invitation model", "ref": "invites-1-model" },
+        { "title": "Send the email", "ref": "invites-2-mail" }
+      ]
+    },
+    { "title": "Accept flow", "ref": "invites-3-accept" }
+  ]
+}
+```
+
+- Every layer that holds code carries a `ref`, or none does. Mixing them is refused as
+  `MixedLayers`. A layer that holds sublayers carries no `ref`; its sublayers do.
+- A layer starts at the `ref` of the layer before it, and the first starts at the review's base.
+  Give the first layer a `parent` when the stack starts somewhere else. A later layer whose `parent`
+  is not the `ref` before it is refused as `StackGap`, and a ref that does not resolve as
+  `UnknownRef`.
+- Spans are optional. Without them the layer reads its files in adiff's order. With them, they count
+  lines in that layer's own diff (`adiff patch show --layer 1.2`) and set the reading order inside
+  it; `uncovered` names what they leave out, each run with its layer's `address`.
+- adiff guesses a review's base as the nearest branch below the one under review, so when the
+  lower pull requests are branches, set the base to the bottom of the stack first:
+  `adiff base set --repo . --branch invites-3-accept --base main`.
+- `layers show` answers each layer's `ref`, `parent`, `at` and `from`, the commits its range runs
+  between. `stackEnd` says the last ref stops short of the branch's head. Once a ref moves, `stale`
+  is true and `moved` names the layers to set again.
+
 Rules that make a layers worth reading:
 
 - **Order is the point.** Layer 1 is what the reader must understand before layer 2 makes sense.

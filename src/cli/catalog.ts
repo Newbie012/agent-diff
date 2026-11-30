@@ -443,7 +443,7 @@ const commands: ReadonlyArray<Written> = [
         required: true,
         value: "path|-",
         about:
-          "The document, as a file path or - to read stdin: {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"note\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}. A layer may carry blocks instead of spans, interleaving {\"kind\":\"prose\",\"markdown\":\"…\"} with {\"kind\":\"code\",\"path\":\"…\",\"start\":1,\"end\":9}. Lines count on the new side, and a span holds the lines removed between them; a span with \"side\":\"old\" holds removed lines by their old line numbers. A layer may hold sublayers instead of code: {\"title\":\"…\",\"note\":\"…\",\"layers\":[…]} with two or more layers inside, each with its own spans or blocks and no layers of its own",
+          "The document, as a file path or - to read stdin: {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"note\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}. A layer may carry blocks instead of spans, interleaving {\"kind\":\"prose\",\"markdown\":\"…\"} with {\"kind\":\"code\",\"path\":\"…\",\"start\":1,\"end\":9}. Lines count on the new side, and a span holds the lines removed between them; a span with \"side\":\"old\" holds removed lines by their old line numbers. A layer may hold sublayers instead of code: {\"title\":\"…\",\"note\":\"…\",\"layers\":[…]} with two or more layers inside, each with its own spans or blocks and no layers of its own. For a stack of pull requests, give every layer that holds code a \"ref\", the branch or commit its pull request ends at: it then shows its own diff from the ref before it, or from \"parent\" when given, and its spans are optional and count lines in that diff",
       },
     ],
     dataKey: "layers",
@@ -452,7 +452,8 @@ const commands: ReadonlyArray<Written> = [
   {
     name: "layers show",
     audience: "anyone",
-    about: "The layers of a review, with the hunks no layer claims",
+    about:
+      "The layers of a review, with the hunks no layer claims. In a stack, each layer's range, `stackEnd` when the last ref stops short of the head, and `moved` for refs that moved since",
     group: ANSWER_COMMENTS,
     addresses: "review",
     safety: "read",

@@ -133,9 +133,9 @@ describe("when an agent writes a stack whose second pull request edits the test 
     // ASSERT
     const files = filesOf(shown.envelope)
     expect(files.map((file) => file.path).toSorted()).toEqual(["src/invite.test.ts", "src/mail.ts"])
-    const test = files.find((file) => file.path === "src/invite.test.ts")
-    expect(test?.status).toBe("changed")
-    expect({ added: test?.added, removed: test?.removed }).toEqual({ added: 2, removed: 1 })
+    const edited = files.find((file) => file.path === "src/invite.test.ts")
+    expect(edited?.status).toBe("changed")
+    expect({ added: edited?.added, removed: edited?.removed }).toEqual({ added: 2, removed: 1 })
   })
 
   test("then layers show counts each ranged layer's files and lines from that layer's own diff", async () => {

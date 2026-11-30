@@ -3,7 +3,9 @@
 > A layer can name the commits it explains, so a stack of pull requests reads as one review: a
 > ticket per layer, a pull request per sublayer, and each sublayer showing its own diff.
 
-- **Status:** `accepted`
+- **Status:** `active` — adiff records ranges, checks them, and answers each ranged layer's diff on
+  the command surface. Comments and read marks in a ranged layer, the terminal and the page are
+  still to come.
 - **Owner:** TBD
 - **Last updated:** 2026-11-30
 
@@ -72,21 +74,32 @@ and a comment written there anchors to the head.
 - **A layer may carry `ref` and `parent`.** `ref` is a commit, or a branch read when the document
   is set, that the layer ends at. `parent` is where it starts; without one it starts at the `ref`
   of the layer before it in reading order, and the first ranged layer starts at the review's base.
-  `layers set` records both names and the commits they resolved to.
+  `layers set` records both names and the commits they resolved to, and `layers set` and
+  `layers show` give every ranged layer back with `ref`, `parent`, `at`, the commit `ref` resolved
+  to, and `from`, the commit `parent` resolved to. A `ref` or `parent` that does not resolve is
+  refused as `UnknownRef`, naming the layer by its address and title, and the name it gave. A
+  `parent` without a `ref` is refused as `MalformedLayers`.
 - **A document is stacked or sliced, never both.** When any layer carries a `ref`, every layer that
   holds code must carry one, or `layers set` refuses with `MixedLayers`, naming the layers without
   one. A ticket carries none; its sublayers do.
-- **A stack has no gaps.** A layer whose `parent` is not the `ref` before it is refused with
-  `StackGap`, naming both layers and both commits, unless it says `"parent"` itself. A stack whose
-  last `ref` is not the branch's head is set, and `layers show` reports `stackEnd` with both
-  commits, so a reviewer knows the stack stops short of the branch.
+- **A stack has no gaps.** A layer after the first whose `parent` resolves to another commit than
+  the `ref` before it is refused with `StackGap`, naming both layers and both commits. The first
+  ranged layer may name any `parent`, for a stack that starts above the review's base. A stack
+  whose last `ref` is not the branch's head is set, and `layers show` reports `stackEnd` with the
+  last `ref`, its commit `at` and the branch's `head`, so a reviewer knows the stack stops short of
+  the branch.
 - **A ranged layer's diff is `parent..ref`.** `patch show --layer <address>` answers it in the same
-  shape as the branch's patch. The layer's `files`, `added` and `removed` are that diff's.
+  shape as the branch's patch, with `base` the layer's `parent`, `mergeBase` its `from` and `head`
+  its `at`. The layer's `files`, `added` and `removed` are that diff's: every file it changes, the
+  ones its spans name first, and every line it adds and removes. For a layer without a range,
+  `--layer` answers the branch's patch of the files that layer names.
 - **Spans in a ranged layer are in its own diff's line numbers.** They order the reading inside the
-  layer and are optional; a ranged layer with no spans reads its files in adiff's order. Coverage
-  is counted per ranged layer against its own diff: `uncovered` names the rows of that diff its
-  spans leave out, each with its layer's address. A stack has no `not in any layer` layer, since
-  every commit of the stack sits in exactly one range.
+  layer and are optional; a ranged layer with no spans reads its files in adiff's order and covers
+  its whole diff. Coverage is counted per ranged layer against its own diff, with the
+  [side](CONTEXT.md#side) rule of PRD 006: `uncovered` names the rows of that diff its spans leave
+  out, each with its layer's `address`. A stack has no `not in any layer` layer, since every commit
+  of the stack sits in exactly one range. A stack is not checked for split functions, and `shared`
+  is 0, because no two ranged layers read the same diff.
 - **A comment written in a ranged layer anchors to the file at its `ref`.** `comment send` takes
   `--layer <address>`, and lines are read in that layer's diff. `comment list` and `comment take`
   report the comment where it sits at the branch's head, as for any comment, plus `layerAddress`,
@@ -94,11 +107,15 @@ and a comment written there anchors to the head.
 - **A file is marked read in a ranged layer at its blob at `ref`.** `file review --layer` takes the
   address as today. The mark lapses when the layer's `ref` resolves to a commit whose blob for that
   file differs, as a force-push does.
-- **A stacked document goes stale when a `ref` moves.** `layers show` reports `stale` and names the
-  layers whose `ref` now resolves to another commit than the one recorded. Their spans are not
-  checked against the new code until the agent sets the layers again.
+- **A stacked document goes stale when a `ref` moves.** `layers show` reports `stale` and `moved`,
+  which names each layer whose `ref` now resolves to another commit than the one recorded: its
+  `address`, `title`, `ref`, the commit it `was` and the one it is `now`. A commit on top of the
+  last `ref` leaves the stack current, and reported by `stackEnd`. Its layers' diffs stay the
+  recorded commits' diffs, and their spans are not checked against the new code until the agent
+  sets the layers again. The branch list marks the stack stale by the same rule.
 - **Files mode is the branch's diff.** In a stacked review the file tree and its comments work on
-  the branch's base-to-head diff exactly as they do without layers.
+  the branch's base-to-head diff exactly as they do without layers: `patch show` without `--layer`
+  answers that diff with no row tagged with a layer.
 
 ### Deferred decisions
 
@@ -109,6 +126,10 @@ and a comment written there anchors to the head.
   over part of a stack's final diff.
 - **Branches as refs that move after `layers set`.** Recorded and reported as stale; following a
   branch automatically waits until stale stacks turn out to be common.
+- **A stack whose lower pull requests are branches.** adiff guesses a review's base as the nearest
+  branch below the one under review, so the base of a stack of branches is the pull request under
+  the top one. Until adiff reads the stack when it guesses the base, the agent sets the base to the
+  stack's bottom with `adiff base set`.
 
 ## Testing Decisions
 

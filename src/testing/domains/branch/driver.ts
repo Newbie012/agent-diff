@@ -72,11 +72,11 @@ export class BranchTestDriver {
     this.state.tracer.cannotReplay("a branch built as a stack of commits")
     const created = await this.create({ ...(options.name === undefined ? {} : { name: options.name }), files: options.files ?? [] })
     const commits: Array<string> = []
-    for (const [at, pull] of options.commits.entries()) {
+    await series([...options.commits.entries()], async ([at, pull]) => {
       await series(pull.files, (file) => this.write(created.worktree, file.path, file.lines))
       await this.commit(created, pull.message ?? `pull request ${at + 1}`)
       commits.push(await this.getHead(created))
-    }
+    })
     return { ...created, commits }
   }
 
