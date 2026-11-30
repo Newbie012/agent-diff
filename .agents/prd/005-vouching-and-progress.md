@@ -90,6 +90,12 @@ Where the record is written ([PRD 004](004-comment-delivery.md)); the blob itsel
   A layer is read when its own runs are,
   and the file itself is read when every layer's runs of it are, which is when the file list ticks it
   and the count at the top counts it. Unmarking one layer's runs takes the file back out.
+- **In a stack, a file is read once per pull request.** A ranged layer shows its own diff, so
+  `file review --layer` on one records the file's blob at that layer's `ref`, kept per `ref` and
+  file, apart from the branch's marks. That layer reads the file as read while the `ref` still gives
+  the file that blob, so a force-push that changes the file lapses the mark. `review progress` keeps
+  counting the branch's files and adds `stack`: `total`, one entry per file per ranged layer, and
+  `read`, how many of them are read now ([PRD 017](017-a-stack-in-one-review.md)).
 - **Progress reports the vouched paths, the changed ones and the branch's total file count**, so
   the caller can render a fraction without a second call.
 - **Progress names the files that changed since they were marked.** A lapsed vouch used to vanish:

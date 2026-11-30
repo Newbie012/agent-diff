@@ -61,7 +61,7 @@ const baseOf: OptionSpec = {
   required: false,
   value: "ref",
   about:
-    "Ref to diff against, instead of the one this branch is stacked on. `auto` asks for the stacked parent explicitly",
+    "Ref to diff against, instead of the one this branch is stacked on, or the bottom of the stack its layers name. `auto` asks for that guess explicitly",
 }
 
 export const based: ReadonlyArray<OptionSpec> = [...addressing, baseOf]
@@ -258,7 +258,7 @@ const commands: ReadonlyArray<Written> = [
         required: false,
         value: "address",
         about:
-          "Mark the file read in this layer only, when more than one layer claims it: a layer's number counting from 1, or a sublayer's address such as 2.2",
+          "Mark the file read in this layer only, when more than one layer claims it: a layer's number counting from 1, or a sublayer's address such as 2.2. In a stack, the file is marked at its version at that layer's ref",
       },
       {
         name: "blob",
@@ -305,7 +305,7 @@ const commands: ReadonlyArray<Written> = [
     name: "review progress",
     audience: "anyone",
     about:
-      "Which files of a review are marked reviewed, which changed since they were marked and by how much, and how many files there are",
+      "Which files of a review are marked reviewed, which changed since they were marked and by how much, and how many files there are. In a stack, `stack` counts one entry per file per layer and how many are read",
     group: READ_A_BRANCH,
     addresses: "review",
     safety: "read",
@@ -322,7 +322,17 @@ const commands: ReadonlyArray<Written> = [
     group: WRITE_COMMENTS,
     addresses: "review",
     safety: "write",
-    options: [...addressing, ...picking],
+    options: [
+      ...addressing,
+      ...picking,
+      {
+        name: "layer",
+        required: false,
+        value: "address",
+        about:
+          "Write the comment in this layer of a stack: its lines are read in that layer's own diff, as `patch show --layer` numbers them, and the agent takes it where those lines sit now",
+      },
+    ],
     dataKey: "batch",
     example:
       'adiff comment send --repo . --branch add-invitations --file src/api.ts --start 4 --end 5 --body "why"',

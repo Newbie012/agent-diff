@@ -10,7 +10,7 @@ export * as Draft from "./drafts.ts"
 export * as Search from "./search.ts"
 export * as Pull from "./pulls.ts"
 export type { Based, Basis, BranchReading, BranchSummary } from "./branches.ts"
-export type { Ranged, ShownFile, ShownHunk, ShownPatch, ShownRow, ShownScope, Showing } from "./patches.ts"
+export type { Between, Ranged, ShownFile, ShownHunk, ShownPatch, ShownRow, ShownScope, Showing } from "./patches.ts"
 export type { CommentRequest, PendingComment, ReplyRequest, Turn, Written } from "./comments.ts"
 export type {
   AnswerRequest,
@@ -22,7 +22,7 @@ export type {
 } from "./threads.ts"
 export type { AcceptRequest, Remark as ReportedRemark, RemarkState } from "./remarks.ts"
 export type { Marking, ProgressReport, SinceReview, VouchReport } from "./vouching.ts"
-export type { LayersReport, ReportedLayer } from "./layers.ts"
+export type { LayersReport, ReportedLayer, StackProgress } from "./layers.ts"
 export type { ReportedTicket } from "./tickets.ts"
 export type { Dispatched, DraftRequest, ReportedDraft, Rewrite } from "./drafts.ts"
 export type { Match, Searched } from "./search.ts"

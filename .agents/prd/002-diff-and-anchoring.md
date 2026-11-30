@@ -68,6 +68,10 @@ Reading the diff from git ([PRD 001](001-branch-discovery.md)); drawing it
   later be compared with the file as it is now. A comment is usually written before the commit that
   holds its code, and a rebase can drop that commit, so the commit the comment was made on is not
   enough.
+- **A comment written in a ranged layer keeps the file's version at that layer's `ref`.** Its lines
+  are counted in the layer's own diff, so the version they name is the file at the commit the layer
+  ends at, or at its `parent` for removed lines ([PRD 017](017-a-stack-in-one-review.md)). It is
+  followed forward to the head like any other anchor.
 - **An anchor is read back by following its lines through git's diff.** adiff diffs the version the
   comment was written on against the file now, the way pull request forges do. A commented line
   that diff leaves alone moves by the lines added and removed above it, exactly. A comment written

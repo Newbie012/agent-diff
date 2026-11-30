@@ -46,6 +46,7 @@ export type Thread = {
   readonly turns: ReadonlyArray<ThreadTurn>
   readonly settled: boolean
   readonly layers?: ReadonlyArray<number>
+  readonly layerAt?: string
   readonly doing?: ThreadDoing
 }
 
@@ -207,6 +208,7 @@ const threadOf = (held: Held, replies: ReadonlyArray<Held>, conversation: Conver
     answers: mine.map(answerOf),
     turns,
     settled,
+    ...(comment.anchor.at === undefined ? {} : { layerAt: comment.anchor.at }),
     ...(doing === undefined ? {} : { doing }),
   }
 }

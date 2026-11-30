@@ -37,4 +37,5 @@ export const emptyBranchState: BranchState = {
   dismissed: {},
   seen: {},
   doing: {},
+  rangeMarks: {},
 }

@@ -9,9 +9,9 @@ import {
   type StoreUnwritable,
 } from "../service/store/index.ts"
 import { UnknownComment } from "./error.ts"
-import { realOf, type BranchReading } from "./branches.ts"
-import { anchorWith } from "./patches.ts"
-import { placedAll, versionOf } from "./placing.ts"
+import { patches as patchesIn, realOf, worktreeAt, type BranchReading } from "./branches.ts"
+import { anchorWith, type Between } from "./patches.ts"
+import { placedAll, versionAt, versionOf } from "./placing.ts"
 
 const POLL = "500 millis"
 
@@ -26,6 +26,7 @@ export type CommentRequest = {
   readonly remark?: string | undefined
   readonly theirs?: boolean | undefined
   readonly draft?: string | undefined
+  readonly range?: Between | undefined
 }
 
 export type ReplyRequest = {
@@ -62,6 +63,7 @@ export type PendingComment = {
   readonly thread?: ReadonlyArray<Turn> | undefined
   readonly theirs?: boolean | undefined
   readonly draft?: string | undefined
+  readonly layerAt?: string | undefined
 }
 
 export type Written = readonly [CommentRequest, ...ReadonlyArray<CommentRequest>]
@@ -249,6 +251,7 @@ const flatten = (batches: ReadonlyArray<Batch>): ReadonlyArray<PendingComment> =
       replyTo: comment.replyTo,
       ...(comment.theirs === true ? { theirs: true } : {}),
       ...(comment.draft === undefined ? {} : { draft: comment.draft }),
+      ...(comment.anchor.at === undefined ? {} : { layerAt: comment.anchor.at }),
     })),
   )
 
@@ -283,8 +286,11 @@ export const submitMany = Effect.fn("Review.Comment.submitMany")(function* (
 ) {
   const store = yield* Store
   const anchoring = Effect.fn("Review.Comment.anchoring")(function* (request: CommentRequest) {
-    const { patch, anchor: anchored } = yield* anchorWith(worktree, request)
-    const version = yield* versionOf(worktree, patch, anchored.side)
+    const { range } = request
+    const { patch, anchor: written } = yield* anchorWith(worktree, request, range)
+    const anchored = range === undefined ? written : { ...written, at: range.at }
+    const version =
+      range === undefined ? yield* versionOf(worktree, patch, written.side) : yield* versionAt(worktree, range, patch, written.side)
     return {
       id: request.id,
       anchor: Option.match(version, { onNone: () => anchored, onSome: (kept) => ({ ...anchored, version: kept }) }),
@@ -361,9 +367,15 @@ const threadBefore = (
 
 type Over = { readonly at: number; readonly room: number }
 
+const layerWritten = (layers: ReadonlyArray<Layer>, comment: PendingComment): number | undefined => {
+  const at = layers.findIndex((layer) => layer.range !== undefined && layer.range.at === comment.layerAt)
+  return at === -1 ? undefined : at
+}
+
 const layerOver = (layers: ReadonlyArray<Layer>, comment: PendingComment): number | undefined => {
+  if (comment.layerAt !== undefined) return layerWritten(layers, comment)
   const over = layers.flatMap((layer, at) =>
-    codeBlocks(layer)
+    (layer.range === undefined ? codeBlocks(layer) : [])
       .filter(
         (block) =>
           block.path === comment.file &&
@@ -401,12 +413,25 @@ const namedBy = (held: Held, at: number): { layer?: string; layerAddress?: strin
   }
 }
 
+const atHead = Effect.fn("Review.Comment.atHead")(function* (
+  resolved: string,
+  owed: ReadonlyArray<PendingComment>,
+) {
+  const ranged = owed.filter((one) => one.layerAt !== undefined)
+  if (ranged.length === 0) return owed
+  const worktree = yield* worktreeAt(resolved)
+  const placed = yield* placedNow({ worktree, patches: yield* patchesIn(worktree) }, ranged)
+  const byId = new Map(placed.map((one) => [one.id, one]))
+  return owed.map((one) => byId.get(one.id) ?? one)
+})
+
 const dressed = Effect.fn("Review.Comment.dressed")(function* (
   resolved: string,
   batches: ReadonlyArray<Batch>,
 ) {
   const store = yield* Store
-  const owed = flatten(batches)
+  const written = flatten(batches)
+  const owed = yield* atHead(resolved, written).pipe(Effect.orElseSucceed(() => written))
   if (owed.length === 0) return owed
   const held = yield* layersOn(resolved)
   const under = (one: PendingComment): PendingComment => {
@@ -444,7 +469,7 @@ const REPLACED: Waited = { comments: [], replaced: true }
 
 const listened = (
   listen: Listen,
-): Effect.Effect<Waited, StoreUnreadable | StoreUnwritable, Store> =>
+): Effect.Effect<Waited, StoreUnreadable | StoreUnwritable, Store | Git> =>
   Effect.gen(function* () {
     const store = yield* Store
     const at = new Date().toISOString()

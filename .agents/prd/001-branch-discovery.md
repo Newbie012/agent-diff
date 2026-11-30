@@ -102,6 +102,10 @@ Each branch reports:
   base does not move during a review and retyping it on every command invites the two to disagree.
   `base set` records it, `base clear` returns the branch to detection. A recorded base beats
   detection; `--base` beats both, for the one command it is passed to.
+- **A stack of pull requests is based at its bottom.** When the branch's layers are a stack
+  ([PRD 017](017-a-stack-in-one-review.md)), the first ranged layer's `parent` is the base instead
+  of the guess, because the guess would be the pull request under the top one. The order is
+  `--base`, then a recorded base, then the stack's bottom, then detection.
 - **The base can be set where the diff is read.** A reviewer who can see that the base is wrong —
   the row says so — had to leave the terminal, remember a command and come back. `b` opens the refs
   this repository has, newest first, narrowed by typing; return records the one under the cursor and

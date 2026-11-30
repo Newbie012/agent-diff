@@ -3,9 +3,7 @@
 > A layer can name the commits it explains, so a stack of pull requests reads as one review: a
 > ticket per layer, a pull request per sublayer, and each sublayer showing its own diff.
 
-- **Status:** `active` — adiff records ranges, checks them, and answers each ranged layer's diff on
-  the command surface. Comments and read marks in a ranged layer, the terminal and the page are
-  still to come.
+- **Status:** `accepted`
 - **Owner:** TBD
 - **Last updated:** 2026-11-30
 
@@ -38,6 +36,9 @@ read marks and the layer notes work as they do for any layer.
 
 The whole branch stays one press away. Files mode shows the branch's final diff as it does today,
 and a comment written there anchors to the head.
+
+Built so far: ranges, their checks, each ranged layer's diff, and comments, read marks and the base
+on the command surface. The terminal and the page are still to come.
 
 ## User Stories
 
@@ -73,7 +74,9 @@ and a comment written there anchors to the head.
 
 - **A layer may carry `ref` and `parent`.** `ref` is a commit, or a branch read when the document
   is set, that the layer ends at. `parent` is where it starts; without one it starts at the `ref`
-  of the layer before it in reading order, and the first ranged layer starts at the review's base.
+  of the layer before it in reading order. The first ranged layer without a `parent` starts at the
+  base set with `adiff base set`, or, when none is set, at the nearest branch below its own `ref`,
+  which is the default branch when no other branch sits below the stack.
   `layers set` records both names and the commits they resolved to, and `layers set` and
   `layers show` give every ranged layer back with `ref`, `parent`, `at`, the commit `ref` resolved
   to, and `from`, the commit `parent` resolved to. A `ref` or `parent` that does not resolve is
@@ -101,12 +104,30 @@ and a comment written there anchors to the head.
   of the stack sits in exactly one range. A stack is not checked for split functions, and `shared`
   is 0, because no two ranged layers read the same diff.
 - **A comment written in a ranged layer anchors to the file at its `ref`.** `comment send` takes
-  `--layer <address>`, and lines are read in that layer's diff. `comment list` and `comment take`
-  report the comment where it sits at the branch's head, as for any comment, plus `layerAddress`,
-  `layer`, `ticket` and `at`, the `ref` commit it was written on.
+  `--layer <address>`, and its lines, given as `--start`/`--end` or `--from`/`--to`, are read in
+  that layer's diff, as `patch show --layer` numbers them. A comment on removed lines anchors to the
+  file at the layer's `parent`. `comment take` and `comment list` report the comment where it sits
+  at the branch's head, followed there as any comment is (PRD 002), plus `layerAddress`, `layer`,
+  `ticket` and `layerAt`, the commit the layer's `ref` resolved to when the comment was written.
+  The name is `layerAt` because `at` already says when the comment was sent. Replies, answers and
+  settling work by id, as for any comment.
+- **A thread written in a ranged layer belongs to that layer.** It counts in that layer's `open`
+  and `stand` in `layers show`, and in no other layer's, while that layer still ends at the commit
+  the comment was written on. A comment written in files mode belongs to no ranged layer.
 - **A file is marked read in a ranged layer at its blob at `ref`.** `file review --layer` takes the
-  address as today. The mark lapses when the layer's `ref` resolves to a commit whose blob for that
-  file differs, as a force-push does.
+  address as today, and the file must be one that layer's diff changes. The mark is kept per `ref`
+  and file, and that layer's `read` in `layers show` lists the file while its blob at the commit
+  the `ref` resolves to now is the one marked. A force-push that gives the file another blob there
+  lapses the mark, before the layers are set again. A mark in one ranged layer marks the file in no
+  other layer, and never in files mode.
+- **Progress counts a stack per layer.** In a stacked review `review progress` adds `stack`: its
+  `total` is one entry per file per ranged layer, summed over the layers, and its `read` is how many
+  of those entries are marked read now. `reviewed`, `changed` and `total` stay the branch's files in
+  files mode.
+- **A stacked document sets the review's base.** With no base given by `--base` or set with
+  `adiff base set`, the review's base is the first ranged layer's `parent`, so files mode and the
+  first layer both start at the stack's bottom. A base the reviewer gives with `--base` or sets with
+  `adiff base set` wins over it.
 - **A stacked document goes stale when a `ref` moves.** `layers show` reports `stale` and `moved`,
   which names each layer whose `ref` now resolves to another commit than the one recorded: its
   `address`, `title`, `ref`, the commit it `was` and the one it is `now`. A commit on top of the
@@ -126,10 +147,6 @@ and a comment written there anchors to the head.
   over part of a stack's final diff.
 - **Branches as refs that move after `layers set`.** Recorded and reported as stale; following a
   branch automatically waits until stale stacks turn out to be common.
-- **A stack whose lower pull requests are branches.** adiff guesses a review's base as the nearest
-  branch below the one under review, so the base of a stack of branches is the pull request under
-  the top one. Until adiff reads the stack when it guesses the base, the agent sets the base to the
-  stack's bottom with `adiff base set`.
 
 ## Testing Decisions
 
@@ -138,8 +155,12 @@ and a comment written there anchors to the head.
   and the terminal's rail and diff show.
 - A file the stack writes twice reads whole in each sublayer.
 - A comment written in a sublayer is taken by the agent at its head lines with the sublayer's
-  address, and settles by id.
+  address, and settles by id. A file the stack writes twice takes a comment in the earlier
+  sublayer at that sublayer's lines.
+- A file marked read in a sublayer counts in that sublayer only.
 - A force-pushed sublayer lapses its marks and reads as stale.
+- A stack of branches gets the stack's bottom as its base, and a base set with `adiff base set`
+  wins.
 - Each refusal (`MixedLayers`, `StackGap`, a `ref` that does not resolve) names the layer.
 
 ## Out of Scope
@@ -157,3 +178,10 @@ and a comment written there anchors to the head.
    has one way to read it.
 3. **The layers rail is the stack; files mode is the whole branch.** Both stay one press apart in
    the terminal and on the page.
+4. **A stack's progress sits beside the branch's.** `review progress` keeps counting the branch's
+   files in files mode and adds `stack` for the layers, because a reviewer reads a file once per
+   pull request that changes it, and a mark at one pull request's version says nothing about the
+   head's.
+5. **The stack's bottom is the review's base unless the reviewer says otherwise.** Guessing the
+   nearest branch would base a stack of branches on the pull request under the top one, so a
+   stacked document's first `parent` beats the guess, and a base the reviewer gives beats both.

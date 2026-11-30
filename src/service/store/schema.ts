@@ -10,6 +10,7 @@ const Anchor = Schema.Struct({
   start: Schema.Int,
   end: Schema.Int,
   version: Schema.optionalKey(Schema.String),
+  at: Schema.optionalKey(Schema.String),
 })
 
 export const StoredComment = Schema.Struct({
@@ -73,6 +74,7 @@ export const BranchState = Schema.Struct({
   dismissed: Stamps.pipe(noStamps),
   seen: Stamps.pipe(noStamps),
   doing: Doing.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  rangeMarks: Stamps.pipe(noStamps),
 })
 
 const StoredSaid = Schema.Struct({

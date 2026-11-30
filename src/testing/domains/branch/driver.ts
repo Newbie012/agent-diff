@@ -19,6 +19,12 @@ export type StackedFile = {
 
 export type StackedCommit = {
   readonly message?: string
+  readonly branch?: string
+  readonly files: ReadonlyArray<StackedFile>
+}
+
+export type ForcePush = {
+  readonly branch: string
   readonly files: ReadonlyArray<StackedFile>
 }
 
@@ -76,8 +82,21 @@ export class BranchTestDriver {
       await series(pull.files, (file) => this.write(created.worktree, file.path, file.lines))
       await this.commit(created, pull.message ?? `pull request ${at + 1}`)
       commits.push(await this.getHead(created))
+      if (pull.branch !== undefined) await this.state.git(created.worktree, ["branch", pull.branch])
     })
     return { ...created, commits }
+  }
+
+  async forcePush(stack: CreatedStack, push: ForcePush): Promise<string> {
+    this.state.tracer.cannotReplay("a branch of a stack rewritten after the world was built")
+    const aside = join(dirname(this.state.repo), `${push.branch}-rewritten`)
+    await this.state.git(stack.worktree, ["worktree", "add", "-q", aside, push.branch])
+    await series(push.files, (file) => this.write(aside, file.path, file.lines))
+    await this.state.git(aside, ["add", "-A"])
+    await this.state.git(aside, ["commit", "-q", "--amend", "--no-edit"])
+    const moved = (await this.state.git(aside, ["rev-parse", "HEAD"])).trim()
+    await this.state.git(stack.worktree, ["worktree", "remove", "--force", aside])
+    return moved
   }
 
   async switchTo(branch: CreatedBranch, name: string): Promise<void> {

@@ -77,6 +77,7 @@ import {
   Search,
   Thread,
   Vouch,
+  type Between,
   type Showing,
 } from "./review/index.ts"
 import { banner, help, helpFor, helpUnder, usageOf, version } from "./cli/help.ts"
@@ -152,13 +153,14 @@ const baseClear = Effect.fn("Main.baseClear")(function* (options: Options) {
   yield* answer(options, { base: report })
 })
 
-const rangeIn = Effect.fn("Main.rangeIn")(function* (options: Options, worktree: Worktree) {
+const rangeIn = Effect.fn("Main.rangeIn")(function* (options: Options, worktree: Worktree, range?: Between) {
   const file = yield* required(options, "file")
   if (options["from"] !== undefined || options["to"] !== undefined) {
     return yield* Diff.picked(worktree, {
       file,
       from: yield* spot(options, "from"),
       to: yield* spot(options, options["to"] === undefined ? "from" : "to"),
+      range,
     })
   }
   return {
@@ -169,13 +171,20 @@ const rangeIn = Effect.fn("Main.rangeIn")(function* (options: Options, worktree:
   }
 })
 
+const layerRange = Effect.fn("Main.layerRange")(function* (options: Options, worktree: Worktree) {
+  if (options["layer"] === undefined) return undefined
+  return Option.getOrUndefined(yield* Layers.rangeAt(worktree, yield* layerAddress(options, "layer")))
+})
+
 const commentSend = Effect.fn("Main.commentSend")(function* (options: Options) {
   const worktree = yield* worktreeIn(options)
+  const range = yield* layerRange(options, worktree)
   const batch = yield* Comment.submit(worktree, {
-    ...(yield* rangeIn(options, worktree)),
+    ...(yield* rangeIn(options, worktree, range)),
     body: yield* text(options, "body"),
     id: options["id"] ?? randomUUID(),
     at: stamp(options),
+    range,
   })
   yield* answer(options, { batch })
 })
@@ -408,11 +417,13 @@ const fileReview = Effect.fn("Main.fileReview")(function* (options: Options) {
 const reviewStatus = Effect.fn("Main.reviewStatus")(function* (options: Options) {
   const reading = yield* readingIn(options)
   const report = yield* Vouch.progress(reading, yield* Layers.spansIn(reading))
+  const stack = yield* Layers.stackProgress(reading)
   yield* answer(options, {
     reviewed: report.vouched,
     changed: report.changed,
     since: report.since,
     total: report.total,
+    ...Option.match(stack, { onNone: () => ({}), onSome: (found) => ({ stack: found }) }),
   })
 })
 
