@@ -31,9 +31,24 @@ export type Ranged = {
   readonly side: Side
 }
 
-const wholeFile = Effect.fn("Review.Diff.wholeFile")(function* (worktree: Worktree, file: string) {
-  const only = yield* patchesIn(worktree, WHOLE_FILE, file)
-  const found = only.length > 0 ? only : yield* patchesIn(worktree, WHOLE_FILE)
+export type Between = {
+  readonly parent: string
+  readonly from: string
+  readonly at: string
+}
+
+const wholeBetween = Effect.fn("Review.Diff.wholeBetween")(function* (worktree: Worktree, range: Between) {
+  const git = yield* Git
+  return parsePatches(yield* git.between(worktree, range.from, range.at, WHOLE_FILE))
+})
+
+const wholeFile = Effect.fn("Review.Diff.wholeFile")(function* (
+  worktree: Worktree,
+  file: string,
+  range?: Between,
+) {
+  const only = range === undefined ? yield* patchesIn(worktree, WHOLE_FILE, file) : yield* wholeBetween(worktree, range)
+  const found = only.length > 0 || range !== undefined ? only : yield* patchesIn(worktree, WHOLE_FILE)
   return yield* Option.match(findPatch(found, file), {
     onNone: () => new UnknownFile({ file, known: found.map((candidate) => candidate.path) }),
     onSome: Effect.succeed,
@@ -42,7 +57,12 @@ const wholeFile = Effect.fn("Review.Diff.wholeFile")(function* (worktree: Worktr
 
 export type Spot = { readonly side: Side; readonly line: number }
 
-export type Picked = { readonly file: string; readonly from: Spot; readonly to: Spot }
+export type Picked = {
+  readonly file: string
+  readonly from: Spot
+  readonly to: Spot
+  readonly range?: Between | undefined
+}
 
 const rowAt = (patch: Patch, spot: Spot): number =>
   patch.rows.findIndex((row) =>
@@ -50,7 +70,7 @@ const rowAt = (patch: Patch, spot: Spot): number =>
   )
 
 export const picked = Effect.fn("Review.Diff.picked")(function* (worktree: Worktree, request: Picked) {
-  const resolved = yield* wholeFile(worktree, request.file)
+  const resolved = yield* wholeFile(worktree, request.file, request.range)
   const first = rowAt(resolved, request.from)
   const last = rowAt(resolved, request.to)
   const anchored = first === -1 || last === -1 ? Option.none() : anchorFor(resolved, first, last)
@@ -62,8 +82,12 @@ export const picked = Effect.fn("Review.Diff.picked")(function* (worktree: Workt
   })
 })
 
-export const anchorWith = Effect.fn("Review.Diff.anchorWith")(function* (worktree: Worktree, request: Ranged) {
-  const resolved = yield* wholeFile(worktree, request.file)
+export const anchorWith = Effect.fn("Review.Diff.anchorWith")(function* (
+  worktree: Worktree,
+  request: Ranged,
+  range?: Between,
+) {
+  const resolved = yield* wholeFile(worktree, request.file, range)
 
   const anchored = Option.flatMap(rowsForRange(resolved, request), ([first, last]) =>
     anchorFor(resolved, first, last, request.side),
@@ -220,12 +244,6 @@ export const show = Effect.fn("Review.Diff.show")(function* (based: Based, showi
     order: treeOrder(patches.map((patch) => patch.path)),
   } satisfies ShownPatch
 })
-
-export type Between = {
-  readonly parent: string
-  readonly from: string
-  readonly at: string
-}
 
 const sourceAt = Effect.fn("Review.Diff.sourceAt")(function* (worktree: Worktree, at: string, patch: Patch) {
   if (patch.binary || patch.status === "deleted") return []

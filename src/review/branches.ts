@@ -4,7 +4,7 @@ import { parsePatches, type Patch } from "../domain/patch/index.ts"
 import { AT_ONCE, Git, type Worktree } from "../service/git/index.ts"
 import { Store, type StoredLayers } from "../service/store/index.ts"
 import { BranchMoved, UnknownBase, UnknownBranch, UnknownWorktree } from "./error.ts"
-import { isStacked, movedIn } from "./stack.ts"
+import { bottomIn, isStacked, movedIn } from "./stack.ts"
 import { topLevelOf } from "./tickets.ts"
 
 export const realOf = (worktree: string): Effect.Effect<string, UnknownWorktree> =>
@@ -45,6 +45,14 @@ const askedFor = (asked: string | undefined, held: string): { ref: string; basis
   return held.length === 0 ? { ref: "", basis: "stacked" } : { ref: held, basis: "set" }
 }
 
+const guessedBase = Effect.fn("Review.Branch.guessedBase")(function* (repo: string, worktree: Worktree) {
+  const store = yield* Store
+  const git = yield* Git
+  const told = yield* store.layers(worktree.path)
+  const bottom = Option.match(told, { onNone: () => "", onSome: (layers) => bottomIn(layers.layers) })
+  return bottom.length > 0 ? bottom : yield* git.stackParent(repo, worktree.branch)
+})
+
 export const basedOn = Effect.fn("Review.Branch.basedOn")(function* (
   repo: string,
   worktree: Worktree,
@@ -56,7 +64,7 @@ export const basedOn = Effect.fn("Review.Branch.basedOn")(function* (
   const wanted = askedFor(asked, held)
   const fallback = yield* git.defaultBranch(repo)
   const guessed = wanted.ref.length === 0
-  const ref = guessed ? yield* git.stackParent(repo, worktree.branch) : wanted.ref
+  const ref = guessed ? yield* guessedBase(repo, worktree) : wanted.ref
   const asItWas: Based = { worktree, base: ref, basis: "default" }
   if (!(yield* git.resolves(repo, ref))) {
     if (guessed) return asItWas

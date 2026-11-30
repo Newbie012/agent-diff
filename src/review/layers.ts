@@ -52,9 +52,21 @@ import { readLayers, type LayersDocument } from "./document.ts"
 import { diffsOf, endOf, isStacked, movedIn, stacked, type Moved, type StackEnd } from "./stack.ts"
 import { holdsAny, ticketsOf, ticketsRead, topLevelOf, type ReportedTicket } from "./tickets.ts"
 import { ASK_LEAD, list as threadsOn, type Thread } from "./threads.ts"
-import { between, show as showPatch, type Showing, type ShownFile, type ShownHunk, type ShownPatch, type ShownRow } from "./patches.ts"
+import { between, show as showPatch, type Between, type Showing, type ShownFile, type ShownHunk, type ShownPatch, type ShownRow } from "./patches.ts"
 import { CONTEXT, patches as patchesIn, type Based, type BranchReading } from "./branches.ts"
-import { fullBlob, keepMarked, readParts, restamped, stillRead, toggle, type Marking, type VouchReport } from "./vouching.ts"
+import {
+  fullBlob,
+  keepMarked,
+  readInRange,
+  readParts,
+  restamped,
+  stillRead,
+  toggle,
+  toggleInRange,
+  type MarkedRange,
+  type Marking,
+  type VouchReport,
+} from "./vouching.ts"
 
 const STALE_ADVICE =
   "These layers describe an older commit. Read the diff again and write a new revision with layers set."
@@ -98,6 +110,11 @@ export type ReportedLayer = {
   readonly done?: boolean
   readonly open?: number
   readonly stand?: ThreadStand
+}
+
+export type StackProgress = {
+  readonly read: number
+  readonly total: number
 }
 
 export type LayersReport = {
@@ -405,9 +422,13 @@ type Reading = {
   readonly patches: ReadonlyArray<Patch>
   readonly vouches: Readonly<Record<string, string>>
   readonly parts: ReadonlyArray<string>
+  readonly ranged: ReadonlyArray<ReadonlyArray<string>>
 }
 
-const readInLayer = (layer: ReportedLayer, reading: Reading): ReadonlyArray<string> =>
+const readInLayer = (layer: ReportedLayer, reading: Reading, at: number): ReadonlyArray<string> =>
+  layer.at === undefined ? readInSlice(layer, reading) : (reading.ranged[at] ?? [])
+
+const readInSlice = (layer: ReportedLayer, reading: Reading): ReadonlyArray<string> =>
   layer.files.filter((path) => {
     const blob = reading.patches.find((patch) => patch.path === path)?.blob ?? ""
     if (isVouched(reading.vouches, path, blob)) return true
@@ -416,8 +437,8 @@ const readInLayer = (layer: ReportedLayer, reading: Reading): ReadonlyArray<stri
   })
 
 const withRead = (report: LayersReport, reading: Reading): LayersReport => {
-  const layers = report.layers.map((layer) => {
-    const read = readInLayer(layer, reading)
+  const layers = report.layers.map((layer, at) => {
+    const read = readInLayer(layer, reading, at)
     return Object.assign({}, layer, {
       read,
       done: layer.files.length > 0 && read.length === layer.files.length,
@@ -427,7 +448,7 @@ const withRead = (report: LayersReport, reading: Reading): LayersReport => {
   return { ...report, layers, tickets: ticketsRead(report.tickets, layers) }
 }
 
-type Placing = Pick<Thread, "file" | "side" | "start" | "end" | "about">
+type Placing = Pick<Thread, "file" | "side" | "start" | "end" | "about" | "layerAt">
 
 const coversThread = (layer: ReportedLayer, thread: Placing): boolean =>
   layer.at === undefined &&
@@ -444,8 +465,14 @@ const readsFile = (layer: ReportedLayer, file: string): boolean => layer.read?.i
 const lastHolding = (layers: ReadonlyArray<ReportedLayer>, file: string, at: number): boolean =>
   layers.every((other, index) => index === at || !claims(other, file) || readsFile(other, file))
 
+const writtenIn = (layers: ReadonlyArray<ReportedLayer>, layerAt: string): ReadonlyArray<number> => {
+  const at = layers.findIndex((layer) => layer.at === layerAt)
+  return at === -1 ? [] : [at + 1]
+}
+
 export const layersHolding = (layers: ReadonlyArray<ReportedLayer>, thread: Placing): ReadonlyArray<number> => {
   if (thread.about === "branch") return []
+  if (thread.layerAt !== undefined) return writtenIn(layers, thread.layerAt)
   const covering = layers.flatMap((layer, at) => (coversThread(layer, thread) ? [at + 1] : []))
   if (covering.length > 0) return covering
   return layers.flatMap((layer, at) =>
@@ -482,6 +509,24 @@ const withThreads = (report: LayersReport, threads: ReadonlyArray<Thread>): Laye
   }
 }
 
+const markedRange = (layer: ReportedLayer): Option.Option<MarkedRange> =>
+  layer.ref === undefined || layer.at === undefined
+    ? Option.none()
+    : Option.some({ ref: layer.ref, at: layer.at, files: layer.files })
+
+const rangesRead = Effect.fn("Review.Layers.rangesRead")(function* (
+  worktree: Worktree,
+  layers: ReadonlyArray<ReportedLayer>,
+  marks: Readonly<Record<string, string>>,
+) {
+  const readOne = (layer: ReportedLayer) =>
+    Option.match(markedRange(layer), {
+      onNone: () => Effect.succeed<ReadonlyArray<string>>([]),
+      onSome: (range) => readInRange(worktree, range, marks),
+    })
+  return yield* Effect.forEach(layers, readOne, { concurrency: AT_ONCE })
+})
+
 const readReport = Effect.fn("Review.Layers.readReport")(function* (reading: BranchReading) {
   const store = yield* Store
   const found = yield* storedLayers(reading.worktree)
@@ -489,12 +534,13 @@ const readReport = Effect.fn("Review.Layers.readReport")(function* (reading: Bra
   const current = yield* store.state(reading.worktree.path)
   const files = reading.patches.map((patch) => ({ path: patch.path, blob: patch.blob }))
   const report = yield* reportNow(reading.worktree, reading.patches, found.value)
-  const spans = report.layers.map((layer) => layer.spans)
+  const spans = report.layers.map((layer) => (layer.at === undefined ? layer.spans : []))
   return Option.some(
     withRead(report, {
       patches: reading.patches,
       vouches: current.vouches,
       parts: [...readParts(current.parts, files), ...(yield* stillRead(reading, current, spans))],
+      ranged: yield* rangesRead(reading.worktree, report.layers, current.rangeMarks),
     }),
   )
 })
@@ -513,18 +559,28 @@ export const show = Effect.fn("Review.Layers.show")(function* (worktree: Worktre
   })
 })
 
+type WrittenLayer = { readonly layer?: string; readonly layerAddress?: string; readonly ticket?: string }
+
+const writtenLayer = (report: LayersReport, thread: Placing, layers: ReadonlyArray<number>): WrittenLayer => {
+  const layer = thread.layerAt === undefined ? undefined : report.layers[(layers[0] ?? 0) - 1]
+  if (layer === undefined) return {}
+  const ticket = layer.sublayer === undefined ? undefined : report.tickets.find((one) => one.number === layer.ticket)
+  return { layer: layer.title, layerAddress: layer.address, ...(ticket === undefined ? {} : { ticket: ticket.title }) }
+}
+
 export const placeThreads = Effect.fn("Review.Layers.placeThreads")(function* (
   reading: BranchReading,
   threads: ReadonlyArray<Thread>,
 ) {
   const found = yield* readReport(reading)
-  return threads.map((thread) => ({
-    ...thread,
-    layers: Option.match(found, {
+  return threads.map((thread) => {
+    const layers = Option.match(found, {
       onNone: (): ReadonlyArray<number> => [],
       onSome: (report) => layersHolding(report.layers, thread),
-    }),
-  }))
+    })
+    const named = Option.match(found, { onNone: () => ({}), onSome: (report) => writtenLayer(report, thread, layers) })
+    return { ...thread, layers, ...named }
+  })
 })
 
 export const spansIn = Effect.fn("Review.Layers.spansIn")(function* (reading: BranchReading) {
@@ -820,8 +876,32 @@ export const vouchAt = Effect.fn("Review.Layers.vouchAt")(function* (
   address: string,
   marking: Marking = {},
 ) {
-  const position = yield* positionAt(yield* read(reading), address)
+  const held = yield* read(reading)
+  const position = yield* positionAt(held, address)
+  const ranged = Option.flatMap(Option.fromNullishOr(held.layers[position]), markedRange)
+  if (Option.isSome(ranged)) return yield* toggleInRange(reading, file, ranged.value, marking)
   return yield* vouchIn(reading, file, position + 1, marking)
+})
+
+export const stackProgress = Effect.fn("Review.Layers.stackProgress")(function* (reading: BranchReading) {
+  const stored = yield* storedLayers(reading.worktree)
+  if (Option.isNone(stored) || !isStacked(stored.value.layers)) return Option.none<StackProgress>()
+  const found = yield* readReport(reading)
+  if (Option.isNone(found)) return Option.none<StackProgress>()
+  const ranged = found.value.layers.filter((layer) => layer.at !== undefined)
+  if (ranged.length === 0) return Option.none<StackProgress>()
+  return Option.some({
+    read: ranged.reduce((sum, layer) => sum + (layer.read?.length ?? 0), 0),
+    total: ranged.reduce((sum, layer) => sum + layer.files.length, 0),
+  } satisfies StackProgress)
+})
+
+export const rangeAt = Effect.fn("Review.Layers.rangeAt")(function* (worktree: Worktree, address: string) {
+  const held = yield* read({ worktree, patches: yield* patchesIn(worktree) })
+  if (held.layers.length === 0) return yield* new NoLayers({ worktree: worktree.path })
+  const layer = held.layers[yield* positionAt(held, address)]
+  if (layer?.at === undefined || layer.from === undefined) return Option.none<Between>()
+  return Option.some({ parent: layer.parent ?? "", from: layer.from, at: layer.at } satisfies Between)
 })
 
 const narrowed = (shown: ShownPatch, layer: ReportedLayer | undefined): ShownPatch => ({

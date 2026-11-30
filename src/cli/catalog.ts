@@ -322,7 +322,17 @@ const commands: ReadonlyArray<Written> = [
     group: WRITE_COMMENTS,
     addresses: "review",
     safety: "write",
-    options: [...addressing, ...picking],
+    options: [
+      ...addressing,
+      ...picking,
+      {
+        name: "layer",
+        required: false,
+        value: "address",
+        about:
+          "Write the comment in this layer of a stack: its lines are read in that layer's own diff, as `patch show --layer` numbers them, and the agent takes it where those lines sit now",
+      },
+    ],
     dataKey: "batch",
     example:
       'adiff comment send --repo . --branch add-invitations --file src/api.ts --start 4 --end 5 --body "why"',

@@ -134,6 +134,67 @@ export const toggle = Effect.fn("Review.Vouch.toggle")(function* (
   } satisfies VouchReport
 })
 
+export type MarkedRange = {
+  readonly ref: string
+  readonly at: string
+  readonly files: ReadonlyArray<string>
+}
+
+const rangeMark = (ref: string, path: string): string => `${ref}:${path}`
+
+const blobAt = Effect.fn("Review.Vouch.blobAt")(function* (worktree: Worktree, commit: string, path: string) {
+  const git = yield* Git
+  return Option.getOrElse(yield* git.kept(worktree, `${commit}:${path}`), () => "")
+})
+
+const commitNow = Effect.fn("Review.Vouch.commitNow")(function* (worktree: Worktree, range: MarkedRange) {
+  const git = yield* Git
+  return Option.getOrElse(yield* git.commitOf(worktree.path, range.ref), () => range.at)
+})
+
+const toggled = (marks: Vouches, key: string, blob: string): Vouches => {
+  if (!sameBlob(marks[key], blob)) return { ...marks, [key]: blob }
+  const { [key]: _cleared, ...rest } = marks
+  return rest
+}
+
+export const toggleInRange = Effect.fn("Review.Vouch.toggleInRange")(function* (
+  reading: BranchReading,
+  file: string,
+  range: MarkedRange,
+  marking: Marking = {},
+) {
+  const store = yield* Store
+  const { worktree } = reading
+  if (!range.files.includes(file)) return yield* new UnknownFile({ file, known: range.files })
+  const asked = marking.blob ?? (yield* blobAt(worktree, yield* commitNow(worktree, range), file))
+  const blob = yield* fullBlob(worktree, asked)
+  yield* store.changeState(worktree.path, (was) => ({
+    ...was,
+    rangeMarks: toggled(was.rangeMarks, rangeMark(range.ref, file), blob),
+  }))
+  const current = yield* store.state(worktree.path)
+  const files = reading.patches.map((patch) => ({ path: patch.path, blob: patch.blob }))
+  return {
+    vouched: files.filter((one) => isVouched(current.vouches, one.path, one.blob)).map((one) => one.path),
+    parts: readParts(current.parts, files),
+    total: reading.patches.length,
+  } satisfies VouchReport
+})
+
+export const readInRange = Effect.fn("Review.Vouch.readInRange")(function* (
+  worktree: Worktree,
+  range: MarkedRange,
+  marks: Readonly<Record<string, string>>,
+) {
+  const marked = range.files.filter((path) => Object.hasOwn(marks, rangeMark(range.ref, path)))
+  if (marked.length === 0) return []
+  const commit = yield* commitNow(worktree, range)
+  const stillMarked = (path: string) =>
+    Effect.map(blobAt(worktree, commit, path), (blob) => sameBlob(marks[rangeMark(range.ref, path)], blob))
+  return yield* Effect.filter(marked, stillMarked, { concurrency: 8 })
+})
+
 const marksOf = (state: BranchState): ReadonlyArray<Mark> =>
   [...Object.entries(state.vouches), ...Object.entries(state.parts)].map(([key, blob]) => ({
     key,

@@ -2,6 +2,7 @@ import { Effect, Option } from "effect"
 import { placesOf, type Layer, type Range, type Ticket } from "../domain/layers/index.ts"
 import { parsePatches } from "../domain/patch/index.ts"
 import { AT_ONCE, Git, type Worktree } from "../service/git/index.ts"
+import { Store } from "../service/store/index.ts"
 import type { Asked } from "./document.ts"
 import { MixedLayers, StackGap, UnknownRef, type NamedLayer } from "./error.ts"
 
@@ -70,14 +71,25 @@ const gap = (layer: NamedLayer, start: Pick<Range, "parent" | "from">, before: E
     parent: start.from,
   })
 
+const AUTO = "auto"
+
+const bottomOf = Effect.fn("Review.Stack.bottomOf")(function* (worktree: Worktree, ref: string) {
+  const store = yield* Store
+  const git = yield* Git
+  const held = (yield* store.state(worktree.path)).base
+  if (held.length > 0 && held !== AUTO) return held
+  return yield* git.stackParent(yield* git.repoOf(worktree.path), ref)
+})
+
 const startOf = Effect.fn("Review.Stack.startOf")(function* (
   worktree: Worktree,
   layer: NamedLayer,
-  parent: string | undefined,
+  asked: Asked,
   before: Ended | undefined,
 ) {
+  const parent = asked.parent
   if (parent === undefined && before !== undefined) return { parent: before.ref, from: before.at }
-  const name = parent ?? worktree.base
+  const name = parent ?? (yield* bottomOf(worktree, asked.ref ?? ""))
   const start = { parent: name, from: yield* resolved(worktree, layer, name) }
   if (before !== undefined && start.from !== before.at) return yield* gap(layer, start, before)
   return start
@@ -91,7 +103,7 @@ const rangeOf = Effect.fn("Review.Stack.rangeOf")(function* (
 ) {
   const ref = asked.ref ?? ""
   const at = yield* resolved(worktree, layer, ref)
-  const start = yield* startOf(worktree, layer, asked.parent, before)
+  const start = yield* startOf(worktree, layer, asked, before)
   return { ref, parent: start.parent, at, from: start.from } satisfies Range
 })
 
@@ -142,6 +154,9 @@ export const movedIn = Effect.fn("Review.Stack.movedIn")(function* (worktree: Wo
   )
   return found.flat()
 })
+
+export const bottomIn = (layers: ReadonlyArray<Layer>): string =>
+  layers.find((layer) => layer.range !== undefined)?.range?.parent ?? ""
 
 export const endOf = Effect.fn("Review.Stack.endOf")(function* (worktree: Worktree, layers: ReadonlyArray<Layer>) {
   const last = layers.findLast((layer) => layer.range !== undefined)?.range

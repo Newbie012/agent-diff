@@ -183,6 +183,17 @@ export const placedAll = Effect.fn("Review.Placing.placedAll")(function* (
   return anchors.map((anchor) => (byPath.has(anchor.path) ? placeOne(anchor, read) : unplaced(anchor)))
 })
 
+export const versionAt = Effect.fn("Review.Placing.versionAt")(function* (
+  worktree: Worktree,
+  range: { readonly from: string; readonly at: string },
+  patch: Patch,
+  side: Side,
+) {
+  const git = yield* Git
+  const named = side === "new" ? `${range.at}:${patch.path}` : `${range.from}:${patch.previousPath}`
+  return yield* git.kept(worktree, named)
+})
+
 export const versionOf = Effect.fn("Review.Placing.versionOf")(function* (
   worktree: Worktree,
   patch: Patch,
