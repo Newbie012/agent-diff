@@ -201,6 +201,11 @@ export interface ReviewThread {
   turns: ReviewTurn[]
 }
 
+export interface StackProgress {
+  read: number
+  total: number
+}
+
 export interface RenderedReview {
   branch: string
   base: { sha: string; label: string | undefined }
@@ -224,6 +229,8 @@ export interface RenderedReview {
   reviewed: string[]
   /** How many files there are to review. */
   total: number
+  /** In a stack, `review progress`'s `stack`: one entry per file per layer, and how many are read. */
+  stackProgress: StackProgress | null
   /** Files marked reviewed whose content changed after the mark. */
   since: SinceReview[]
   threads: ReviewThread[]

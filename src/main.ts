@@ -196,12 +196,14 @@ const draftList = Effect.fn("Main.draftList")(function* (options: Options) {
 
 const draftAdd = Effect.fn("Main.draftAdd")(function* (options: Options) {
   const worktree = yield* worktreeIn(options)
+  const range = yield* layerRange(options, worktree)
   const draft = yield* Draft.add(worktree, {
-    ...(yield* rangeIn(options, worktree)),
+    ...(yield* rangeIn(options, worktree, range)),
     body: yield* text(options, "body"),
     id: options["id"] ?? randomUUID(),
     at: stamp(options),
     wroteBy: "agent",
+    range,
   })
   yield* answer(options, { draft })
 })

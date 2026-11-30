@@ -546,6 +546,8 @@ adiff draft drop --repo . --branch their-change --id d1
 ```
 
 `draft add` anchors the same way `comment send` does, so `--side old` is the version being replaced.
+In a stack, `--layer <address>` reads the lines in that layer's own diff, as `comment send --layer`
+does; `draft list` then gives the note's head lines plus `layerAt` and `layerLines`.
 The `id` you pass to `draft edit` and `draft drop` is the one `draft list` reports.
 
 A comment can ask you to rewrite one draft in particular. It carries `"draft": "<id>"` beside

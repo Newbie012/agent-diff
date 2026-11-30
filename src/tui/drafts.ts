@@ -15,6 +15,8 @@ export const heldOf = (drafts: ReadonlyArray<ReportedDraft>): ReadonlyArray<Stag
     body: draft.body,
     snippet: draft.snippet,
     rewritten: draft.unread,
+    ...(draft.layerAt === undefined ? {} : { layerAt: draft.layerAt }),
+    ...(draft.layerLines === undefined ? {} : { written: { start: draft.layerLines.start, end: draft.layerLines.end } }),
   }))
 
 export const HELD_FOR_AUTHOR = "held for the author"

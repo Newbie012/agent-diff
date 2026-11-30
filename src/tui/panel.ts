@@ -1,6 +1,6 @@
 import type { ThreadStand } from "./marks.ts"
 import type { StagedComment, TuiState } from "./state.ts"
-import { movedPast } from "./state.ts"
+import { movedPast, placedInLayer } from "./state.ts"
 import { louderOf, sectionOf as sectionFor, STAND_WEIGHT, standOf } from "../domain/review/index.ts"
 import type { ReportedRemark } from "../review/index.ts"
 
@@ -69,10 +69,11 @@ const sectionOf = (comment: StagedComment): PanelSection =>
 
 const sentEntry = (state: TuiState, comment: StagedComment): PanelEntry => {
   const newer = newerOf(state, comment)
+  const placed = placedInLayer(state, newer)
   return {
     kind: "comment",
-    section: sectionOf(newer),
-    comment: newer,
+    section: sectionOf(placed),
+    comment: placed,
     fresh: newer !== comment,
     unread: newer.unread ?? 0,
   }

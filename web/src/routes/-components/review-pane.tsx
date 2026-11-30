@@ -48,7 +48,7 @@ const ReviewPane = (props: ReviewPaneProps) => {
         }}
         phone={phone}
         pull={props.extras.pull}
-        reviewedCount={pane.model.marks.count}
+        reviewedCount={pane.model.reviewedCount}
         model={phone.listener}
         total={pane.model.reviewTotal}
       />

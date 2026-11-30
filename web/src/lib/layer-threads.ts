@@ -39,6 +39,29 @@ const getLayerThreads = (
           : [{ ...thread, ...thread.layerLines, isMovedPast: false, isOutdated: false }],
       )
 
+interface HeldNote {
+  file: string
+  end: number
+  layerAt?: string | undefined
+  layerLines?: { end: number } | undefined
+}
+
+/**
+ * The held notes a diff marks. A note held in a stacked layer marks that layer's diff on the line
+ * it was held on, and no other layer's; files mode marks every note where adiff places it.
+ */
+const getLayerDrafts = <Note extends HeldNote>(
+  drafts: readonly Note[],
+  layer: ReviewLayer | undefined,
+): Note[] =>
+  layer?.range === undefined || layer.range === null
+    ? [...drafts]
+    : drafts.flatMap((draft) =>
+        draft.layerLines === undefined || !isSameCommit(draft.layerAt ?? '', layer.range?.at ?? '')
+          ? []
+          : [{ ...draft, end: draft.layerLines.end }],
+      )
+
 /** The gutter's marks for a stacked layer's own threads, on their lines in its diff. */
 const getLayerLineMarks = (threads: readonly ReviewThread[]): LineMark[] =>
   threads
@@ -52,4 +75,4 @@ const getLayerLineMarks = (threads: readonly ReviewThread[]): LineMark[] =>
       stand: thread.stand,
     }))
 
-export { getLayerLineMarks, getLayerThreads, getStackedLayer }
+export { getLayerDrafts, getLayerLineMarks, getLayerThreads, getStackedLayer }

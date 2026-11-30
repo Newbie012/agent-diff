@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { Effect, Option } from "effect"
 import { anchorFor } from "../domain/patch/index.ts"
 import type { Work } from "./needs.ts"
-import { allRevealed, openedAt, reduce, withNotice, withNoticeHere, withSent } from "./reduce.ts"
+import { allRevealed, inWrittenLayer, openedAt, reduce, withNotice, withNoticeHere, withSent } from "./reduce.ts"
 import { fetchRemarks, openRemark, sendRemarkAnswer } from "./remarks.ts"
 import { turnedTo } from "./source.ts"
 import type { Terminal } from "./terminal.ts"
@@ -12,10 +12,10 @@ import type { Anchor } from "../domain/patch/index.ts"
 import { rowShowing, selectionRange } from "./cursor.ts"
 import { remarkHere, threadHere } from "./notes.ts"
 import { panelEntry, type PanelEntry } from "./panel.ts"
-import { selectedBranch, selectedPatch, type StagedComment, theirPull, type TuiState, movedPast } from "./state.ts"
+import { placedInLayer, selectedBranch, selectedPatch, type StagedComment, theirPull, type TuiState, movedPast } from "./state.ts"
 import { counted } from "./words.ts"
 import { Comment, type CommentRequest, Draft, Layers } from "../review/index.ts"
-import { writtenIn } from "./stack.ts"
+import { heldIn, rangeWritten, writtenIn, writtenLanding } from "./stack.ts"
 import { staying, worktreeOf } from "./reading.ts"
 import { loadSent } from "./reading.ts"
 
@@ -43,15 +43,24 @@ const openOther = (app: Terminal, entry: PanelEntry | undefined): Work => {
   return entry.kind === "remark" ? openRemark(app, entry.remark) : Effect.void
 }
 
+const landedEntry = (app: Terminal, entry: CommentEntry): { readonly entry: CommentEntry; readonly at: number } => {
+  const landing = writtenLanding(app.state, entry.comment)
+  if (landing === undefined) {
+    return { entry, at: app.state.patches.findIndex((patch) => patch.path === entry.comment.file) }
+  }
+  app.commit(inWrittenLayer(app.state, landing))
+  return { entry: { ...entry, comment: placedInLayer(app.state, entry.comment) }, at: landing.patchIndex }
+}
+
 export const openPanelEntry = (app: Terminal): Work => {
   return Effect.gen(function* () {
-    const entry = panelEntry(app.state)
-    if (entry?.kind !== "comment") {
-      yield* openOther(app, entry)
+    const chosen = panelEntry(app.state)
+    if (chosen?.kind !== "comment") {
+      yield* openOther(app, chosen)
       return
     }
-    yield* readRewrite(app, entry)
-    const at = app.state.patches.findIndex((patch) => patch.path === entry.comment.file)
+    yield* readRewrite(app, chosen)
+    const { entry, at } = landedEntry(app, chosen)
     if (at === -1 || movedPast(entry.comment)) {
       yield* openAway(app, entry, at)
       return
@@ -68,7 +77,9 @@ export const openPanelEntry = (app: Terminal): Work => {
   })
 }
 
-const openAway = (app: Terminal, entry: Extract<PanelEntry, { kind: "comment" }>, at: number): Work =>
+type CommentEntry = Extract<PanelEntry, { kind: "comment" }>
+
+const openAway = (app: Terminal, entry: CommentEntry, at: number): Work =>
   Effect.gen(function* () {
     if (at !== -1) {
       yield* openThreadInFull(app, entry)
@@ -146,7 +157,7 @@ const toAgent = (
       id: randomUUID(),
       at: new Date().toISOString(),
       theirs: true,
-      ...(about === undefined ? {} : { draft: about }),
+      ...(about === undefined ? writtenIn(app.state) : { draft: about }),
     })
     const sent = yield* loadSent(app, branch.branch)
     app.commit(withNoticeHere(sentAway({ ...withSent(app.state, sent), about: undefined }), "sent to the agent"))
@@ -175,6 +186,7 @@ const toAuthor = (app: Terminal, file: string, anchor: Anchor, body: string): Wo
       id: randomUUID(),
       at: new Date().toISOString(),
       wroteBy: "reviewer",
+      ...writtenIn(app.state),
     })
     yield* loadHeld(app)
     const many = app.state.held.length
@@ -231,6 +243,7 @@ export const sendComment = (app: Terminal): Work => {
         start: anchor.value.start,
         end: anchor.value.end,
         body,
+        ...heldIn(app.state),
       })
       return
     }
@@ -303,6 +316,10 @@ export const dispatchDrafts = (app: Terminal): Work => {
               ? `the forge confirmed none of the notes; ${keptSaid(part.held)}`
               : `sent ${part.sent} to the pull request, ${keptSaid(part.held)}`,
           ),
+        NoLineAtHead: (part) =>
+          Effect.succeed(
+            `the pull request has no line for ${counted(part.kept.length, "note")} a later layer rewrote; ${keptSaid(part.held)}`,
+          ),
         ForgeUnavailable: () => Effect.succeed(`could not reach the forge; ${keptSaid(app.state.held.length)}`),
       }),
     )
@@ -327,6 +344,7 @@ export const sendHeld = (app: Terminal): Work => {
       id: randomUUID(),
       at,
       ...(comment.remark === undefined ? {} : { remark: comment.remark }),
+      ...rangeWritten(app.state, comment),
     })
     const many = app.state.held.length
     yield* Comment.submitMany(yield* worktreeOf(app, branch.branch), [asked(first), ...rest.map(asked)])

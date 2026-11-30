@@ -1,11 +1,13 @@
-import { Effect } from "effect"
+import { Effect, Option } from "effect"
 import { Forge, type ForgeComment } from "../service/forge/index.ts"
 import { Store, type StoredDraft } from "../service/store/index.ts"
-import { NothingDrafted, PartlySent, PullMoved, UnknownDraft } from "./error.ts"
+import { NoLineAtHead, NothingDrafted, PartlySent, PullMoved, UnknownDraft } from "./error.ts"
 import { startingWith } from "./ids.ts"
 import type { Side } from "../domain/patch/index.ts"
 import type { Worktree } from "../service/git/index.ts"
-import { anchor } from "./patches.ts"
+import { patches as patchesIn } from "./branches.ts"
+import { anchorWith, type Between } from "./patches.ts"
+import { placedAll, versionAt, type Placed } from "./placing.ts"
 
 export type DraftRequest = {
   readonly file: string
@@ -16,6 +18,13 @@ export type DraftRequest = {
   readonly id: string
   readonly at: string
   readonly wroteBy: "reviewer" | "agent"
+  readonly range?: Between | undefined
+}
+
+export type LayerLines = {
+  readonly side: Side
+  readonly start: number
+  readonly end: number
 }
 
 export type ReportedDraft = {
@@ -29,6 +38,8 @@ export type ReportedDraft = {
   readonly at: string
   readonly wroteBy: "reviewer" | "agent"
   readonly unread: boolean
+  readonly layerAt?: string
+  readonly layerLines?: LayerLines
 }
 
 type Seen = Readonly<Record<string, string>>
@@ -45,23 +56,49 @@ export type Dispatched = {
   readonly held: number
 }
 
-const reported = (draft: StoredDraft, seen: Seen): ReportedDraft => ({
+const writtenInLayer = (draft: StoredDraft): Pick<ReportedDraft, "layerAt" | "layerLines"> =>
+  draft.anchor.at === undefined
+    ? {}
+    : {
+        layerAt: draft.anchor.at,
+        layerLines: { side: draft.anchor.side, start: draft.anchor.start, end: draft.anchor.end },
+      }
+
+const reported = (draft: StoredDraft, seen: Seen, sits?: Placed): ReportedDraft => ({
   id: draft.id,
   file: draft.anchor.path,
   side: draft.anchor.side,
-  start: draft.anchor.start,
-  end: draft.anchor.end,
+  start: sits?.start ?? draft.anchor.start,
+  end: sits?.end ?? draft.anchor.end,
   body: draft.body,
   snippet: draft.anchor.snippet,
   at: draft.at,
   wroteBy: draft.wroteBy,
   unread: unreadIn(draft, seen),
+  ...writtenInLayer(draft),
+})
+
+const atHead = Effect.fn("Review.Draft.atHead")(function* (worktree: Worktree, held: ReadonlyArray<StoredDraft>) {
+  if (!held.some((one) => one.anchor.at !== undefined)) return held.map((): Placed | undefined => undefined)
+  const placed = yield* placedAll(worktree, yield* patchesIn(worktree), held.map((one) => one.anchor))
+  return held.map((one, at) => (one.anchor.at === undefined ? undefined : placed[at]))
 })
 
 export const list = Effect.fn("Review.Draft.list")(function* (worktree: Worktree) {
   const store = yield* Store
   const seen = (yield* store.state(worktree.path)).seen
-  return (yield* store.drafts(worktree.path)).map((one) => reported(one, seen))
+  const held = yield* store.drafts(worktree.path)
+  const places = yield* atHead(worktree, held)
+  return held.map((one, at) => reported(one, seen, places[at]))
+})
+
+const anchoredIn = Effect.fn("Review.Draft.anchoredIn")(function* (worktree: Worktree, request: DraftRequest) {
+  const { range } = request
+  const { patch, anchor: written } = yield* anchorWith(worktree, request, range)
+  if (range === undefined) return written
+  const version = yield* versionAt(worktree, range, patch, written.side)
+  const inLayer = { ...written, at: range.at }
+  return Option.match(version, { onNone: () => inLayer, onSome: (kept) => ({ ...inLayer, version: kept }) })
 })
 
 export const markSeen = Effect.fn("Review.Draft.markSeen")(function* (
@@ -78,7 +115,7 @@ export const markSeen = Effect.fn("Review.Draft.markSeen")(function* (
 
 export const add = Effect.fn("Review.Draft.add")(function* (worktree: Worktree, request: DraftRequest) {
   const store = yield* Store
-  const anchored = yield* anchor(worktree, request)
+  const anchored = yield* anchoredIn(worktree, request)
   const held = yield* store.drafts(worktree.path)
   const one: StoredDraft = {
     id: request.id,
@@ -132,12 +169,39 @@ const sameCommit = (one: string, two: string): boolean => {
   return short.length > 0 && long.startsWith(short)
 }
 
-const commentOf = (draft: StoredDraft): ForgeComment => ({
+const commentOf = (draft: StoredDraft, sits: Placed | undefined): ForgeComment => ({
   path: draft.anchor.path,
-  start: draft.anchor.start,
-  line: draft.anchor.end,
+  start: sits?.start ?? draft.anchor.start,
+  line: sits?.end ?? draft.anchor.end,
   side: draft.anchor.side,
   body: draft.body,
+})
+
+type Sitting = { readonly draft: StoredDraft; readonly sits: Placed | undefined }
+
+const hasALine = (sits: Placed | undefined): boolean =>
+  sits === undefined || (sits.placed && !(sits.outdated && !sits.reworded))
+
+const keptAfter = Effect.fn("Review.Draft.keptAfter")(function* (
+  worktree: Worktree,
+  held: ReadonlyArray<StoredDraft>,
+  landed: ReadonlyArray<string>,
+) {
+  const store = yield* Store
+  const gone = new Set(landed)
+  const kept = held.filter((one) => !gone.has(one.id))
+  const asked = new Set(held.map((one) => one.id))
+  const since = (yield* store.drafts(worktree.path)).filter((one) => !asked.has(one.id))
+  const waiting = [...kept, ...since]
+  yield* store.saveDrafts(worktree.path, waiting)
+  return { kept, since, waiting }
+})
+
+const posting = Effect.fn("Review.Draft.posting")(function* (repo: string, worktree: Worktree, postable: ReadonlyArray<Sitting>) {
+  if (postable.length === 0) return { url: "", landed: [] as ReadonlyArray<string> }
+  const forge = yield* Forge
+  const sent = yield* forge.review(repo, worktree.branch, postable.map((one) => commentOf(one.draft, one.sits)))
+  return { url: sent.url, landed: sent.landed.flatMap((at) => postable[at]?.draft.id ?? []) }
 })
 
 const sending = Effect.fn("Review.Draft.sending")(function* (repo: string, worktree: Worktree) {
@@ -150,23 +214,16 @@ const sending = Effect.fn("Review.Draft.sending")(function* (repo: string, workt
   if (!sameCommit(worktree.head, head)) {
     return yield* new PullMoved({ branch, was: worktree.head, now: head })
   }
-  const sent = yield* forge.review(repo, branch, held.map(commentOf))
-  const gone = new Set(sent.landed.map((at) => held[at]?.id))
-  const kept = held.filter((one) => !gone.has(one.id))
-  const asked = new Set(held.map((one) => one.id))
-  const since = (yield* store.drafts(worktree.path)).filter((one) => !asked.has(one.id))
-  const waiting = [...kept, ...since]
-  yield* store.saveDrafts(worktree.path, waiting)
-  if (kept.length > 0) {
-    return yield* new PartlySent({
-      branch,
-      url: sent.url,
-      sent: held.length - kept.length,
-      held: waiting.length,
-      landed: held.filter((one) => gone.has(one.id)).map((one) => one.id),
-      kept: kept.map((one) => one.id),
-    })
+  const places = yield* atHead(worktree, held)
+  const sitting = held.map((draft, at): Sitting => ({ draft, sits: places[at] }))
+  const lineless = sitting.filter((one) => !hasALine(one.sits)).map((one) => one.draft.id)
+  const sent = yield* posting(repo, worktree, sitting.filter((one) => hasALine(one.sits)))
+  const { kept, since, waiting } = yield* keptAfter(worktree, held, sent.landed)
+  const told = { branch, url: sent.url, sent: sent.landed.length, held: waiting.length }
+  if (kept.length > lineless.length) {
+    return yield* new PartlySent({ ...told, landed: sent.landed, kept: kept.map((one) => one.id) })
   }
+  if (lineless.length > 0) return yield* new NoLineAtHead({ ...told, kept: lineless })
   return { sent: held.length, url: sent.url, held: since.length } satisfies Dispatched
 })
 

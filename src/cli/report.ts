@@ -249,6 +249,12 @@ const ADVICE: Readonly<Record<string, Advice>> = {
       "The forge confirmed some of the comments and said nothing about the rest. What it confirmed is on the pull request; what it did not is still held, listed under kept. Run the same send again to send only those.",
     retriable: true,
   },
+  NoLineAtHead: {
+    exit: FAILED,
+    suggestion:
+      "These notes were held in a layer of a stack, on lines a later layer rewrote, so the pull request's diff has no line for them. They are still held, listed under kept, and everything else was sent. Write each again on the head's lines in files mode, or drop it with `adiff draft drop`.",
+    retriable: false,
+  },
   PullMoved: {
     exit: FAILED,
     suggestion:

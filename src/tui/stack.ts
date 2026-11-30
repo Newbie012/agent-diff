@@ -1,6 +1,6 @@
 import type { Patch } from "../domain/patch/index.ts"
 import type { Between, Moved, ReportedLayer, StackEnd } from "../review/index.ts"
-import { onStack, rangedLayer, type TuiState } from "./state.ts"
+import { onStack, rangedLayer, type StagedComment, type TuiState, writtenLayer } from "./state.ts"
 
 const SHORT = 7
 
@@ -11,6 +11,17 @@ export const rangeSaid = (layer: Pick<ReportedLayer, "from" | "at"> | undefined)
 
 export const writtenIn = (state: TuiState): { readonly range?: Between } => {
   const layer = rangedLayer(state)
+  if (layer?.at === undefined || layer.from === undefined) return {}
+  return { range: { parent: layer.parent ?? "", from: layer.from, at: layer.at } }
+}
+
+export const heldIn = (state: TuiState): Pick<StagedComment, "layerAt" | "written"> => {
+  const layer = rangedLayer(state)
+  return layer?.at === undefined ? {} : { layerAt: layer.at }
+}
+
+export const rangeWritten = (state: TuiState, entry: Pick<StagedComment, "layerAt">): { readonly range?: Between } => {
+  const layer = state.layers.find((one) => entry.layerAt !== undefined && one.at === entry.layerAt)
   if (layer?.at === undefined || layer.from === undefined) return {}
   return { range: { parent: layer.parent ?? "", from: layer.from, at: layer.at } }
 }
@@ -59,6 +70,13 @@ export const stackLanding = (state: TuiState, path: string): Landing => {
     layerIndex,
     patchIndex: at === -1 ? (stackHolds(state, layerIndex)[0] ?? 0) : at,
   }
+}
+
+export const writtenLanding = (state: TuiState, entry: StagedComment): Landing | undefined => {
+  const layerIndex = writtenLayer(state, entry)
+  if (layerIndex === undefined) return undefined
+  const at = stackIndexOf(state, layerIndex, entry.file)
+  return at === -1 ? undefined : { patches: state.stack.flat(), layerIndex, patchIndex: at }
 }
 
 export const branchLanding = (state: TuiState, path: string): Landing => {

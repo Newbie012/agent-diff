@@ -3,7 +3,12 @@ import { useCallback } from 'react'
 import { useLatest } from '@/hooks/use-latest'
 import { useReviewPrefs } from '@/hooks/use-review-prefs'
 import { getEditorLinks, getFolderLink } from '@/lib/editor-link'
-import { getLayerLineMarks, getLayerThreads, getStackedLayer } from '@/lib/layer-threads'
+import {
+  getLayerDrafts,
+  getLayerLineMarks,
+  getLayerThreads,
+  getStackedLayer,
+} from '@/lib/layer-threads'
 import { getLayerAt } from '@/lib/review-tree'
 import { getRowMarks } from '@/lib/thread-stand'
 import type { RenderedReviewFile, RenderedRow } from '@/lib/view-types'
@@ -89,7 +94,7 @@ const useRowMarks = (props: ReviewPaneProps, file: RenderedReviewFile | undefine
     lineMarks: getRowMarks({
       lineMarks: stacked === undefined ? props.block.lineMarks : getLayerLineMarks(threads),
       threads,
-      drafts: props.extras.drafts,
+      drafts: getLayerDrafts(props.extras.drafts, stacked),
       path: file?.path ?? '',
       rows: file?.rows ?? [],
       layer: props.state.isLayered ? getLayerAt(props.state.cursor) : null,

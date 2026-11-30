@@ -46,7 +46,7 @@ const usePhone = (props: ReviewPaneProps, pane: ReturnType<typeof useReviewPane>
     position: pane.model.position,
     total: pane.model.total,
     reviewTotal: pane.model.reviewTotal,
-    reviewedCount: pane.model.marks.count,
+    reviewedCount: pane.model.reviewedCount,
     isReviewed: pane.model.marks.isReviewed(state.selected),
     hasLayers: pane.model.hasLayers,
     hasPull: props.extras.pull !== null,

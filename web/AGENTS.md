@@ -458,8 +458,12 @@ places every thread at the head, so the diff of a ranged layer draws only the th
 (`layerAt` is the layer's `at`) and draws them at `layerLines`, the lines they were written on,
 with their gutter marks there; files mode draws them where adiff places them. A mark always names
 the layer (`file review --layer`) with the blob on screen, the file at the layer's ref, and reads
-only that layer's `read`, never a mark made in files mode. The header's "N of M reviewed" still
-counts the branch's files.
+only that layer's `read`, never a mark made in files mode. On somebody else's pull request a note
+written there is held with `draft add --layer`, and only that layer's gutter marks it, at the
+`layerLines` `draft list` gives (`getLayerDrafts`). In the layers rail of a stack the header's "N of
+M reviewed" draws `review progress`'s `stack`: M is its `total`, a file once per layer that changes
+it, and N its read entries with marks on their way laid over them. Files mode counts the branch's
+files.
 On a phone, "All layers" in the map strip opens a sheet with every layer (dialog `layers`), a
 ticket's parts set in under it. The sheet always shows the parts, so the ticket's row reads as open
 and leaves the comment marks to them. A tap opens that layer in the list, and a part's ticket with

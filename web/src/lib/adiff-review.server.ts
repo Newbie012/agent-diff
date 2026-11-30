@@ -108,6 +108,12 @@ const draftSchema = v.object({
   snippet: v.optional(v.string(), ''),
   at: v.string(),
   wroteBy: v.picklist(['reviewer', 'agent']),
+  /** The commit a stacked layer ended at when the note was held in it. */
+  layerAt: v.optional(v.string()),
+  /** The side and lines the note was held on in that layer's own diff. */
+  layerLines: v.optional(
+    v.object({ side: v.picklist(['old', 'new']), start: v.number(), end: v.number() }),
+  ),
 })
 
 const getDrafts = async (address: Address) =>
@@ -129,6 +135,7 @@ const addDraft = async (address: Address, draft: NewThread) => {
     draft.to,
     '--body',
     draft.body,
+    ...(draft.layer === undefined ? [] : ['--layer', draft.layer]),
   ])
 }
 
