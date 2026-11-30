@@ -5,14 +5,32 @@ import { anchorFor } from "../domain/patch/index.ts"
 import { lineOf, lineOnSide, rowsUnder, selectedRows, selectionRange } from "./cursor.ts"
 import { readIn } from "./files.ts"
 import { louderOf, panelEntry, threadChosen, threadStand } from "./panel.ts"
-import { type Asking, heldWhere, noteEditing, selectedPatch, type StagedComment, theirPull, type TuiState, movedPast } from "./state.ts"
+import {
+  type Asking,
+  heldWhere,
+  noteEditing,
+  onStack,
+  selectedPatch,
+  sentIn,
+  sentOn,
+  type StagedComment,
+  theirPull,
+  type TuiState,
+  movedPast,
+} from "./state.ts"
+import { stackOwner } from "./stack.ts"
 import { counted, wrapped } from "./words.ts"
 import type { ReportedLayer, ReportedRemark } from "../review/index.ts"
 
 export type OpenThreads = { readonly open: number; readonly stand: ThreadStand }
 
 const openOn = (state: TuiState, paths: ReadonlySet<string>): OpenThreads => {
-  const stands = state.sent
+  const stands = openIn(sentOn(state), paths)
+  return { open: stands.length, stand: stands.reduce(louderOf, "gone") }
+}
+
+const openIn = (sent: ReadonlyArray<StagedComment>, paths: ReadonlySet<string>): ReadonlyArray<ThreadStand> =>
+  sent
     .filter(
       (entry) =>
         paths.has(entry.file) &&
@@ -21,11 +39,18 @@ const openOn = (state: TuiState, paths: ReadonlySet<string>): OpenThreads => {
         !movedPast(entry),
     )
     .map((entry) => threadStand(entry))
+
+const openInStack = (state: TuiState, fileIndexes: ReadonlyArray<number>): OpenThreads => {
+  const stands = fileIndexes.flatMap((at) =>
+    openIn(sentIn(state, state.layers[stackOwner(state, at)]), new Set([state.patches[at]?.path ?? ""])),
+  )
   return { open: stands.length, stand: stands.reduce(louderOf, "gone") }
 }
 
 export const threadsOnFiles = (state: TuiState, fileIndexes: ReadonlyArray<number>): OpenThreads =>
-  openOn(state, new Set(fileIndexes.flatMap((at) => state.patches[at]?.path ?? [])))
+  onStack(state)
+    ? openInStack(state, fileIndexes)
+    : openOn(state, new Set(fileIndexes.flatMap((at) => state.patches[at]?.path ?? [])))
 
 export const threadsOn = (state: TuiState, fileIndex: number): OpenThreads =>
   threadsOnFiles(state, [fileIndex])
@@ -37,7 +62,7 @@ export const threadsOpenOn = (
 ): ReadonlyArray<StagedComment> => {
   const patch = state.patches[fileIndex]
   if (patch === undefined) return []
-  const open = state.sent.filter(
+  const open = sentOn(state).filter(
     (entry) => entry.file === patch.path && entry.removed !== true && entry.settled !== true,
   )
   const layer = layerIndex === undefined ? undefined : state.layers[layerIndex]
@@ -101,7 +126,7 @@ export const markedStands = (state: TuiState): ReadonlyMap<number, ThreadStand> 
   const patch = selectedPatch(state)
   const found = new Map<number, ThreadStand>()
   if (patch === undefined) return found
-  const here = [...state.sent, ...state.held].filter(
+  const here = [...sentOn(state), ...state.held].filter(
     (entry) => entry.file === patch.path && entry.removed !== true && !movedPast(entry),
   )
   for (const entry of here) {
@@ -114,7 +139,7 @@ export const markedStands = (state: TuiState): ReadonlyMap<number, ThreadStand> 
 const settledShown = (state: TuiState): ReadonlyArray<StagedComment> => {
   const patch = selectedPatch(state)
   if (patch === undefined) return []
-  return state.sent.filter(
+  return sentOn(state).filter(
     (entry) =>
       entry.file === patch.path && entry.settled === true && entry.removed !== true && !movedPast(entry),
   )
@@ -199,7 +224,7 @@ export const commentRowsIn = (state: TuiState, fileIndex: number): ReadonlyArray
   const patch =
     fileIndex === state.patchIndex ? selectedPatch(state) : state.patches[fileIndex]
   if (patch === undefined) return []
-  const notes = [...state.sent, ...state.held].filter(
+  const notes = [...sentOn(state), ...state.held].filter(
     (entry) => entry.file === patch.path && !movedPast(entry),
   )
   const rows = patch.rows.filter((row) =>
@@ -234,7 +259,7 @@ type Shown = {
 }
 
 const notesShown = (state: TuiState, path: string): ReadonlyArray<Shown> => [
-  ...state.sent
+  ...sentOn(state)
     .filter((one) => one.file === path && one.removed !== true && !movedPast(one))
     .map((one) => ({ id: one.id, side: one.side, end: one.end })),
   ...state.remarks
@@ -246,7 +271,7 @@ export const threadsAtRow = (state: TuiState, row: number): ReadonlyArray<Staged
   const patch = selectedPatch(state)
   const here = patch?.rows[row]
   if (patch === undefined || here === undefined) return []
-  return state.sent.filter(
+  return sentOn(state).filter(
     (entry) =>
       entry.file === patch.path &&
       entry.id !== undefined &&
@@ -348,7 +373,7 @@ export const threadAtRow = (state: TuiState, row: number): StagedComment | undef
   const patch = selectedPatch(state)
   const here = patch?.rows[row]
   if (patch === undefined || here === undefined) return undefined
-  return state.sent.find(
+  return sentOn(state).find(
     (entry) =>
       entry.file === patch.path &&
       entry.id !== undefined &&
@@ -361,7 +386,7 @@ export const threadAtRow = (state: TuiState, row: number): StagedComment | undef
 export const openCommentRows = (state: TuiState): ReadonlyArray<number> => {
   const patch = selectedPatch(state)
   if (patch === undefined) return []
-  const open = state.sent.filter(
+  const open = sentOn(state).filter(
     (entry) =>
       entry.file === patch.path &&
       entry.settled !== true &&
@@ -379,9 +404,12 @@ export const openCommentRows = (state: TuiState): ReadonlyArray<number> => {
     .map((row) => row.index)
 }
 
+const sentFor = (state: TuiState, fileIndex: number): ReadonlyArray<StagedComment> =>
+  onStack(state) ? sentIn(state, state.layers[stackOwner(state, fileIndex)]) : state.sent
+
 export const filesWithComments = (state: TuiState): ReadonlyArray<number> =>
   state.patches.flatMap((patch, index) =>
-    state.sent.some((entry) => entry.file === patch.path) ||
+    sentFor(state, index).some((entry) => entry.file === patch.path) ||
     state.remarks.some((one) => one.file === patch.path && remarkShown(one))
       ? [index]
       : [],

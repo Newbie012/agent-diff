@@ -256,6 +256,26 @@ const fileAt = (worktree: Worktree, at: string, generated: ReadonlySet<string>) 
 
 const asked = (file: string | undefined) => (patch: Patch): boolean => file === undefined || patch.path === file
 
+export type Across = {
+  readonly from: string
+  readonly at: string
+}
+
+export const across = Effect.fn("Review.Diff.across")(function* (
+  worktree: Worktree,
+  range: Across,
+  context: number,
+  file?: string,
+) {
+  const git = yield* Git
+  return parsePatches(yield* git.between(worktree, range.from, range.at, context)).filter(asked(file))
+})
+
+export const linesAt = Effect.fn("Review.Diff.linesAt")(function* (worktree: Worktree, commit: string, path: string) {
+  const git = yield* Git
+  return Option.getOrElse(yield* git.fileAt(worktree, commit, path), (): ReadonlyArray<string> => [])
+})
+
 export const between = Effect.fn("Review.Diff.between")(function* (
   based: Based,
   range: Between,

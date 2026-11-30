@@ -15,6 +15,7 @@ import { panelEntry, type PanelEntry } from "./panel.ts"
 import { selectedBranch, selectedPatch, type StagedComment, theirPull, type TuiState, movedPast } from "./state.ts"
 import { counted } from "./words.ts"
 import { Comment, type CommentRequest, Draft, Layers } from "../review/index.ts"
+import { writtenIn } from "./stack.ts"
 import { staying, worktreeOf } from "./reading.ts"
 import { loadSent } from "./reading.ts"
 
@@ -241,6 +242,7 @@ export const sendComment = (app: Terminal): Work => {
       body,
       id: randomUUID(),
       at: new Date().toISOString(),
+      ...writtenIn(app.state),
     })
     const sent = yield* loadSent(app, branch.branch)
     app.commit(withNotice(sentAway(withSent(app.state, sent)), "sent to the agent"))

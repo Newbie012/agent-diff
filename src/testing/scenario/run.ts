@@ -3,7 +3,7 @@ import { series } from "../state.ts"
 import { noteChecksWith, noteSubject } from "./checking.ts"
 import { tracing } from "./trace.ts"
 import { View } from "./view.ts"
-import { applyWorld, type WorldHands } from "./world.ts"
+import { applyWorld, renamedIn, type WorldHands } from "./world.ts"
 import type { Scenario, Step } from "./model.ts"
 import type { CreatedBranch } from "../domains/branch/index.ts"
 import type { DeliveredComment } from "../domains/agent/index.ts"
@@ -30,6 +30,7 @@ export class Review implements AsyncDisposable {
   private readonly said: Scenario
   private worktree = ""
   private branch: CreatedBranch | undefined
+  private renamed: ReadonlyMap<string, string> = new Map()
 
   private constructor(driver: TestDriver, said: Scenario) {
     this.driver = driver
@@ -60,8 +61,13 @@ export class Review implements AsyncDisposable {
         this.branch = branch
         this.worktree = branch.worktree
       },
+      stack: async (held) => {
+        if (this.branch === undefined) return
+        const now = await this.driver.branch.commitStack(this.branch, held.commits)
+        this.renamed = new Map(held.hashes.map((was, at) => [was, now[at] ?? was]))
+      },
       layers: async (held) => {
-        await this.driver.app.runLayersSet(this.worktree, held)
+        await this.driver.app.runLayersSet(this.worktree, renamedIn(held, this.renamed))
       },
       remarks: async (held) => {
         const author = this.said.world.author
@@ -86,9 +92,7 @@ export class Review implements AsyncDisposable {
   private async take(step: Step): Promise<void> {
     const tracer = this.driver.tracerHere()
     if (step.change !== undefined && this.branch !== undefined) {
-      const { file, lines, message } = step.change
-      await this.driver.branch.changeAndCommit(this.branch, file, lines, message)
-      tracer.sawChange(step.does, step.change)
+      await this.driver.branch.commitChange(this.branch, step.change, step.does)
       return
     }
     tracer.sawStep(step)

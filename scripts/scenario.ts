@@ -4,7 +4,8 @@ import { join } from "node:path"
 import { argv, env, exit, stderr } from "node:process"
 import { NODE, runArgs } from "./lib/entry.ts"
 import { createWorkspace, type Workspace } from "./simulation/workspace.ts"
-import { applyWorld, type WorldHands } from "../src/testing/scenario/index.ts"
+import { applyWorld, renamedIn, type WorldHands } from "../src/testing/scenario/index.ts"
+import type { StackedCommit } from "../src/testing/domains/branch/index.ts"
 import type { Trace } from "../src/testing/scenario/index.ts"
 import type { LayersInput } from "../src/testing/domains/app/index.ts"
 import type { ThreadOnForge } from "../src/testing/domains/forge/index.ts"
@@ -139,12 +140,25 @@ const remarksOn = (space: Workspace): void => {
   writeFileSync(join(space.storeRoot, "settings.json"), JSON.stringify({ remarks: true }))
 }
 
+const commitStack = (worktree: string, pulls: ReadonlyArray<StackedCommit>): ReadonlyArray<string> =>
+  pulls.map((pull, at) => {
+    for (const file of pull.files) {
+      mkdirSync(join(worktree, file.path, ".."), { recursive: true })
+      writeFileSync(join(worktree, file.path), `${file.lines.join("\n")}\n`, "utf8")
+    }
+    execFileSync("git", ["-C", worktree, "add", "-A"])
+    execFileSync("git", ["-C", worktree, "commit", "-q", "-m", pull.message ?? `pull request ${at + 1}`])
+    if (pull.branch !== undefined) execFileSync("git", ["-C", worktree, "branch", pull.branch])
+    return headOf(worktree)
+  })
+
 export const builtWorld = async (
   held: Trace,
   at: string | undefined,
 ): Promise<{ readonly space: Workspace; readonly bin: string }> => {
   let space: Workspace | undefined
   let bin: string | undefined
+  let renamed: ReadonlyMap<string, string> = new Map()
   const hands: WorldHands = {
     branch: async (fixture) => {
       space = await createWorkspace({
@@ -152,6 +166,12 @@ export const builtWorld = async (
         ...(at === undefined ? {} : { at }),
         fixtures: [{ name: fixture.name ?? "review", files: fixture.files ?? [] }],
       })
+    },
+    stack: async (stacked) => {
+      const worktree = mustHaveSpace(space).branches[0]?.worktree
+      if (worktree === undefined) return
+      const now = commitStack(worktree, stacked.commits)
+      renamed = new Map(stacked.hashes.map((was, place) => [was, now[place] ?? was]))
     },
     remarks: async (threads) => {
       bin = forgeFor(mustHaveSpace(space), threads, held.world.author)
@@ -163,7 +183,7 @@ export const builtWorld = async (
       if (on) remarksOn(mustHaveSpace(space))
     },
     layers: async (layers) => {
-      layersInto(mustHaveSpace(space), layers)
+      layersInto(mustHaveSpace(space), renamedIn(layers, renamed))
     },
   }
   await applyWorld(held.world, hands)

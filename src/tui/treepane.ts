@@ -16,6 +16,7 @@ import { threadsOn } from "./notes.ts"
 import { clipMiddle, clipPath } from "./notespane.ts"
 import { restingOrHere } from "./panelpane.ts"
 import type { LayerRow, TuiState } from "./state.ts"
+import { movedBanner, stackEndBanner } from "./stack.ts"
 import { palette } from "./theme.ts"
 import { addressOf, sublayersOf, ticketOf } from "./tickets.ts"
 import type { TreeRow } from "./tree.ts"
@@ -82,10 +83,21 @@ const staleSaid = (room: number): string => {
   return room >= STALE_ROOM ? STALE_MIDDLE : STALE_SHORT
 }
 
-export const staleBanner = (room: number): string =>
-  wrapped(staleSaid(room), room)
+const bannerOf = (said: string, room: number): string =>
+  wrapped(said, room)
     .map((line) => ` ${line}`)
     .join("\n")
+
+export const staleBanner = (room: number): string => bannerOf(staleSaid(room), room)
+
+export type RailBanner = { readonly text: string; readonly stale: boolean }
+
+export const railBanner = (state: TuiState, room: number): RailBanner | undefined => {
+  if (state.moved.length > 0) return { text: bannerOf(movedBanner(state.moved, room), room), stale: true }
+  if (state.layersStale) return { text: staleBanner(room), stale: true }
+  if (state.stackEnd !== undefined) return { text: bannerOf(stackEndBanner(state.stackEnd, room), room), stale: false }
+  return undefined
+}
 
 type LayerLook = {
   readonly lead: number
@@ -96,6 +108,9 @@ type LayerLook = {
 
 export const litRow = (row: LayerRow, state: TuiState, drawn: TextChunk): TextChunk =>
   row.here === true ? bg(restingOrHere(state.focus === "tree"))(drawn) : drawn
+
+const movedHere = (state: TuiState, layerIndex: number): boolean =>
+  state.moved.some((one) => one.address === state.layers[layerIndex]?.address)
 
 const leftOver = (state: TuiState, layerIndex: number): boolean =>
   state.layers[layerIndex]?.title === REMAINDER_TITLE
@@ -168,24 +183,38 @@ export const layerLook = (state: TuiState, row: LayerRow): LayerLook => {
   return row.kind === "title" ? sublayerTitleLook(state, row, inset) : { ...look, lead: look.lead + inset }
 }
 
-const plainLook = (state: TuiState, row: LayerRow): LayerLook => {
-  switch (row.kind) {
-    case "file":
-      return fileLook(state, row)
+const rangeLook = (state: TuiState, row: LayerRow): LayerLook => ({
+  lead: DIR_LEAD,
+  mark: " ",
+  paint: movedHere(state, row.index) ? palette.attention : palette.faint,
+})
+
+const fixedLook = (kind: "dir" | "count" | "gap" | "note"): LayerLook => {
+  switch (kind) {
     case "dir":
-      return { lead: DIR_LEAD, mark: " ", paint: palette.faint }
     case "count":
       return { lead: DIR_LEAD, mark: " ", paint: palette.faint }
     case "gap":
       return { lead: TITLE_LEAD, mark: " ", paint: palette.faint }
     case "note":
       return { lead: FILE_LEAD, mark: " ", paint: palette.muted }
+    default:
+      return absurd(kind)
+  }
+}
+
+const plainLook = (state: TuiState, row: LayerRow): LayerLook => {
+  switch (row.kind) {
+    case "file":
+      return fileLook(state, row)
+    case "range":
+      return rangeLook(state, row)
     case "title":
       return titleLook(state, row)
     case "ticket":
       return ticketLook(state, row)
     default:
-      return absurd(row.kind)
+      return fixedLook(row.kind)
   }
 }
 

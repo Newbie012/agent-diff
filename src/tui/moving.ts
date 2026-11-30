@@ -74,11 +74,13 @@ export const paged = (app: Terminal, delta: number): boolean => {
   return true
 }
 
+const fileHere = (state: TuiState) => state.patches[state.patchIndex]
+
 export const commitSynced = (app: Terminal, action: Action): Work => {
   return Effect.gen(function* () {
-    const was = app.state.patchIndex
+    const was = fileHere(app.state)
     app.commit(reduce(app.measured(), action))
-    if (app.state.patchIndex !== was) yield* turnedTo(app)
+    if (fileHere(app.state) !== was) yield* turnedTo(app)
   })
 }
 

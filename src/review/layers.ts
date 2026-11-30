@@ -661,6 +661,7 @@ export const read = Effect.fn("Review.Layers.read")(function* (reading: BranchRe
       topLevel: 0,
       stale: false,
       summary: "",
+      moved: [] as ReadonlyArray<Moved>,
     }
   }
   const report = yield* reportNow(worktree, reading.patches, found.value)
@@ -671,6 +672,8 @@ export const read = Effect.fn("Review.Layers.read")(function* (reading: BranchRe
     stale: report.stale,
     rebased: found.value.base !== worktree.base,
     summary: found.value.summary,
+    moved: report.moved ?? [],
+    ...(report.stackEnd === undefined ? {} : { stackEnd: report.stackEnd }),
   }
 })
 
@@ -881,6 +884,15 @@ export const vouchAt = Effect.fn("Review.Layers.vouchAt")(function* (
   const ranged = Option.flatMap(Option.fromNullishOr(held.layers[position]), markedRange)
   if (Option.isSome(ranged)) return yield* toggleInRange(reading, file, ranged.value, marking)
   return yield* vouchIn(reading, file, position + 1, marking)
+})
+
+export const readInRanges = Effect.fn("Review.Layers.readInRanges")(function* (
+  reading: BranchReading,
+  layers: ReadonlyArray<ReportedLayer>,
+) {
+  const store = yield* Store
+  const current = yield* store.state(reading.worktree.path)
+  return yield* rangesRead(reading.worktree, layers, current.rangeMarks)
 })
 
 export const stackProgress = Effect.fn("Review.Layers.stackProgress")(function* (reading: BranchReading) {

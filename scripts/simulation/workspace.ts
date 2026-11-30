@@ -82,7 +82,7 @@ export const createWorkspace = async (options: WorkspaceOptions): Promise<Worksp
     await git(repo, ["worktree", "add", "-q", "-b", fixture.name, worktree])
     await applyAfter(worktree, fixture.files)
     await git(worktree, ["add", "-A"])
-    await git(worktree, ["commit", "-q", "-m", `agent: ${fixture.name.replaceAll("-", " ")}`])
+    await git(worktree, ["commit", "-q", "--allow-empty", "-m", `agent: ${fixture.name.replaceAll("-", " ")}`])
     branches.push({ name: fixture.name, worktree: await realpath(worktree) })
   }
   await series(chosen, build)

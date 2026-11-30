@@ -311,6 +311,10 @@ The terminal drew a nested document as fourteen flat rows numbered by position, 
   the same words. Finishing the `not in any layer` layer adds nothing after `marked <path>`, because
   that layer has no address on screen.
 - **Lines another part explains name it by address.** A folded run reads `layer 2.1 explains them`.
+- **A stack draws the same way.** In a [stack](CONTEXT.md#stack) each part lists the files of its
+  own diff and names its commits under its title, so a file two parts change sits under both, and
+  each part counts and marks its own reads. [PRD 017](017-a-stack-in-one-review.md) owns what a
+  ranged layer shows.
 - **A part whose code changed loses its check, and so does its ticket.** A file read before its code
   changed is no longer read ([PRD 005](005-vouching-and-progress.md)), so the part goes back to its
   number and its count, and its ticket goes back to its number with one part fewer read.

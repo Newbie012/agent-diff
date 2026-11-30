@@ -2,7 +2,8 @@ import { WHOLE_FILE } from "../domain/patch/index.ts"
 import { buildTree, crowdedDirectories, flattenTree, type Tree, type TreeRow } from "./tree.ts"
 import { partOf } from "../domain/review/index.ts"
 import { carriesLine } from "./cursor.ts"
-import { onLayers, selectedPatch, type TuiState } from "./state.ts"
+import { onLayers, onStack, selectedPatch, type TuiState } from "./state.ts"
+import { stackHolds, stackOwner } from "./stack.ts"
 
 export const treeOf = (state: TuiState): Tree =>
   buildTree(state.patches.map((patch, at) => (fileShown(state, at) ? patch.path : "")))
@@ -34,7 +35,13 @@ export const foldersOfFile = (state: TuiState, fileIndex: number): ReadonlyArray
     .filter((path) => drawn.has(path))
 }
 
+const readInRange = (state: TuiState, layerIndex: number, fileIndex: number): boolean => {
+  const path = state.patches[fileIndex]?.path
+  return path !== undefined && (state.rangeRead[layerIndex] ?? []).includes(path)
+}
+
 export const isReviewed = (state: TuiState, fileIndex: number): boolean => {
+  if (onStack(state)) return readInRange(state, stackOwner(state, fileIndex), fileIndex)
   const patch = state.patches[fileIndex]
   return patch !== undefined && state.vouched.includes(patch.path)
 }
@@ -162,6 +169,7 @@ export const layerFiles = (state: TuiState, layerIndex: number): ReadonlyArray<n
   layerHolds(state, layerIndex).filter((at) => fileShown(state, at))
 
 export const readIn = (state: TuiState, layerIndex: number, fileIndex: number): boolean => {
+  if (onStack(state)) return readInRange(state, layerIndex, fileIndex)
   if (isReviewed(state, fileIndex)) return true
   const part = partHere(state, layerIndex, fileIndex)
   return part !== undefined && state.partsRead.includes(part)
@@ -170,6 +178,7 @@ export const readIn = (state: TuiState, layerIndex: number, fileIndex: number): 
 export const layerHolds = (state: TuiState, layerIndex: number): ReadonlyArray<number> => {
   const layer = state.layers[layerIndex]
   if (layer === undefined) return []
+  if (onStack(state)) return stackHolds(state, layerIndex)
   return layer.files.flatMap((path) => {
     const at = state.patches.findIndex((patch) => patch.path === path)
     return at === -1 ? [] : [at]
