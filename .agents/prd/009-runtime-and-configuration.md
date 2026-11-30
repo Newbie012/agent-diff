@@ -114,6 +114,12 @@ The store's internal layout ([PRD 004](004-comment-delivery.md)); command option
   because it needs an Intel runner to prove the binary starts. Homebrew refuses the formula on an
   Intel Mac and says it needs Apple silicon; npm still installs adiff there, on Node.
 
+- **The macOS binary is built on Linux, and a Mac checks it afterwards.** Bun compiles the Apple
+  silicon target on Linux and signs it ad hoc, the signature a Mac needs to run it. Building there
+  means a release never waits on a macOS runner, which took up to fifteen minutes to arrive and
+  left Homebrew a version behind when it did not. Once the formula is updated, a separate workflow
+  runs the released binary on a Mac and fails loudly if it does not start.
+
 - **TypeScript runs by type-stripping, not compilation.** There is no build layer and no bundler.
   Syntax that requires emit does not run, whatever `tsc` and vitest accept — see
   [ADR-002](../adr/ADR-002-effect-v4-and-module-boundaries.md).

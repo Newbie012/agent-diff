@@ -337,15 +337,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          - runner: ubuntu-latest
             target: bun-darwin-arm64
             asset: adiff-darwin-arm64
+            platforms: --os=linux,darwin --cpu=x64,arm64
+            runs: false
           - runner: ubuntu-latest
             target: bun-linux-x64
             asset: adiff-linux-x64
+            platforms: ""
+            runs: true
           - runner: ubuntu-24.04-arm
             target: bun-linux-arm64
             asset: adiff-linux-arm64
+            platforms: ""
+            runs: true
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -362,7 +368,8 @@ jobs:
 
       - run: npm install -g --allow-scripts=pnpm pnpm@12.0.0-beta.3
 
-      - run: pnpm install --frozen-lockfile
+      - name: install, with the native packages ${{ matrix.target }} embeds
+        run: pnpm install --frozen-lockfile ${{ matrix.platforms }}
 
       - name: compile for ${{ matrix.target }}
         env:
@@ -371,6 +378,7 @@ jobs:
         run: bun build --compile --minify --target="$TARGET" src/main.ts --outfile "$ASSET"
 
       - name: check it answers
+        if: matrix.runs
         env:
           ASSET: ${{ matrix.asset }}
           VERSION: ${{ needs.release.outputs.version }}
@@ -493,3 +501,12 @@ jobs:
           git -C "$TAP" commit -am "adiff $VERSION"
           git -C "$TAP" push
           echo "::notice::The Homebrew formula now installs the $VERSION binary and its page."
+
+      - name: start the macOS check
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          gh workflow run darwin-check.yml --ref main -f version="$VERSION"
+          echo "::notice::darwin-check runs the macOS binary for $VERSION on a macOS runner. It waits for one on its own, so nothing here waits on it."
