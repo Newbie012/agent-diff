@@ -95,7 +95,9 @@ Where the record is written ([PRD 004](004-comment-delivery.md)); the blob itsel
   file, apart from the branch's marks. That layer reads the file as read while the `ref` still gives
   the file that blob, so a force-push that changes the file lapses the mark. `review progress` keeps
   counting the branch's files and adds `stack`: `total`, one entry per file per ranged layer, and
-  `read`, how many of them are read now ([PRD 017](017-a-stack-in-one-review.md)).
+  `read`, how many of them are read now ([PRD 017](017-a-stack-in-one-review.md)). The terminal's
+  and the page's reviewed count follow the rail: the stack's entries in the layers rail, the
+  branch's files in files mode.
 - **Progress reports the vouched paths, the changed ones and the branch's total file count**, so
   the caller can render a fraction without a second call.
 - **Progress names the files that changed since they were marked.** A lapsed vouch used to vanish:

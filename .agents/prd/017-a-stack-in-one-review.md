@@ -37,8 +37,8 @@ read marks and the layer notes work as they do for any layer.
 The whole branch stays one press away. Files mode shows the branch's final diff as it does today,
 and a comment written there anchors to the head.
 
-Built so far: ranges, their checks, each ranged layer's diff, comments, read marks and the base on
-the command surface, and the terminal. The page is still to come.
+Built: ranges, their checks, each ranged layer's diff, comments, held notes, read marks and the
+base on the command surface, the terminal and the page.
 
 ## User Stories
 
@@ -114,8 +114,19 @@ the command surface, and the terminal. The page is still to come.
   client draws it there while `start` and `end` say where it sits at the head. Replies, answers and
   settling work by id, as for any comment.
 - **A thread written in a ranged layer belongs to that layer.** It counts in that layer's `open`
-  and `stand` in `layers show`, and in no other layer's, while that layer still ends at the commit
-  the comment was written on. A comment written in files mode belongs to no ranged layer.
+  and `stand` in `layers show`, and in its part of the file, and in no other layer's, while that
+  layer still ends at the commit the comment was written on. It counts there by the lines it was
+  written on in that layer's diff, so a later layer that rewrites those lines, which leaves the
+  comment with no line at the head, still leaves it counted in its own layer. A comment written in
+  files mode belongs to no ranged layer.
+- **A note held for the author can be written in a ranged layer.** On somebody else's pull request
+  ([PRD 012](012-reviewing-someone-elses-work.md)), `draft add` takes `--layer <address>` and reads
+  its lines in that layer's diff, as `comment send --layer` does. `draft list` reports the note at
+  its head lines in `start` and `end`, plus `layerAt` and `layerLines`, the side and lines it was
+  held on in that layer's diff. `draft send` posts it on the lines where it sits at the head, since
+  the forge comments on the branch's diff. A note whose lines a later layer rewrote has no line
+  there: `draft send` sends the rest, keeps that note held, and fails with `NoLineAtHead`, naming
+  it under `kept`.
 - **A file is marked read in a ranged layer at its blob at `ref`.** `file review --layer` takes the
   address as today, and the file must be one that layer's diff changes. The mark is kept per `ref`
   and file, and that layer's `read` in `layers show` lists the file while its blob at the commit
@@ -126,6 +137,11 @@ the command surface, and the terminal. The page is still to come.
   `total` is one entry per file per ranged layer, summed over the layers, and its `read` is how many
   of those entries are marked read now. `reviewed`, `changed` and `total` stay the branch's files in
   files mode.
+- **The reviewed count follows the rail.** In the layers rail of a stack, the terminal's header and
+  the page's header count the stack's entries: the terminal shows `stack.read` as `1 reviewed`, the
+  page `stack.read` of `stack.total` as `1 of 5 reviewed`. In files mode both count the branch's
+  files, `reviewed` of `total`, as without layers. A mark on its way shows in the count at once on
+  the page, as every mark does.
 - **A stacked document sets the review's base.** With no base given by `--base` or set with
   `adiff base set`, the review's base is the first ranged layer's `parent`, so files mode and the
   first layer both start at the stack's bottom. A base the reviewer gives with `--base` or sets with
@@ -142,7 +158,8 @@ the command surface, and the terminal. The page is still to come.
   `stale` does, and a layer whose ref moved says so in its bar. In a ranged layer the page draws
   only the threads written in it, at their `layerLines`, sends a new comment with `--layer`, and
   marks a file with `file review --layer` at the blob on screen, the file's blob at the layer's
-  `ref`.
+  `ref`. On somebody else's pull request a note written there is held with `draft add --layer`, and
+  that layer's gutter marks it at its `layerLines`; no other layer's diff marks it.
 - **Files mode is the branch's diff.** In a stacked review the file tree and its comments work on
   the branch's base-to-head diff exactly as they do without layers: `patch show` without `--layer`
   answers that diff with no row tagged with a layer.
@@ -171,7 +188,15 @@ the command surface, and the terminal. The page is still to come.
   the reviewer selected in that diff, as `comment send --layer` does. That layer's diff shows the
   thread under the line it was written on; another layer's diff of the same file does not show it,
   and files mode shows it where `comment list` places it at the head. The rail counts a thread on
-  the file row of the layer it was written in. The review panel lists every thread of the branch.
+  the file row of the layer it was written in. The review panel lists every thread of the branch,
+  and places a thread written in a ranged layer by the lines it was written on there: it sits in
+  its normal section, never under "The branch moved past these" because a later layer rewrote its
+  lines, its row names that layer's line, and opening it lands on that line in that layer's diff,
+  from the layers rail or from files mode.
+- **A note held for the author in a ranged layer stays in that layer.** On somebody else's pull
+  request, `c` in a ranged layer holds the note with `draft add --layer`, and that layer's diff
+  shows it under the line it was written on; another layer's diff of the same file does not. A note
+  held for the agent with the `hold` preference keeps its layer the same way, and is sent with it.
 - **`m` marks the file read in the ranged layer that is open,** as `file review --layer` does, and
   the rail marks it read there and nowhere else.
 
@@ -198,6 +223,13 @@ the command surface, and the terminal. The page is still to come.
   address, and settles by id. A file the stack writes twice takes a comment in the earlier
   sublayer at that sublayer's lines.
 - A file marked read in a sublayer counts in that sublayer only.
+- A comment written in a sublayer on a line a later sublayer rewrote counts in its sublayer in
+  `layers show`, sits in its normal section of the terminal's review panel, and opens on its line
+  in that sublayer's diff.
+- A note held in a sublayer of somebody else's stack names the sublayer's commit and its lines in
+  `draft list`, shows in that sublayer's diff only, and `draft send` posts it at its head lines.
+- The terminal's header counts the stack's reviewed entries in the layers rail, and the branch's
+  files in files mode.
 - A force-pushed sublayer lapses its marks and reads as stale.
 - A stack of branches gets the stack's bottom as its base, and a base set with `adiff base set`
   wins.

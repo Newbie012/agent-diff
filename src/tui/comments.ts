@@ -316,6 +316,10 @@ export const dispatchDrafts = (app: Terminal): Work => {
               ? `the forge confirmed none of the notes; ${keptSaid(part.held)}`
               : `sent ${part.sent} to the pull request, ${keptSaid(part.held)}`,
           ),
+        NoLineAtHead: (part) =>
+          Effect.succeed(
+            `the pull request has no line for ${counted(part.kept.length, "note")} a later layer rewrote; ${keptSaid(part.held)}`,
+          ),
         ForgeUnavailable: () => Effect.succeed(`could not reach the forge; ${keptSaid(app.state.held.length)}`),
       }),
     )

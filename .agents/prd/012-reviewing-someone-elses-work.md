@@ -152,6 +152,11 @@ file ([PRD 011](011-preferences.md)), which this PRD reuses rather than redefine
 - **Drafts are read from the store when the branch opens**, so a draft the agent added from the
   command line is in the review the next time the branch is read.
 
+- **A note held in one layer of a stack keeps that layer.** `draft add --layer` reads its lines in
+  the layer's own diff, `draft list` names the layer's commit and those lines, and `draft send`
+  posts the note where they sit at the head, or keeps it held with `NoLineAtHead` when a later layer
+  rewrote them ([PRD 017](017-a-stack-in-one-review.md)).
+
 - **Leaving with drafts waiting says so and asks once.** The same shape as leaving with anything
   else unfinished, and it says the drafts are kept.
 

@@ -722,7 +722,8 @@ is in: `Staged`, `With the agent`, `Answered`.
 - **The panel is a third place to stand.** `tab` reaches it after the file list, `j` and `k` walk
   it, and `enter` lands the diff cursor on the comment under the cursor, opening its file if the
   comment is elsewhere. The cursor stays in the panel, so walking a review is one key per comment
-  rather than two.
+  rather than two. A comment written in a layer of a stack opens in that layer's own diff, on the
+  line it was written on ([PRD 017](017-a-stack-in-one-review.md)).
 - **An answer that has not been pulled is marked where it is listed**, and the panel says how many
   and which key pulls them. See [PRD 004](004-comment-delivery.md).
 

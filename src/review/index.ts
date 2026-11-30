@@ -42,6 +42,7 @@ export {
   NothingDrafted,
   NothingSaid,
   NotVouched,
+  NoLineAtHead,
   PartlySent,
   PullMoved,
   RemarkTaken,

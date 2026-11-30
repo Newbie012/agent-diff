@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect"
 import { Forge, type ForgeComment } from "../service/forge/index.ts"
 import { Store, type StoredDraft } from "../service/store/index.ts"
-import { NothingDrafted, PartlySent, PullMoved, UnknownDraft } from "./error.ts"
+import { NoLineAtHead, NothingDrafted, PartlySent, PullMoved, UnknownDraft } from "./error.ts"
 import { startingWith } from "./ids.ts"
 import type { Side } from "../domain/patch/index.ts"
 import type { Worktree } from "../service/git/index.ts"
@@ -177,6 +177,33 @@ const commentOf = (draft: StoredDraft, sits: Placed | undefined): ForgeComment =
   body: draft.body,
 })
 
+type Sitting = { readonly draft: StoredDraft; readonly sits: Placed | undefined }
+
+const hasALine = (sits: Placed | undefined): boolean =>
+  sits === undefined || (sits.placed && !(sits.outdated && !sits.reworded))
+
+const keptAfter = Effect.fn("Review.Draft.keptAfter")(function* (
+  worktree: Worktree,
+  held: ReadonlyArray<StoredDraft>,
+  landed: ReadonlyArray<string>,
+) {
+  const store = yield* Store
+  const gone = new Set(landed)
+  const kept = held.filter((one) => !gone.has(one.id))
+  const asked = new Set(held.map((one) => one.id))
+  const since = (yield* store.drafts(worktree.path)).filter((one) => !asked.has(one.id))
+  const waiting = [...kept, ...since]
+  yield* store.saveDrafts(worktree.path, waiting)
+  return { kept, since, waiting }
+})
+
+const posting = Effect.fn("Review.Draft.posting")(function* (repo: string, worktree: Worktree, postable: ReadonlyArray<Sitting>) {
+  if (postable.length === 0) return { url: "", landed: [] as ReadonlyArray<string> }
+  const forge = yield* Forge
+  const sent = yield* forge.review(repo, worktree.branch, postable.map((one) => commentOf(one.draft, one.sits)))
+  return { url: sent.url, landed: sent.landed.flatMap((at) => postable[at]?.draft.id ?? []) }
+})
+
 const sending = Effect.fn("Review.Draft.sending")(function* (repo: string, worktree: Worktree) {
   const store = yield* Store
   const forge = yield* Forge
@@ -188,23 +215,15 @@ const sending = Effect.fn("Review.Draft.sending")(function* (repo: string, workt
     return yield* new PullMoved({ branch, was: worktree.head, now: head })
   }
   const places = yield* atHead(worktree, held)
-  const sent = yield* forge.review(repo, branch, held.map((one, at) => commentOf(one, places[at])))
-  const gone = new Set(sent.landed.map((at) => held[at]?.id))
-  const kept = held.filter((one) => !gone.has(one.id))
-  const asked = new Set(held.map((one) => one.id))
-  const since = (yield* store.drafts(worktree.path)).filter((one) => !asked.has(one.id))
-  const waiting = [...kept, ...since]
-  yield* store.saveDrafts(worktree.path, waiting)
-  if (kept.length > 0) {
-    return yield* new PartlySent({
-      branch,
-      url: sent.url,
-      sent: held.length - kept.length,
-      held: waiting.length,
-      landed: held.filter((one) => gone.has(one.id)).map((one) => one.id),
-      kept: kept.map((one) => one.id),
-    })
+  const sitting = held.map((draft, at): Sitting => ({ draft, sits: places[at] }))
+  const lineless = sitting.filter((one) => !hasALine(one.sits)).map((one) => one.draft.id)
+  const sent = yield* posting(repo, worktree, sitting.filter((one) => hasALine(one.sits)))
+  const { kept, since, waiting } = yield* keptAfter(worktree, held, sent.landed)
+  const told = { branch, url: sent.url, sent: sent.landed.length, held: waiting.length }
+  if (kept.length > lineless.length) {
+    return yield* new PartlySent({ ...told, landed: sent.landed, kept: kept.map((one) => one.id) })
   }
+  if (lineless.length > 0) return yield* new NoLineAtHead({ ...told, kept: lineless })
   return { sent: held.length, url: sent.url, held: since.length } satisfies Dispatched
 })
 

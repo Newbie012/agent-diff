@@ -150,7 +150,10 @@ everything it tells an agent to run is an adiff command.
   draws its files and rows from that answer, and keeps the answer by `from` and `at`, so a ref that
   moves and is set again reads anew. A comment written there is sent with `comment send --layer`,
   drawn at its `layerLines` from `comment list`, and a mark is `file review --layer` with the
-  layer's blob. Files mode asks `patch show` without `--layer` as before.
+  layer's blob. A note held for the author there is `draft add --layer`, marked at its `layerLines`
+  from `draft list`. In the layers rail of a stack the header's "N of M reviewed" draws
+  `review progress`'s `stack`, `read` of `total`; files mode draws `reviewed` of `total`. Files
+  mode asks `patch show` without `--layer` as before.
   `moved` and `stackEnd` from `layers show` reach the reviewer as the rail's notice
   ([PRD 017](017-a-stack-in-one-review.md)).
 - **A request the browser closes is not a server error.** The page answers it with nothing and

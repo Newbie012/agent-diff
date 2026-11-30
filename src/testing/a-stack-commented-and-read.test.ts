@@ -284,7 +284,7 @@ describe("when the reviewer comments in a sublayer on a line of the test that a 
   })
 })
 
-const draftIn = (driver: TestDriver, stack: CreatedStack, layer: string) =>
+const draftIn = (driver: TestDriver, stack: CreatedStack, layer: string, line = 3) =>
   driver.app.run([
     "draft",
     "add",
@@ -295,9 +295,9 @@ const draftIn = (driver: TestDriver, stack: CreatedStack, layer: string) =>
     "--file",
     "src/invite.test.ts",
     "--start",
-    "3",
+    String(line),
     "--end",
-    "3",
+    String(line),
     "--body",
     "close the test after the email check",
     "--layer",
@@ -342,6 +342,28 @@ describe("when the reviewer holds a note in the earlier sublayer of somebody els
     expect(sent.code).toBe(0)
     const posted = await driver.forge.posted()
     expect(posted?.comments.map(({ path, line }) => ({ path, line }))).toEqual([{ path: "src/invite.test.ts", line: 4 }])
+  })
+})
+
+describe("when the reviewer holds a note in a sublayer of somebody else's stack on a line a later sublayer rewrote", () => {
+  test("then draft send keeps the note held and names it, since the pull request's diff has no line for it", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await stacked(driver)
+    await draftIn(driver, stack, "1.1", 2)
+    await driver.forge.holds([{ branch: stack.name, author: "dana", head: stack.commits[2] ?? "" }])
+
+    // ACT
+    const sent = await driver.app.run(["draft", "send", "--repo", driver.repoPath, "--branch", stack.name])
+
+    // ASSERT
+    const said = sent.envelope as { ok: boolean; error: { type: string; kept: ReadonlyArray<string> } }
+    expect(said.ok).toBe(false)
+    expect(said.error.type).toBe("NoLineAtHead")
+    expect(said.error.kept).toHaveLength(1)
+    expect(await driver.forge.posted()).toBeUndefined()
+    const listed = await driver.app.run(["draft", "list", "--repo", driver.repoPath, "--branch", stack.name])
+    expect(draftsOf(listed.envelope)).toHaveLength(1)
   })
 })
 
