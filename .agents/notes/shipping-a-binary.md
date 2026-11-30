@@ -102,3 +102,25 @@ one.
 Nobody has run the Linux binary. The 67 MB download is mostly Bun's runtime, and `--minify` saves
 1 MB, so there is nothing to win there. `--bytecode` still fails on a parse error inside the
 renderer's own bundle, which would have cut startup further if it worked.
+
+## Later: the macOS binary moved to Linux
+
+The macOS runner was the slowest part of every release. In three of four releases on 2026-11-30 it
+waited fifteen minutes for a runner, was cancelled, and the formula job failed with no darwin
+binary to point at. The release workflow now builds `bun-darwin-arm64` on `ubuntu-latest`.
+
+The resolution error above has a pnpm answer: `pnpm install --os=linux,darwin --cpu=x64,arm64`
+installs the darwin native packages from the lockfile, at the versions it already pins. Bun signs the
+cross-compiled binary ad hoc and linker-signed, the same signature as the one built on a Mac, so it
+needs no separate signing step. Built on Linux, it reports its version, answers `describe` and
+draws the terminal on an Apple silicon Mac, before and after a round trip through `tar`.
+
+A Mac still runs the released binary, in `darwin-check.yml`. The formula job starts it last, and it
+runs as its own workflow so a slow macOS runner holds up neither Homebrew nor the next release.
+
+
+Both workflows pin Bun to 1.4.5, the version whose cross-compiled darwin binary was checked on a
+Mac. A Bun that stopped signing it would otherwise reach the formula before `darwin-check.yml`
+noticed, so moving Bun on is a change of its own, checked the same way. The pull-request check
+builds the darwin binary on Linux too, and runs the checks that need a running binary (its MCP
+skill, and the page laid out the way Homebrew installs it) on the Linux binaries.

@@ -1,0 +1,45 @@
+name: darwin-check
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version whose macOS binary to run
+        required: true
+        type: string
+
+concurrency:
+  group: darwin-check-${{ inputs.version }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  answers:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: fetch the binary the formula installs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -p adiff-darwin-arm64.tar.gz
+          tar -xzf adiff-darwin-arm64.tar.gz
+          codesign --verify --strict --verbose adiff-darwin-arm64
+
+      - name: check it answers
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          REPORTED=$(env -i "PATH=/usr/bin:/bin" ./adiff-darwin-arm64 --version)
+          if [ "$REPORTED" != "$VERSION" ]; then
+            echo "::error::adiff-darwin-arm64 reports $REPORTED where the release is $VERSION."
+            exit 1
+          fi
+          if ! env -i "PATH=/usr/bin:/bin" ./adiff-darwin-arm64 describe | grep -q '^{"ok":true'; then
+            echo "::error::adiff-darwin-arm64 for $VERSION did not answer describe with ok."
+            exit 1
+          fi
+          echo "::notice::adiff-darwin-arm64 reports $VERSION and answers describe on macOS with no runtime on PATH."
