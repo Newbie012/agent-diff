@@ -1,5 +1,4 @@
-import { Option } from "effect"
-import type { Hunk, Patch, Row } from "../patch/index.ts"
+import type { Patch } from "../patch/index.ts"
 import {
   REMAINDER_TITLE,
   type Coverage,
@@ -9,18 +8,20 @@ import {
   type Layers,
   type LayerBlock,
   type ProseAnchor,
+  type Side,
 } from "./model.ts"
+import { heldAt, placedHunk, sideOf, type Placed } from "./side.ts"
 
 type CodeBlock = Extract<LayerBlock, { kind: "code" }>
 
 type ProseBlock = Extract<LayerBlock, { kind: "prose" }>
 
-const codeBlockOf = (span: Span): CodeBlock => ({
-  kind: "code",
-  path: span.path,
-  start: span.start,
-  end: span.end,
-})
+const spanOf = (block: Span): Span =>
+  block.side === "old"
+    ? { path: block.path, start: block.start, end: block.end, side: "old" }
+    : { path: block.path, start: block.start, end: block.end }
+
+const codeBlockOf = (span: Span): CodeBlock => ({ kind: "code", ...spanOf(span) })
 
 export const codeBlocks = (layer: Layer): ReadonlyArray<CodeBlock> =>
   layer.blocks.filter((block): block is CodeBlock => block.kind === "code")
@@ -33,23 +34,15 @@ export const noteOf = (layer: Layer): string =>
     .join(" ")
 
 export const spansOf = (layers: ReadonlyArray<Layer>): ReadonlyArray<Span> =>
-  layers.flatMap((layer) => codeBlocks(layer).map(({ path, start, end }) => ({ path, start, end })))
-
-const changedLines = (hunk: Hunk): ReadonlyArray<number> =>
-  hunk.rows
-    .filter((row) => row.kind !== "context")
-    .flatMap((row) =>
-      Option.match(Option.orElse(row.newLine, () => row.oldLine), {
-        onNone: () => [],
-        onSome: (line) => [line],
-      }),
-    )
+  layers.flatMap((layer) => codeBlocks(layer).map(spanOf))
 
 type Reach = { readonly start: number; readonly end: number }
 
-type Claims = ReadonlyMap<string, ReadonlyArray<Reach>>
+type Reaches = { readonly new: ReadonlyArray<Reach>; readonly old: ReadonlyArray<Reach> }
 
-const NOTHING: ReadonlyArray<Reach> = []
+type Claims = ReadonlyMap<string, Reaches>
+
+const NOTHING: Reaches = { new: [], old: [] }
 
 const reachesOf = (spans: ReadonlyArray<Span>): ReadonlyArray<Reach> => {
   const reaches: Array<{ start: number; end: number }> = []
@@ -62,6 +55,11 @@ const reachesOf = (spans: ReadonlyArray<Span>): ReadonlyArray<Reach> => {
   return reaches
 }
 
+const bySide = (spans: ReadonlyArray<Span>): Reaches => ({
+  new: reachesOf(spans.filter((span) => sideOf(span) === "new")),
+  old: reachesOf(spans.filter((span) => sideOf(span) === "old")),
+})
+
 const claimsOf = (spans: ReadonlyArray<Span>): Claims => {
   const byPath = new Map<string, Array<Span>>()
   for (const span of spans) {
@@ -69,7 +67,7 @@ const claimsOf = (spans: ReadonlyArray<Span>): Claims => {
     if (held === undefined) byPath.set(span.path, [span])
     else held.push(span)
   }
-  return new Map([...byPath].map(([path, held]) => [path, reachesOf(held)]))
+  return new Map([...byPath].map(([path, held]) => [path, bySide(held)]))
 }
 
 const reaching = (reaches: ReadonlyArray<Reach>, line: number): boolean => {
@@ -85,20 +83,19 @@ const reaching = (reaches: ReadonlyArray<Reach>, line: number): boolean => {
   return last !== undefined && last.end >= line
 }
 
-const claimedBy = (reaches: ReadonlyArray<Reach>, changed: ReadonlyArray<number>): boolean =>
-  changed.some((line) => reaching(reaches, line))
+const held = (reaches: Reaches, placed: Placed): boolean =>
+  heldAt(placed, (side, line) => reaching(reaches[side], line))
 
-const claimedRow = (reaches: ReadonlyArray<Reach>, row: Row): boolean =>
-  row.kind !== "context" &&
-  Option.match(Option.orElse(row.newLine, () => row.oldLine), {
-    onNone: () => false,
-    onSome: (line) => reaching(reaches, line),
-  })
+const holdsAny = (reaches: Reaches, changed: ReadonlyArray<Placed>): boolean =>
+  changed.some((placed) => held(reaches, placed))
 
-const claimedRows = (claims: Claims, patch: Patch): ReadonlyArray<Row> => {
-  const reaches = claims.get(patch.path) ?? NOTHING
-  if (reaches.length === 0) return []
-  return patch.hunks.flatMap((hunk) => hunk.rows).filter((row) => claimedRow(reaches, row))
+const changedHunks = (patch: Patch): ReadonlyArray<ReadonlyArray<Placed>> =>
+  patch.hunks.map(placedHunk).filter((changed) => changed.length > 0)
+
+const claimedRows = (claims: Claims, patch: Patch): ReadonlyArray<Placed> => {
+  const reaches = claims.get(patch.path)
+  if (reaches === undefined) return []
+  return changedHunks(patch).flatMap((changed) => changed.filter((placed) => held(reaches, placed)))
 }
 
 export const linesClaimed = (patches: ReadonlyArray<Patch>, layer: Layer): LineCount => {
@@ -110,66 +107,65 @@ export const linesClaimed = (patches: ReadonlyArray<Patch>, layer: Layer): LineC
   }
 }
 
-export const claimsHunk = (
-  spans: ReadonlyArray<Span>,
-  path: string,
-  hunk: Hunk,
-): boolean =>
-  claimedBy(reachesOf(spans.filter((span) => span.path === path)), changedLines(hunk))
-
-const runsOf = (path: string, lines: ReadonlyArray<number>): ReadonlyArray<Span> => {
-  const runs: Array<{ path: string; start: number; end: number }> = []
+const runsOf = (path: string, side: Side, lines: ReadonlyArray<number>): ReadonlyArray<Span> => {
+  const runs: Array<{ start: number; end: number }> = []
   for (const line of lines.toSorted((a, b) => a - b)) {
     const open = runs.at(-1)
     if (open !== undefined && line <= open.end + 1) open.end = Math.max(open.end, line)
-    else runs.push({ path, start: line, end: line })
+    else runs.push({ start: line, end: line })
   }
-  return runs
+  return runs.map((run) => spanOn(path, side, run))
 }
 
-type Tally = { readonly covered: number; readonly partial: number; readonly missing: ReadonlyArray<Span> }
+const spanOn = (path: string, side: Side, run: Reach): Span =>
+  side === "old" ? { path, start: run.start, end: run.end, side } : { path, start: run.start, end: run.end }
 
-const tallyOf = (
-  path: string,
-  changed: ReadonlyArray<number>,
-  reaches: ReadonlyArray<Reach>,
-): Tally => {
-  const loose = changed.filter((line) => !reaching(reaches, line))
+const missingRuns = (path: string, loose: ReadonlyArray<Placed>): ReadonlyArray<Span> => [
+  ...runsOf(
+    path,
+    "new",
+    loose.flatMap((placed) => (placed.kind === "added" && placed.new !== undefined ? [placed.new] : [])),
+  ),
+  ...runsOf(
+    path,
+    "old",
+    loose.flatMap((placed) => (placed.kind === "removed" && placed.old !== undefined ? [placed.old] : [])),
+  ),
+]
+
+type Tally = { readonly covered: number; readonly partial: number; readonly loose: ReadonlyArray<Placed> }
+
+const tallyOf = (changed: ReadonlyArray<Placed>, reaches: Reaches): Tally => {
+  const loose = changed.filter((placed) => !held(reaches, placed))
   const whole = changed.length > 0 && loose.length === 0
   const some = loose.length > 0 && loose.length < changed.length
-  return {
-    covered: whole ? 1 : 0,
-    partial: some ? 1 : 0,
-    missing: runsOf(path, loose),
-  }
+  return { covered: whole ? 1 : 0, partial: some ? 1 : 0, loose }
 }
-
-const changedHunks = (patch: Patch): ReadonlyArray<ReadonlyArray<number>> =>
-  patch.hunks.map(changedLines).filter((changed) => changed.length > 0)
 
 export const coverage = (patches: ReadonlyArray<Patch>, layers: ReadonlyArray<Layer>): Coverage => {
   const claims = claimsOf(spansOf(layers))
-  const tallies = patches.flatMap((patch) => {
+  const files = patches.map((patch) => {
     const reaches = claims.get(patch.path) ?? NOTHING
-    return changedHunks(patch).map((changed) => tallyOf(patch.path, changed, reaches))
+    const tallies = changedHunks(patch).map((changed) => tallyOf(changed, reaches))
+    return { tallies, missing: missingRuns(patch.path, tallies.flatMap((tally) => tally.loose)) }
   })
+  const tallies = files.flatMap((file) => file.tallies)
   return {
     total: tallies.length,
     covered: tallies.reduce((sum, tally) => sum + tally.covered, 0),
     partial: tallies.reduce((sum, tally) => sum + tally.partial, 0),
-    missing: tallies.flatMap((tally) => tally.missing),
+    missing: files.flatMap((file) => file.missing),
   }
 }
 
 const sharedIn = (patch: Patch, claims: ReadonlyArray<Claims>): number => {
-  const held = claims.flatMap((claim) => {
+  const holding = claims.flatMap((claim) => {
     const reaches = claim.get(patch.path)
     return reaches === undefined ? [] : [reaches]
   })
-  if (held.length < 2) return 0
-  return changedHunks(patch).filter(
-    (changed) => held.filter((reaches) => claimedBy(reaches, changed)).length > 1,
-  ).length
+  if (holding.length < 2) return 0
+  return changedHunks(patch).filter((changed) => holding.filter((reaches) => holdsAny(reaches, changed)).length > 1)
+    .length
 }
 
 export const sharedHunks = (

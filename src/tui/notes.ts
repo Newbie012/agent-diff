@@ -1,5 +1,6 @@
 import { Option } from "effect"
 import type { ThreadStand } from "./marks.ts"
+import { sideOf } from "../domain/layers/index.ts"
 import { anchorFor } from "../domain/patch/index.ts"
 import { lineOf, lineOnSide, rowsUnder, selectedRows, selectionRange } from "./cursor.ts"
 import { readIn } from "./files.ts"
@@ -399,9 +400,9 @@ export const coveredBy = (
   path: string,
   entry: StagedComment,
 ): boolean =>
-  entry.side === "new" &&
   layer.spans.some(
-    (span) => span.path === path && entry.start <= span.end && entry.end >= span.start,
+    (span) =>
+      span.path === path && sideOf(span) === entry.side && entry.start <= span.end && entry.end >= span.start,
   )
 
 export const lastLayerOf = (state: TuiState, fileIndex: number, layerIndex: number): boolean =>

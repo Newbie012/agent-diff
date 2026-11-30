@@ -1,5 +1,7 @@
 import type { Option } from "effect"
 
+export type Side = "old" | "new"
+
 export type LayerBlock =
   | { readonly kind: "prose"; readonly markdown: string }
   | {
@@ -7,6 +9,7 @@ export type LayerBlock =
       readonly path: string
       readonly start: number
       readonly end: number
+      readonly side?: Side
       readonly text?: string
     }
 
@@ -66,6 +69,7 @@ export type Span = {
   readonly path: string
   readonly start: number
   readonly end: number
+  readonly side?: Side
 }
 
 export type ProseAnchor = {

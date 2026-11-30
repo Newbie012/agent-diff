@@ -20,12 +20,12 @@ export const vouch = (vouches: Vouches, path: string, blob: string): Vouches => 
   return { ...vouches, [path]: blob }
 }
 
-export type Run = { readonly start: number; readonly end: number }
+export type Run = { readonly start: number; readonly end: number; readonly side?: "old" | "new" }
 
 export const partOf = (path: string, runs: ReadonlyArray<Run>): string => {
   const said = [...runs]
     .toSorted((left, right) => left.start - right.start || left.end - right.end)
-    .map((run) => `${run.start}-${run.end}`)
+    .map((run) => `${run.side === "old" ? "old:" : ""}${run.start}-${run.end}`)
     .join(",")
   return `${path}@${said}`
 }

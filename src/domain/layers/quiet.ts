@@ -1,6 +1,7 @@
 import { Option } from "effect"
 import type { Hunk, Patch, Row, RowKind } from "../patch/index.ts"
 import type { Span } from "./model.ts"
+import { holdsRow, placedPatch, type Placed } from "./side.ts"
 
 export const FOLDS_FROM = 8
 
@@ -25,21 +26,20 @@ export const quietRows = (hunk: Hunk, mine: (row: Row) => boolean): ReadonlySet<
 
 export const quietKey = (kind: RowKind | "note", line: number): string => `${kind}:${line}`
 
-const holds = (spans: ReadonlyArray<Span>, path: string, row: Row): boolean => {
-  const line = lineOf(row)
-  return line !== undefined && spans.some((span) => span.path === path && span.start <= line && span.end >= line)
-}
+const holds = (spans: ReadonlyArray<Span>, path: string, placed: Placed | undefined): boolean =>
+  placed !== undefined && holdsRow(spans, path, placed)
 
-const quietFor = (patch: Patch, spans: ReadonlyArray<Span>): ReadonlyArray<Row> =>
-  patch.hunks.flatMap((hunk) => [...quietRows(hunk, (row) => holds(spans, patch.path, row))])
+const quietFor = (patch: Patch, places: ReadonlyMap<Row, Placed>, spans: ReadonlyArray<Span>): ReadonlyArray<Row> =>
+  patch.hunks.flatMap((hunk) => [...quietRows(hunk, (row) => holds(spans, patch.path, places.get(row)))])
 
 export const quietLayers = (
   patch: Patch,
   layers: ReadonlyArray<ReadonlyArray<Span>>,
 ): ReadonlyMap<string, ReadonlyArray<number>> => {
   const found = new Map<string, Array<number>>()
+  const places = placedPatch(patch)
   for (const [at, spans] of layers.entries()) {
-    for (const row of quietFor(patch, spans)) {
+    for (const row of quietFor(patch, places, spans)) {
       const line = lineOf(row)
       if (line === undefined) continue
       const key = quietKey(row.kind, line)

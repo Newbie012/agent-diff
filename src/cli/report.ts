@@ -53,7 +53,7 @@ const ADVICE: Readonly<Record<string, Advice>> = {
   MalformedLayers: {
     exit: USAGE,
     suggestion:
-      "A layers is {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}. A layer may hold two or more sublayers in \"layers\" in place of its spans.",
+      "A layers is {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}. A span counts new line numbers, or old ones with \"side\":\"old\". A layer may hold two or more sublayers in \"layers\" in place of its spans.",
     retriable: false,
   },
   NoLayers: {

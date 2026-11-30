@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect"
-import type { Layer, LayerBlock, Span, Ticket } from "../domain/layers/index.ts"
+import type { Layer, LayerBlock, Side, Span, Ticket } from "../domain/layers/index.ts"
 import { MalformedLayers } from "./error.ts"
 
 type LayerInput = {
@@ -18,6 +18,11 @@ export type LayersDocument = {
 
 const tidyPath = (path: string): string => path.replace(/^\.\/+/, "").replace(/^\/+/, "")
 
+const SIDES: ReadonlySet<unknown> = new Set([undefined, "old", "new"])
+
+const sideFault = (span: Partial<Span>): string | undefined =>
+  SIDES.has(span.side) ? undefined : `the span on ${span.path} says side ${String(span.side)}, and a side is old or new`
+
 const spanFault = (value: unknown): string | undefined => {
   const span = value as Partial<Span> | undefined
   if (typeof span?.path !== "string" || span.path.trim().length === 0) {
@@ -30,7 +35,7 @@ const spanFault = (value: unknown): string | undefined => {
   const end = span.end as number
   if (start < 1) return `the span on ${span.path} starts at ${start}, and lines count from 1`
   if (end < start) return `the span on ${span.path} ends at ${end}, before it starts at ${start}`
-  return undefined
+  return sideFault(span)
 }
 
 const blockFault = (value: unknown): string | undefined => {
@@ -42,15 +47,17 @@ const blockFault = (value: unknown): string | undefined => {
   return spanFault(value)
 }
 
+const onOldSide = (side: Side | undefined): { readonly side?: Side } => (side === "old" ? { side } : {})
+
 const codeBlockOf = (span: Span): LayerBlock => ({
   kind: "code",
   path: tidyPath(span.path),
   start: span.start,
   end: span.end,
+  ...onOldSide(span.side),
 })
 
-const tidyBlock = (block: LayerBlock): LayerBlock =>
-  block.kind === "code" ? { ...block, path: tidyPath(block.path) } : block
+const tidyBlock = (block: LayerBlock): LayerBlock => (block.kind === "code" ? codeBlockOf(block) : block)
 
 const blocksOf = (layer: LayerInput): ReadonlyArray<LayerBlock> => {
   const note =

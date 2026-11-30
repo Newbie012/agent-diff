@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect"
 import { parsePatches, type Patch } from "../domain/patch/index.ts"
-import type { Span } from "../domain/layers/index.ts"
+import { holdsRow, placedPatch, sideOf, type Placed, type Span } from "../domain/layers/index.ts"
 import { isVouched, partOf, sameBlob, vouch, type Vouches } from "../domain/review/index.ts"
 import { Git, NO_CONTENT, type Worktree } from "../service/git/index.ts"
 import { Store, type BranchState } from "../service/store/index.ts"
@@ -179,27 +179,16 @@ const counted = (patch: Option.Option<Patch>) =>
 
 type LayerSpans = ReadonlyArray<ReadonlyArray<Span>>
 
-const nearestNew = (rows: ReadonlyArray<Patch["rows"][number]>, at: number): ReadonlyArray<number> => {
-  const near = [...rows.slice(at + 1), ...rows.slice(0, at).toReversed()].find((row) =>
-    Option.isSome(row.newLine),
-  )
-  return near === undefined ? [] : Option.toArray(near.newLine)
+const touchedRows = (patch: Patch): ReadonlyArray<Placed> => [...placedPatch(patch).values()]
+
+const holdsAny = (own: ReadonlyArray<Span>, path: string, touched: ReadonlyArray<Placed>): boolean => {
+  const onNew = own.filter((span) => sideOf(span) === "new")
+  return touched.some((placed) => holdsRow(onNew, path, placed))
 }
 
-const touchedIn = (rows: ReadonlyArray<Patch["rows"][number]>): ReadonlyArray<number> =>
-  rows.flatMap((row, at) => {
-    if (row.kind === "context") return []
-    return Option.isSome(row.newLine) ? [row.newLine.value] : nearestNew(rows, at)
-  })
-
-const touchedLines = (patch: Patch): ReadonlyArray<number> => patch.hunks.flatMap((hunk) => touchedIn(hunk.rows))
-
-const holdsAny = (own: ReadonlyArray<Span>, path: string, lines: ReadonlyArray<number>): boolean =>
-  own.some((span) => span.path === path && lines.some((line) => line >= span.start && line <= span.end))
-
 const layersTouched = (spans: LayerSpans, path: string, patch: Option.Option<Patch>): ReadonlyArray<number> => {
-  const lines = Option.match(patch, { onNone: (): ReadonlyArray<number> => [], onSome: touchedLines })
-  return spans.flatMap((own, at) => (holdsAny(own, path, lines) ? [at + 1] : []))
+  const touched = Option.match(patch, { onNone: (): ReadonlyArray<Placed> => [], onSome: touchedRows })
+  return spans.flatMap((own, at) => (holdsAny(own, path, touched) ? [at + 1] : []))
 }
 
 const untouchedParts = (spans: LayerSpans, path: string, touched: ReadonlyArray<number>): ReadonlyArray<string> =>

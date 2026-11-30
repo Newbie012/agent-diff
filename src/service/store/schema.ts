@@ -141,6 +141,7 @@ const Code = Schema.Struct({
   path: Schema.String,
   start: Schema.Int,
   end: Schema.Int,
+  side: Schema.optionalKey(Side),
   text: Schema.optionalKey(Schema.String),
 })
 

@@ -24,13 +24,24 @@ export type CliResult = {
 
 export type BlockInput =
   | { readonly kind: "prose"; readonly markdown: string }
-  | { readonly kind: "code"; readonly path: string; readonly start: number; readonly end: number }
+  | {
+      readonly kind: "code"
+      readonly path: string
+      readonly start: number
+      readonly end: number
+      readonly side?: "old" | "new"
+    }
 
 export type LayerInput = {
   readonly title: string
   readonly note?: string
   readonly blocks?: ReadonlyArray<BlockInput>
-  readonly spans?: ReadonlyArray<{ readonly path: string; readonly start: number; readonly end: number }>
+  readonly spans?: ReadonlyArray<{
+    readonly path: string
+    readonly start: number
+    readonly end: number
+    readonly side?: "old" | "new"
+  }>
   readonly layers?: ReadonlyArray<LayerInput>
 }
 

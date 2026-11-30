@@ -1,5 +1,5 @@
 import { Option } from "effect"
-import { REMAINDER_TITLE, quietRows, type Span as Span2 } from "../domain/layers/index.ts"
+import { REMAINDER_TITLE, holdsRow, placedPatch, quietRows, type Span as Span2 } from "../domain/layers/index.ts"
 import type { Hunk, Patch, Row } from "../domain/patch/index.ts"
 import type { TuiState } from "./state.ts"
 
@@ -213,7 +213,7 @@ const keyOf = (
     total,
     full === undefined ? 0 : full.rows.length,
     reveals.map((entry) => `${entry.gap}-${entry.lines}`).join(","),
-    spans.map((span) => `${span.start}-${span.end}`).join(","),
+    spans.map((span) => `${span.side ?? "new"}${span.start}-${span.end}`).join(","),
   ].join(":")
 
 const saidOf = (state: TuiState, at: number): string => {
@@ -223,12 +223,6 @@ const saidOf = (state: TuiState, at: number): string => {
   return `layer ${layer.address} explains them`
 }
 
-const lineOf = (row: Row): number | undefined =>
-  Option.getOrUndefined(Option.orElse(row.newLine, () => row.oldLine))
-
-const inSpans = (spans: ReadonlyArray<Span2>, path: string, line: number): boolean =>
-  spans.some((span) => span.path === path && span.start <= line && span.end >= line)
-
 const spansFor = (state: TuiState, path: string): ReadonlyArray<Span2> =>
   (state.layers[state.layerIndex]?.spans ?? []).filter((span) => span.path === path)
 
@@ -236,16 +230,17 @@ const claimOf = (state: TuiState, base: Patch): Claim | undefined => {
   if (state.rail !== "layers" || state.layers.length === 0) return undefined
   if (state.layers[state.layerIndex] === undefined) return undefined
   const mineSpans = spansFor(state, base.path)
+  const places = placedPatch(base)
   const mine = (row: Row): boolean => {
-    const line = lineOf(row)
-    return line !== undefined && inSpans(mineSpans, base.path, line)
+    const placed = places.get(row)
+    return placed !== undefined && holdsRow(mineSpans, base.path, placed)
   }
   const said = (row: Row): string => {
-    const line = lineOf(row)
-    if (line === undefined) return "no layer claims them"
+    const placed = places.get(row)
+    if (placed === undefined) return "no layer claims them"
     return saidOf(
       state,
-      state.layers.findIndex((one) => inSpans(one.spans, base.path, line)),
+      state.layers.findIndex((one) => holdsRow(one.spans, base.path, placed)),
     )
   }
   const holds = (hunk: Hunk): boolean => hunk.rows.some((row) => row.kind !== "context" && mine(row))
