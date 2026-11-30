@@ -24,7 +24,7 @@ const growAndTrim = {
   title: "Add two lines and drop two",
   spans: [
     { path: TALL, start: 11, end: 12 },
-    { path: TALL, start: 18, end: 19 },
+    { path: TALL, start: 18, end: 19, side: "old" as const },
   ],
 }
 
