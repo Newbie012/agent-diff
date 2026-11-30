@@ -606,6 +606,10 @@
   dir: ""
   intents:
     - a-span-holds-the-lines-deleted-inside-it
+"@eliya-oss/agent-diff@0.1.0-alpha.221":
+  dir: ""
+  intents:
+    - a-layer-shows-the-commits-it-names
 "@eliya-oss/agent-diff@0.1.0-alpha.23":
   dir: ""
   intents:
