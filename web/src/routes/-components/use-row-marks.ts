@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import { useLatest } from '@/hooks/use-latest'
 import { useReviewPrefs } from '@/hooks/use-review-prefs'
 import { getEditorLinks, getFolderLink } from '@/lib/editor-link'
+import { getLayerLineMarks, getLayerThreads, getStackedLayer } from '@/lib/layer-threads'
 import { getLayerAt } from '@/lib/review-tree'
 import { getRowMarks } from '@/lib/thread-stand'
 import type { RenderedReviewFile, RenderedRow } from '@/lib/view-types'
@@ -77,6 +78,8 @@ const useRowMarks = (props: ReviewPaneProps, file: RenderedReviewFile | undefine
   const { editor } = useReviewPrefs()
   const mark = props.block.fileMarks.find((one) => one.path === file?.path)
   const settled = useSettledAside(props, file, mark?.settled ?? 0)
+  const stacked = getStackedLayer(props.block, props.state)
+  const threads = getLayerThreads(props.block.threads, stacked)
 
   return {
     counts: file === undefined ? { added: 0, removed: 0 } : getShownCounts(props, file),
@@ -84,8 +87,8 @@ const useRowMarks = (props: ReviewPaneProps, file: RenderedReviewFile | undefine
     editorFolder: getFolderLink(props.block.worktree, editor),
     settled,
     lineMarks: getRowMarks({
-      lineMarks: props.block.lineMarks,
-      threads: props.block.threads,
+      lineMarks: stacked === undefined ? props.block.lineMarks : getLayerLineMarks(threads),
+      threads,
       drafts: props.extras.drafts,
       path: file?.path ?? '',
       rows: file?.rows ?? [],

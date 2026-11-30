@@ -1,4 +1,5 @@
 import { useKnownComments } from '@/hooks/use-known-comments'
+import { getLayerThreads, getStackedLayer } from '@/lib/layer-threads'
 import { toReviewLive } from '@/lib/review-threads'
 import { postReviewComment, replyReviewComment, settleReviewComment } from '@/lib/review.functions'
 import { getPicked, toRange, toRefText } from '@/lib/threads'
@@ -14,6 +15,19 @@ interface ReviewCommentsInput {
   place: string
   block: RenderedReview
   refresh: () => Promise<void>
+  /** Where the rail is: in a stacked layer its own threads show, and a comment is written in it. */
+  state: { isLayered: boolean; cursor: string }
+}
+
+/** The threads the diff draws, as comments: in a stacked layer, only its own, on its lines. */
+const getReviewed = ({ block, state }: ReviewCommentsInput) => {
+  const layer = getStackedLayer(block, state)
+
+  return {
+    reviewed: toReviewLive({ ...block, threads: getLayerThreads(block.threads, layer) }),
+    // A comment in a stacked layer counts its lines in that layer's own diff.
+    writtenIn: layer === undefined ? {} : { layer: layer.address },
+  }
 }
 
 /** Where a new comment shows until adiff's answer places it. */
@@ -27,7 +41,7 @@ const getShownAt = (picked: PickedRows) => ({
 const useReviewComments = (input: ReviewCommentsInput) => {
   const lines = useLineSelection()
   const optimistic = useOptimisticReview(input.refresh)
-  const reviewed = toReviewLive(input.block)
+  const { reviewed, writtenIn } = getReviewed(input)
   const live = { ...reviewed, comments: optimistic.shown(reviewed.comments) }
   const known = useKnownComments(live.comments)
   const target = { place: input.place, branch: input.block.branch }
@@ -92,7 +106,7 @@ const useReviewComments = (input: ReviewCommentsInput) => {
           writing,
           async () => {
             const posted = await postReviewComment({
-              data: { ...target, path, ...refs, body },
+              data: { ...target, path, ...refs, body, ...writtenIn },
             })
 
             return posted.id

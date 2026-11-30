@@ -39,6 +39,8 @@ export const reviewCommentSchema = v.object({
   from: rowRef,
   to: rowRef,
   body: v.pipe(v.string(), v.trim(), v.minLength(1)),
+  /** Written in a stacked layer, its lines counted in that layer's own diff. */
+  layer: v.optional(layerAddress),
 })
 
 export const reviewReplySchema = v.object({

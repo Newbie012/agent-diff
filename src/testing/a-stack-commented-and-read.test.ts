@@ -206,6 +206,28 @@ describe("when the reviewer comments on a file the stack writes twice, in the ea
     const [taken] = takenOf((await driver.app.runTake(stack.worktree)).envelope)
     expect(taken).toMatchObject({ file: "src/invite.test.ts", start: 4, end: 4, layerAddress: "1.1" })
   })
+
+  test("then comment list names the lines the comment was written on in the earlier sublayer's diff", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await stacked(driver)
+
+    // ACT
+    await driver.app.runComment({
+      branch: stack.name,
+      file: "src/invite.test.ts",
+      start: 3,
+      end: 3,
+      body: "close the test after the email check",
+      layer: "1.1",
+    })
+
+    // ASSERT
+    const listed = await driver.app.run(["comment", "list", "--worktree", stack.worktree])
+    expect(listedOf(listed.envelope)).toMatchObject([
+      { start: 4, end: 4, layerAddress: "1.1", layerLines: { side: "new", start: 3, end: 3 } },
+    ])
+  })
 })
 
 describe("when the reviewer marks a file read in one sublayer of a stack", () => {

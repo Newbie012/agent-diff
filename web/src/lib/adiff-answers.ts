@@ -132,6 +132,11 @@ const threadSchema = v.object({
   settleable: v.boolean(),
   /** The layers it is read in, from 1. */
   layers: v.array(v.number()),
+  /** Written in a stacked layer: the commit that layer ended at, and the lines in its own diff. */
+  layerAt: v.optional(v.string()),
+  layerLines: v.optional(
+    v.object({ side: v.picklist(['old', 'new']), start: v.number(), end: v.number() }),
+  ),
 })
 
 /** A file's threads drawn on its lines: the open ones and their loudest mark, and the settled. */
@@ -193,6 +198,8 @@ const toThread = (thread: AdiffThread): ReviewThread => ({
   section: thread.section,
   layers: thread.layers,
   layerAddress: null,
+  layerAt: thread.layerAt ?? null,
+  layerLines: thread.layerLines ?? null,
   state: thread.state,
   unread: thread.unread,
   doing: thread.doing,

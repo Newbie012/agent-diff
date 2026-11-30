@@ -190,6 +190,10 @@ export interface ReviewThread {
   layers: number[]
   /** The address of the first of them (`2.2`), as the screen names it; null in no layer. */
   layerAddress: string | null
+  /** Written in a stacked layer: the commit that layer ended at then; null otherwise. */
+  layerAt: string | null
+  /** The lines it was written on in that layer's own diff, which `start` and `end` are not. */
+  layerLines: { side: 'old' | 'new'; start: number; end: number } | null
   state: string
   unread: number
   /** What the agent says it is doing on the thread it took, until it answers. */

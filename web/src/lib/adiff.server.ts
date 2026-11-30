@@ -178,6 +178,8 @@ interface NewThread {
   from: string
   to: string
   body: string
+  /** A stacked layer's address, whose own diff the lines are counted in. */
+  layer?: string | undefined
 }
 
 const sendComment = async (address: Address, thread: NewThread) => {
@@ -193,6 +195,7 @@ const sendComment = async (address: Address, thread: NewThread) => {
     thread.to,
     '--body',
     thread.body,
+    ...(thread.layer === undefined ? [] : ['--layer', thread.layer]),
   ])
 
   const sent = v.safeParse(sentSchema, answer)

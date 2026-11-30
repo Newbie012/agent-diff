@@ -38,7 +38,15 @@ const useReviewMarks = ({ place, block, refresh, onLayers }: ReviewMarksInput) =
   const getSince = (path: string) =>
     isReviewed(path) ? undefined : block.since.find((since) => since.path === path)
 
+  /** A stacked layer reads its own diff, so a file in it is marked there and only there. */
+  const isStacked = (layer: number | null) =>
+    layer !== null && (block.layers[layer]?.range ?? null) !== null
+
   const isReadIn = (layer: number, path: string) => {
+    if (isStacked(layer)) {
+      return flips.get(flipKey(layer, path)) ?? block.layers[layer]?.read.includes(path) === true
+    }
+
     const whole = flips.get(flipKey(null, path))
 
     if (whole !== undefined) {
@@ -79,7 +87,7 @@ const useReviewMarks = ({ place, block, refresh, onLayers }: ReviewMarksInput) =
 
   /** Marks a file, or its part in a layer, and answers with the layers after the mark, if any. */
   const toggle = (path: string, layer: number | null) => {
-    const isShared = layer !== null && countHolding(block, path) > 1
+    const isShared = layer !== null && (isStacked(layer) || countHolding(block, path) > 1)
     // The version on screen, so the mark is on what was read even if an agent writes meanwhile.
     const blob = block.files.find((file) => file.path === path)?.blob ?? ''
     const target = { place, branch: block.branch, path, blob }

@@ -1,3 +1,4 @@
+import { getStackedLayer } from '@/lib/layer-threads'
 import { foldReadLayers, getEntryGroups, getLayerGroups, getRailEntries } from '@/lib/review-rail'
 import type { LayerGroup, RailEntry } from '@/lib/review-rail'
 import { getLayerAt, getTreeOrder, getTreeRows, READ_LAYERS } from '@/lib/review-tree'
@@ -64,11 +65,8 @@ const getLayout = (block: RenderedReview, { state, present, shown, isShownIn }: 
 const getRailLayer = (state: ReviewState) => (state.isLayered ? getLayerAt(state.cursor) : null)
 
 /** The rail has a stacked layer open: it reads its own diff, which holds no other layer's lines. */
-const isStackedOpen = (block: RenderedReview, state: ReviewState) => {
-  const at = getRailLayer(state)
-
-  return at !== null && (block.layers[at]?.range ?? null) !== null
-}
+const isStackedOpen = (block: RenderedReview, state: ReviewState) =>
+  getStackedLayer(block, state) !== undefined
 
 /** Every file in the walk, read layers unfolded, so a position counts in the whole of it. */
 const openEveryLayer = (state: ReviewState): ReviewState => ({

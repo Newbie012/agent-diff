@@ -1,0 +1,55 @@
+import type { LineMark } from './mark-types.ts'
+import { getLayerAt } from './review-tree.ts'
+import type { RenderedReview, ReviewLayer, ReviewThread } from './view-types.ts'
+
+/** The stacked layer the rail has open, which reads its own diff; undefined for any other. */
+const getStackedLayer = (
+  block: Pick<RenderedReview, 'layers'>,
+  { isLayered, cursor }: { isLayered: boolean; cursor: string },
+) => {
+  const at = isLayered ? getLayerAt(cursor) : null
+  const layer = at === null ? undefined : block.layers[at]
+
+  return layer?.range === null ? undefined : layer
+}
+
+const isSameCommit = (one: string, other: string) =>
+  one !== '' && other !== '' && (one.startsWith(other) || other.startsWith(one))
+
+/** A thread written in this stacked layer, while the layer still ends where it was written. */
+const isWrittenIn = (thread: ReviewThread, layer: ReviewLayer) =>
+  layer.range !== null &&
+  thread.layerLines !== null &&
+  isSameCommit(thread.layerAt ?? '', layer.range.at)
+
+/**
+ * The threads a diff draws. adiff places every thread at the branch's head, but a stacked layer
+ * reads its own diff: there only the threads written in it show, on the lines they were written
+ * on. Elsewhere every thread shows where adiff places it.
+ */
+const getLayerThreads = (
+  threads: ReviewThread[],
+  layer: ReviewLayer | undefined,
+): ReviewThread[] =>
+  (layer?.range ?? null) === null
+    ? threads
+    : threads.flatMap((thread) =>
+        thread.layerLines === null || layer === undefined || !isWrittenIn(thread, layer)
+          ? []
+          : [{ ...thread, ...thread.layerLines, isMovedPast: false, isOutdated: false }],
+      )
+
+/** The gutter's marks for a stacked layer's own threads, on their lines in its diff. */
+const getLayerLineMarks = (threads: readonly ReviewThread[]): LineMark[] =>
+  threads
+    .filter((thread) => thread.state !== 'removed' && !thread.isAboutBranch)
+    .map((thread) => ({
+      path: thread.file,
+      side: thread.side,
+      line: thread.end,
+      open: thread.isSettled ? 0 : 1,
+      settled: thread.isSettled ? 1 : 0,
+      stand: thread.stand,
+    }))
+
+export { getLayerLineMarks, getLayerThreads, getStackedLayer }

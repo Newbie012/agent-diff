@@ -125,24 +125,19 @@ const useSinceFiles = ({ place, branch, since, selected, layer, current }: Since
 
 /**
  * The files a stacked layer shows: its own diff's, each with its rows once in, over the branch's.
- * A file only the layer changes joins them. Each keeps the branch's blob, so a mark is made on
- * the branch's file as before.
+ * A file only the layer changes joins them. Each has its blob at the layer's ref, which a mark in
+ * the layer is made on.
  */
 const withLayerFiles = (
   branchFiles: RenderedReviewFile[],
   own: readonly RenderedReviewFile[],
 ): RenderedReviewFile[] => {
-  const blobs = new Map(branchFiles.map((file) => [file.path, file.blob]))
+  const inBranch = new Set(branchFiles.map((file) => file.path))
   const byPath = new Map(own.map((file) => [file.path, file]))
-  const inLayer = (file: RenderedReviewFile) => ({ ...file, blob: blobs.get(file.path) ?? '' })
 
   return [
-    ...branchFiles.map((file) => {
-      const mine = byPath.get(file.path)
-
-      return mine === undefined ? file : inLayer(mine)
-    }),
-    ...own.filter((file) => !blobs.has(file.path)).map((file) => inLayer(file)),
+    ...branchFiles.map((file) => byPath.get(file.path) ?? file),
+    ...own.filter((file) => !inBranch.has(file.path)),
   ]
 }
 
