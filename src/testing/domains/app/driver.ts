@@ -66,6 +66,7 @@ export type CommentOptions = {
   readonly end: number
   readonly body: string
   readonly side?: "old" | "new"
+  readonly layer?: string
 }
 
 const parse = (text: string): unknown => {
@@ -569,6 +570,7 @@ export class AppTestDriver {
       "--body",
       options.body,
       ...(options.side === undefined ? [] : ["--side", options.side]),
+      ...(options.layer === undefined ? [] : ["--layer", options.layer]),
     ])
   }
 }
