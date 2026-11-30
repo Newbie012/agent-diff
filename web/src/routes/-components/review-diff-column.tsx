@@ -2,7 +2,7 @@ import type { RenderedReviewFile } from '@/lib/view-types'
 
 import { DiffFile } from './diff-file'
 import type { DiffFileProps, FileSelection } from './diff-file'
-import { FileSince, LayerNotes, ReviewImage } from './review-diff-notes'
+import { FileOver, LayerNotes, ReviewImage } from './review-diff-notes'
 import { TypeHoverCard } from './type-hover-card'
 import { useCodeHover } from './use-code-hover'
 import { useFolds } from './use-fold-open'
@@ -119,16 +119,17 @@ interface DiffColumnProps {
   jump: { canJump: (path: string) => boolean; handleJump: (path: string, line: number) => void }
 }
 
-/** The since bar over the file, told the open layer when the rail reads by layers. */
+/** What sits over the file: a stacked layer's range, or the since bar. */
 const ColumnSince = ({
   props,
   file,
   marks,
 }: Pick<DiffColumnProps, 'props' | 'marks'> & { file: RenderedReviewFile }) => (
-  <FileSince
-    cursor={props.state.isLayered ? props.state.cursor : null}
+  <FileOver
+    block={props.block}
+    file={file}
     getSince={marks.getSince}
-    path={file.path}
+    state={props.state}
     view={props.sinceView}
   />
 )

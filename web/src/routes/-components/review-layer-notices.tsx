@@ -97,7 +97,21 @@ const QuestionFirst = (props: {
   )
 }
 
-/** Why the order may need redoing: it is stale, or some changed lines are in no layer. */
+const SHORT = 7
+
+/** In a stack: refs that moved since the order was written, named by their layers. */
+const getMovedTitle = (moved: RenderedReview['moved']) => {
+  const [only] = moved
+
+  return moved.length === 1 && only !== undefined
+    ? `Layer ${only.address}'s ref moved`
+    : `${String(moved.length)} layers' refs moved`
+}
+
+/**
+ * Why the order may need redoing: a stacked layer's ref moved, it is stale, the stack stops short
+ * of the branch, or some changed lines are in no layer.
+ */
 const OrderNotice = ({
   block,
   isAsked,
@@ -107,6 +121,17 @@ const OrderNotice = ({
   isAsked: boolean
   onReorder: () => void
 }) => {
+  if (block.moved.length > 0) {
+    return (
+      <Stale
+        isAsked={isAsked}
+        onReorder={onReorder}
+        said='Each still shows the commits the order names; a new order reads the new ones'
+        title={getMovedTitle(block.moved)}
+      />
+    )
+  }
+
   if (block.isLayersStale) {
     return (
       <Stale
@@ -114,6 +139,19 @@ const OrderNotice = ({
         onReorder={onReorder}
         said='The branch moved on after it was written'
         title='Order is out of date'
+      />
+    )
+  }
+
+  if (block.stackEnd !== null) {
+    const { ref, at, head } = block.stackEnd
+
+    return (
+      <Stale
+        isAsked={isAsked}
+        onReorder={onReorder}
+        said={`It ends at ${ref} (${at.slice(0, SHORT)}); the commits after it, up to ${head.slice(0, SHORT)}, are in no layer`}
+        title='The stack stops short of the branch'
       />
     )
   }

@@ -6,6 +6,9 @@ const reviewTarget = {
 }
 
 /** A picked row as adiff names it: `new:12`, or `old:40` for a row with no new line. */
+/** A layer's address as adiff gives it: `3`, or `2.2` for a sublayer. */
+const layerAddress = v.pipe(v.string(), v.regex(/^\d+(?:\.\d+)?$/u))
+
 const rowRef = v.pipe(v.string(), v.regex(/^(?:new|old):\d+$/u))
 
 export const commentSchema = v.object({
@@ -54,9 +57,22 @@ export const reviewMarkSchema = v.object({
   ...reviewTarget,
   path: v.string(),
   /** The layer's address, `3` or `2.2`, for a file more than one layer holds. */
-  layer: v.nullable(v.pipe(v.string(), v.regex(/^\d+(?:\.\d+)?$/u))),
+  layer: v.nullable(layerAddress),
   /** The version on screen, so the mark is on what was read. */
   blob: v.optional(v.string(), ''),
+})
+
+/** A stacked layer: its address and the commits its own diff runs between. */
+export const reviewLayerSchema = v.object({
+  ...reviewTarget,
+  layer: layerAddress,
+  from: v.string(),
+  at: v.string(),
+})
+
+export const reviewLayerFileSchema = v.object({
+  ...reviewLayerSchema.entries,
+  path: v.string(),
 })
 
 export const reviewOutlineSchema = v.object({

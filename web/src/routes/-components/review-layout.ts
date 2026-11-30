@@ -63,6 +63,13 @@ const getLayout = (block: RenderedReview, { state, present, shown, isShownIn }: 
 /** The layer the rail has open, from 0: the cursor's, while the review reads by layers. */
 const getRailLayer = (state: ReviewState) => (state.isLayered ? getLayerAt(state.cursor) : null)
 
+/** The rail has a stacked layer open: it reads its own diff, which holds no other layer's lines. */
+const isStackedOpen = (block: RenderedReview, state: ReviewState) => {
+  const at = getRailLayer(state)
+
+  return at !== null && (block.layers[at]?.range ?? null) !== null
+}
+
 /** Every file in the walk, read layers unfolded, so a position counts in the whole of it. */
 const openEveryLayer = (state: ReviewState): ReviewState => ({
   ...state,
@@ -70,4 +77,4 @@ const openEveryLayer = (state: ReviewState): ReviewState => ({
   layerOpen: { ...state.layerOpen, [READ_LAYERS]: true },
 })
 
-export { getLayout, getRailLayer, isReadFoldOpen, openEveryLayer }
+export { getLayout, getRailLayer, isReadFoldOpen, isStackedOpen, openEveryLayer }

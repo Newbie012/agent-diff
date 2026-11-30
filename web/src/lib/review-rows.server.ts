@@ -231,6 +231,9 @@ const getSinceFile = async (
 
 export {
   getImageType,
+  keep,
+  rendered,
+  toReviewFile,
   getReviewFile,
   keepReviews,
   getSinceFile,

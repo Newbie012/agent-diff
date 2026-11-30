@@ -48,6 +48,11 @@ const layerSchema = v.object({
   /** A sublayer's ticket, by its number, and its place under that ticket from 1. */
   ticket: v.optional(v.number()),
   sublayer: v.optional(v.number()),
+  /** In a stack: the commit the layer ends at and where it starts, as named and as resolved. */
+  ref: v.optional(v.string()),
+  parent: v.optional(v.string()),
+  at: v.optional(v.string()),
+  from: v.optional(v.string()),
 })
 
 /** A layer that holds sublayers, with them rolled up as adiff counts them. */
@@ -68,8 +73,22 @@ const ticketSchema = v.object({
   stand: v.optional(standSchema, 'gone'),
 })
 
+/** A layer whose ref resolves to another commit than the one the order recorded. */
+const movedSchema = v.object({
+  address: v.string(),
+  title: v.string(),
+  ref: v.string(),
+  was: v.string(),
+  now: v.string(),
+})
+
+/** The stack's last ref stops short of the branch's head. */
+const stackEndSchema = v.object({ ref: v.string(), at: v.string(), head: v.string() })
+
 const layersReportSchema = v.object({
   stale: v.optional(v.boolean(), false),
+  moved: v.optional(v.array(movedSchema), []),
+  stackEnd: v.optional(stackEndSchema),
   summary: v.optional(v.string(), ''),
   layers: v.array(layerSchema),
   tickets: v.optional(v.array(ticketSchema), []),
@@ -182,11 +201,27 @@ const toThread = (thread: AdiffThread): ReviewThread => ({
 
 /** An adiff older than sublayers numbers each layer by its place, as it always did. */
 const toLayer = (
-  { done, unclaimed, parts, address, ticket, sublayer, ...layer }: AdiffLayer,
-  at: number,
+  {
+    done,
+    unclaimed,
+    parts,
+    address,
+    ticket,
+    sublayer,
+    ref,
+    parent,
+    at,
+    from,
+    ...layer
+  }: AdiffLayer,
+  index: number,
 ): ReviewLayer => ({
   ...layer,
-  address: address ?? String(at + 1),
+  address: address ?? String(index + 1),
+  range:
+    ref === undefined || at === undefined || from === undefined
+      ? null
+      : { ref, parent: parent ?? '', at, from },
   ticket: ticket ?? null,
   sublayer: sublayer ?? null,
   isDone: done,
@@ -200,7 +235,7 @@ type LayersReport = v.InferOutput<typeof layersReportSchema>
 
 /** The layers and tickets a report answers, as the page keeps them. */
 const toLayers = (told: LayersReport): LayerFields => ({
-  layers: told.layers.map((layer, at) => toLayer(layer, at)),
+  layers: told.layers.map((layer, index) => toLayer(layer, index)),
   tickets: told.tickets.map((ticket) => toTicket(ticket)),
 })
 
@@ -210,6 +245,8 @@ type ThreadsReport = v.InferOutput<typeof threadsSchema>
 const toLayerFields = (told: LayersReport) => ({
   summary: told.summary,
   isLayersStale: told.stale,
+  moved: told.moved,
+  stackEnd: told.stackEnd ?? null,
   unclaimedLines: told.layers.reduce(
     (sum, layer) => (layer.unclaimed ? sum + layer.added + layer.removed : sum),
     0,

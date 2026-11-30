@@ -40,8 +40,11 @@ const PrefSwitch = ({
   </KeyTip>
 )
 
-/** Layer notes over the code, and every other layer's lines in place rather than folded. */
-const LayerSwitches = () => {
+/**
+ * Layer notes over the code, and every other layer's lines in place rather than folded. A stacked
+ * layer reads its own diff, which holds no other layer's lines, so it has only the notes.
+ */
+const LayerSwitches = ({ hasOthers }: { hasOthers: boolean }) => {
   const { isNoted, isOthersShown } = useReviewPrefs()
 
   return (
@@ -53,13 +56,15 @@ const LayerSwitches = () => {
         said='Layer notes over the code'
         shortcutKey='I'
       />
-      <PrefSwitch
-        isOn={isOthersShown}
-        label='Other layers'
-        onToggle={toggleOthersShown}
-        said="Other layers' lines in place, quiet, rather than folded"
-        shortcutKey='O'
-      />
+      {hasOthers ? (
+        <PrefSwitch
+          isOn={isOthersShown}
+          label='Other layers'
+          onToggle={toggleOthersShown}
+          said="Other layers' lines in place, quiet, rather than folded"
+          shortcutKey='O'
+        />
+      ) : null}
     </>
   )
 }
@@ -68,17 +73,20 @@ const LayerSwitches = () => {
 const FileActions = ({
   isReviewed,
   isLayered,
+  isStacked,
   canOpen,
   onPress,
 }: {
   isReviewed: boolean
   /** The rail reads by layers, so the layer's notes can show over the code. */
   isLayered: boolean
+  /** The open layer is stacked: its own diff, with no other layer's lines to show. */
+  isStacked: boolean
   canOpen: boolean
   onPress: (key: string) => void
 }) => (
   <span className='inline-flex shrink-0 items-center gap-1 font-sans'>
-    {isLayered ? <LayerSwitches /> : null}
+    {isLayered ? <LayerSwitches hasOthers={!isStacked} /> : null}
     <KeyTip keys={['m']} side='bottom'>
       <button
         aria-pressed={isReviewed}
