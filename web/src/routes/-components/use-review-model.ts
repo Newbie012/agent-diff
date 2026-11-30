@@ -31,6 +31,24 @@ interface ReviewPaneProps {
   }
 }
 
+/**
+ * How many files adiff counts to review, and how many read as reviewed, for "12 of 30 reviewed".
+ * In a stack's layers rail a file counts once per layer that changes it, as `review progress`'s
+ * `stack` counts them; elsewhere the branch's files count. The reviewer's marks on their way are
+ * laid over adiff's in both.
+ */
+const getReviewProgress = (
+  block: ReviewPaneProps['block'],
+  state: ReviewPaneProps['state'],
+  marks: { count: number; stackCount: number },
+) => {
+  const stack = state.isLayered ? block.stackProgress : null
+
+  return stack === null
+    ? { reviewTotal: block.total, reviewedCount: marks.count }
+    : { reviewTotal: stack.total, reviewedCount: marks.stackCount }
+}
+
 const useReviewModel = (props: ReviewPaneProps & { live: LiveState }) => {
   const { place, block, state, setState, refresh, onLayers } = props
   const marks = useReviewMarks({ place, block, refresh, onLayers })
@@ -92,8 +110,7 @@ const useReviewModel = (props: ReviewPaneProps & { live: LiveState }) => {
     position: at === -1 ? 0 : at + 1,
     /** How many places the walk has, for "3 of 40". */
     total: everything.length,
-    /** How many files adiff counts to review, for "12 of 30 reviewed". */
-    reviewTotal: block.total,
+    ...getReviewProgress(block, state, marks),
     files: new Map(block.files.map((file) => [file.path, file])),
     getThreads: (path: string) => getFileMark(block.fileMarks, path),
     /** Opens a file from the panel, search or a type's definition: on a phone, over them. */

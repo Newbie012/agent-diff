@@ -27,6 +27,17 @@ type Marked = Awaited<ReturnType<typeof markReviewFile>>
 const countReviewed = (block: RenderedReview, isReviewed: (path: string) => boolean) =>
   new Set([...block.reviewed, ...block.order].filter((path) => isReviewed(path))).size
 
+/** The stack's read entries, a file per layer, with the reviewer's marks still on their way. */
+const countStackRead = (
+  block: RenderedReview,
+  isReadIn: (layer: number, path: string) => boolean,
+) =>
+  block.layers.reduce(
+    (sum, layer, at) =>
+      layer.range === null ? sum : sum + layer.files.filter((path) => isReadIn(at, path)).length,
+    0,
+  )
+
 const useReviewMarks = ({ place, block, refresh, onLayers }: ReviewMarksInput) => {
   const [flips, setFlips] = useState<ReadonlyMap<string, boolean>>(new Map())
   const [failure, setFailure] = useState<string | null>(null)
@@ -111,6 +122,7 @@ const useReviewMarks = ({ place, block, refresh, onLayers }: ReviewMarksInput) =
     isPartRead,
     toggle,
     count: countReviewed(block, isReviewed),
+    stackCount: countStackRead(block, isReadIn),
     failure,
     handleDismissFailure: () => {
       setFailure(null)

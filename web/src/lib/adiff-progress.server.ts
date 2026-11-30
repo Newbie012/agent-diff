@@ -22,6 +22,8 @@ const progressSchema = v.object({
   since: v.array(sinceSchema),
   /** How many files there are to review. */
   total: v.number(),
+  /** In a stack, one entry per file per layer, and how many of them are read. */
+  stack: v.optional(v.object({ read: v.number(), total: v.number() })),
 })
 
 /** What adiff answers when there is no reviewed version to diff from: not marked, or not kept. */
@@ -51,7 +53,10 @@ const getSince = async (address: Address, file: string) => {
 }
 
 /** Which files are reviewed, which changed since, and how many there are to review. */
-const getProgress = async (address: Address) =>
-  v.parse(progressSchema, JSON.parse(await progressRaw(address)))
+const getProgress = async (address: Address) => {
+  const { stack, ...progress } = v.parse(progressSchema, JSON.parse(await progressRaw(address)))
+
+  return { ...progress, stackProgress: stack ?? null }
+}
 
 export { getProgress, getSince }

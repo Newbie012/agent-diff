@@ -33,6 +33,7 @@ const toFailedOutline = (address: Address, error: unknown): ReviewOutline => ({
   topLevel: 0,
   reviewed: [],
   total: 0,
+  stackProgress: null,
   since: [],
   threads: [],
   fileMarks: [],
