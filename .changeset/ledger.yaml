@@ -592,6 +592,10 @@
   dir: ""
   intents:
     - the-page-shows-only-the-review-a-link-opens
+"@eliya-oss/agent-diff@0.1.0-alpha.219":
+  dir: ""
+  intents:
+    - a-review-opens-on-one-read-of-the-branch
 "@eliya-oss/agent-diff@0.1.0-alpha.22":
   dir: ""
   intents:
