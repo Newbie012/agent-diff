@@ -104,6 +104,7 @@ reached the agent that wrote the code.
 | [014](014-a-second-client.md) | A second client reading and writing the same review: the diff as JSON, comments filed elsewhere | `cli`, `review`, `tui` |
 | [015](015-an-mcp-server.md) | `adiff mcp`: the agent's commands as MCP tools, a channel event for a new comment, the packaged skills | `mcp`, `cli` |
 | [016](016-the-page.md) | The page: the review in a browser, read through `adiff serve` | `web/` |
+| [017](017-a-stack-in-one-review.md) | A stack in one review: a layer names its commits and shows its own diff (draft) | `review`, `tui`, `web/` |
 
 ### Cross-cutting concerns every PRD inherits
 
