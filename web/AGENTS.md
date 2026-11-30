@@ -68,7 +68,9 @@ warm review draws with the page itself.
 Live updates: the page keeps an event stream open (`/review/events`). adiff's `serve`
 watch sends `changed` with `what` changed, from any process: `comments` (a comment or an answer),
 `state` (a mark, a read, a settle), `layers`, `watch` (a listening agent's look, twice a second) or
-`other` (drafts, remarks). A 2-second check of the branch head sends `moved`, and so does a change
+`other` (drafts, remarks). A 2-second check of the branch head, and of the base when the link
+names one, sends `moved` (`watchCommits` in `review-commits.server.ts`, an async git that never
+holds the server), and so does a change
 to the worktree's uncommitted files (`watchWorktree`: a recursive file watch, then `git status` with
 each changed file's time and size decides), so an agent's edit shows before it commits. The stream
 passes `what` on, without `watch`, and the page reads again only the answers it names
@@ -90,10 +92,13 @@ it. Without
 phone drops the stream while it sleeps: when the page comes back after 15 seconds away, or finds the
 stream closed, it opens it anew, and every reconnect reads the whole review again, since what
 changed meanwhile was never sent
-(`use-event-source.ts`). The server ends a stream once, on whichever comes first of the browser
+(`use-event-source.ts`). The page does not trust the stream alone: when it is shown again, and
+every 30 seconds while shown, it asks for the branch head and the merge base (`loadReviewCommits`,
+two async gits), and when either differs from the outline's `head.sha` or `base.sha` it reads the
+whole review again, as on `moved` (`use-review-stream.ts`). The server ends a stream once, on whichever comes first of the browser
 cancelling it and the request aborting: every timer, the file watch and adiff's watch stop, and
 nothing is written to it after (`src/routes/review/events.ts`). A file's rows are cached by its content and base, not the branch head, so
-a commit redraws only the files it touched; a file whose read fails is asked for again. A file whose content changes keeps its last rows on screen until the new ones are in (`getLastRead` in `use-review-files.ts`), so an agent's edit, as when it answers a comment, never tears the open diff down to "Reading …" and replays every thread's entrance. A page
+a commit redraws only the files it touched; a file whose read fails is asked for again. A file whose content changes keeps its last rows on screen until the new ones are in (`getLastRead` in `use-review-files.ts`), so an agent's edit, as when it answers a comment, never tears the open diff down to "Reading …" and replays every thread's entrance. Rows of another version than the outline's never stay quietly: the header says "Reading the new version…" (`olderRows`), a read that fails or answers another version is asked again after 1, 2, 4 seconds and so on up to 30, and after three such reads the header says the new version did not read. The server keeps a file's rows only under the version they are of, so a read that races a move answers with its own version and is asked again. A page
 carries the outline the server holds only while nothing it was read from has moved since, and a
 failed read is never kept as that outline.
 

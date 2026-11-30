@@ -87,7 +87,17 @@ everything it tells an agent to run is an adiff command.
   stream, and writes nothing to that stream after, so a page left open for a day holds one watch
   per open review and no more.
 - **`serve` does not report a commit, so the page checks the branch head itself** every two
-  seconds, and watches the worktree's files, and reads the diff again when either moved.
+  seconds, and the base when the link names one, and watches the worktree's files, and reads the
+  diff again when any of them moved. Each check is a git that runs without holding the page's
+  server.
+- **The open page checks the commits it was read at.** When it is shown again, and every 30 seconds
+  while shown, it asks git for the branch head and the merge base. When either differs from the
+  ones the outline on screen was read at, it reads the whole review again, so a move the stream
+  missed reaches the reviewer anyway.
+- **A file never shows rows of another version quietly.** While the rows on screen are of an older
+  version than the review's, the file's header says "Reading the new version…", and the page asks
+  for the new rows again with a growing wait until they come. After three failed reads the header
+  says the new version did not read.
 - **A refusal reaches the reviewer in adiff's words.** An answer with `ok: false` carries
   `error.type` and `error.suggestion`. The page shows the suggestion, or the type when there is
   none. A write that is refused rolls back what the page showed for it.
