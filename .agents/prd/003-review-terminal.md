@@ -905,6 +905,8 @@ header, so a reviewer inside a diff knows the branch has one without going back 
 - Reading a branch that is not a worktree of the repo adiff was pointed at.
 - Resizing behavior beyond what the layout engine provides.
 - Reading [layers](CONTEXT.md#layers) — see [PRD 006](006-narrative-review.md).
+- Reading a [stack](CONTEXT.md#stack), where each ranged layer opens on its own diff and `s` turns
+  to the branch's whole diff — see [PRD 017](017-a-stack-in-one-review.md).
 
 ## Further Notes
 

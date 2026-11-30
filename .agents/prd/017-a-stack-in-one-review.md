@@ -37,8 +37,8 @@ read marks and the layer notes work as they do for any layer.
 The whole branch stays one press away. Files mode shows the branch's final diff as it does today,
 and a comment written there anchors to the head.
 
-Built so far: ranges, their checks, each ranged layer's diff, and comments, read marks and the base
-on the command surface. The terminal and the page are still to come.
+Built so far: ranges, their checks, each ranged layer's diff, comments, read marks and the base on
+the command surface, and the terminal. The page is still to come.
 
 ## User Stories
 
@@ -138,6 +138,34 @@ on the command surface. The terminal and the page are still to come.
   the branch's base-to-head diff exactly as they do without layers: `patch show` without `--layer`
   answers that diff with no row tagged with a layer.
 
+### The terminal reads a stack
+
+- **The layers rail draws the stack as it draws tickets and sublayers** ([PRD 006](006-narrative-review.md)).
+  Each ranged layer lists the files of its own diff, so a file the stack writes in two sublayers is
+  listed under both. Under each ranged layer's title the rail names its commits as two short hashes,
+  `from..at`, seven characters each.
+- **Opening a ranged layer, or a file under it, shows that layer's own diff,** as
+  `patch show --layer` answers it. A file the stack writes twice reads whole in each sublayer, and
+  no line of a ranged layer's diff folds as another layer's: the diff is that pull request alone.
+  Gaps open on that layer's version of the file, and the header names its commits after the file's
+  place in the layer, `1 of 2 in layer 1.2  4bfcce9..b95676f`.
+- **`s` turns to the branch's whole diff and back.** The file tree lists the branch's final diff as
+  it does with no layers, and lands on the file that was open; turning back to the layers lands on
+  that file in the layer that was open, or in the first layer that changes it.
+- **The head of the rail says when the stack moved or stops short.** When `moved` names layers, the
+  mark reads `stale, layer 2 moved — press L to ask for a new one`, cut to `stale, layer 2 moved`
+  and then `stale` as the rail narrows, and each moved layer's commits turn the attention colour
+  with `moved` after them. When `stackEnd` is reported, a muted line reads
+  `stack ends at 2039431, before the head at 7c1e0a2`, cut to `stack ends at 2039431` where the
+  rail is narrow.
+- **A comment written on a ranged layer's diff is sent with that layer.** It anchors to the lines
+  the reviewer selected in that diff, as `comment send --layer` does. That layer's diff shows the
+  thread under the line it was written on; another layer's diff of the same file does not show it,
+  and files mode shows it where `comment list` places it at the head. The rail counts a thread on
+  the file row of the layer it was written in. The review panel lists every thread of the branch.
+- **`m` marks the file read in the ranged layer that is open,** as `file review --layer` does, and
+  the rail marks it read there and nowhere else.
+
 ### Deferred decisions
 
 - **Ranged layers that read the same file at different versions in one screen.** The terminal and
@@ -153,6 +181,9 @@ on the command surface. The terminal and the page are still to come.
 - Through the driver, as every PRD: a branch built as a stack of commits, a stacked document set
   over it, and assertions on what `layers set`, `layers show`, `patch show --layer`, `comment take`
   and the terminal's rail and diff show.
+- The terminal's rail lists each sublayer's own files and commits, a sublayer opens on its own
+  diff, files mode shows the branch's final diff, a moved ref and a stack that stops short show at
+  the head of the rail, and a comment and a read mark made in a sublayer stay in that sublayer.
 - A file the stack writes twice reads whole in each sublayer.
 - A comment written in a sublayer is taken by the agent at its head lines with the sublayer's
   address, and settles by id. A file the stack writes twice takes a comment in the earlier
