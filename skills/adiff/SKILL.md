@@ -395,16 +395,22 @@ it to its own, so a file two pull requests both write reads whole in each of the
 
 - Every layer that holds code carries a `ref`, or none does. Mixing them is refused as
   `MixedLayers`. A layer that holds sublayers carries no `ref`; its sublayers do.
-- A layer starts at the `ref` of the layer before it, and the first starts at the review's base.
-  Give the first layer a `parent` when the stack starts somewhere else. A later layer whose `parent`
+- A layer starts at the `ref` of the layer before it. The first starts at the nearest branch below
+  its own `ref`, the default branch when there is none, and becomes the review's base unless the
+  reviewer set one. Give the first layer a `parent` when the stack starts somewhere else. A later layer whose `parent`
   is not the `ref` before it is refused as `StackGap`, and a ref that does not resolve as
   `UnknownRef`.
 - Spans are optional. Without them the layer reads its files in adiff's order. With them, they count
   lines in that layer's own diff (`adiff patch show --layer 1.2`) and set the reading order inside
   it; `uncovered` names what they leave out, each run with its layer's `address`.
-- adiff guesses a review's base as the nearest branch below the one under review, so when the
-  lower pull requests are branches, set the base to the bottom of the stack first:
-  `adiff base set --repo . --branch invites-3-accept --base main`.
+- A comment the reviewer wrote in a layer of the stack carries `layerAddress`, `layer`, `ticket`
+  and `layerAt`, the commit that layer's `ref` was at when the comment was written. Its `file`,
+  `start` and `end` are where the lines sit at your head now. Fix it in the pull request
+  `layerAddress` names, and answer it by id as any comment.
+- `adiff comment send --layer 1.2` writes a comment in that layer, with `--start` and `--end`
+  counted in its own diff, the numbers `patch show --layer 1.2` prints. A file marked read with
+  `file review --layer 1.2` is read in that layer only, and `review progress` counts the stack in
+  `stack`, one entry per file per layer.
 - `layers show` answers each layer's `ref`, `parent`, `at` and `from`, the commits its range runs
   between. `stackEnd` says the last ref stops short of the branch's head. Once a ref moves, `stale`
   is true and `moved` names the layers to set again.
