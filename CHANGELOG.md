@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.218
+
+### Fixed
+
+- **Page** — the page shows only the review a link opens, and `/` on its own says how to open one.
+
 ## 0.1.0-alpha.217
 
 ### Added
