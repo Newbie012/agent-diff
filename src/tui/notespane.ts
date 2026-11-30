@@ -12,7 +12,7 @@ import {
   snippetOf,
   threadQuote,
 } from "./notes.ts"
-import { noteEditing, type StagedComment, theirPull, type TuiState, movedPast } from "./state.ts"
+import { noteEditing, sentOn, type StagedComment, theirPull, type TuiState, movedPast } from "./state.ts"
 import { palette } from "./theme.ts"
 import { clip, wrapped } from "./words.ts"
 
@@ -194,7 +194,7 @@ const remarksOf = (state: TuiState, path: string): ReadonlyArray<Note> =>
     }))
 
 export const notesFor = (state: TuiState, path: string): ReadonlyArray<Note> => [
-  ...notesOf(stillThere(state.sent), path, true, { opened: state.opened, now: state.now }),
+  ...notesOf(stillThere(sentOn(state)), path, true, { opened: state.opened, now: state.now }),
   ...notesOf(state.held, path, false, { opened: state.opened, now: state.now, author: theirPull(state) }),
   ...remarksOf(state, path),
 ]

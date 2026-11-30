@@ -884,6 +884,7 @@ type LayersTold = {
   readonly stale: boolean
   readonly summary?: string
   readonly stack?: TuiState["stack"]
+  readonly rangeRead?: TuiState["rangeRead"]
   readonly moved?: TuiState["moved"]
   readonly stackEnd?: TuiState["stackEnd"]
 }
@@ -891,8 +892,9 @@ type LayersTold = {
 const ticketsKept = (state: TuiState, told: LayersTold): ReadonlyArray<number> =>
   state.shutTickets.filter((number) => (told.tickets ?? []).some((one) => one.number === number))
 
-const stackTold = (told: LayersTold): Pick<TuiState, "stack" | "moved" | "stackEnd"> => ({
+const stackTold = (told: LayersTold): Pick<TuiState, "stack" | "rangeRead" | "moved" | "stackEnd"> => ({
   stack: told.stack ?? [],
+  rangeRead: told.rangeRead ?? [],
   moved: told.moved ?? [],
   stackEnd: told.stackEnd,
 })
@@ -1092,4 +1094,9 @@ export const withNotice = (state: TuiState, notice: string): TuiState => ({
   draft: "",
   selecting: false,
   notice,
+})
+
+export const withRangeRead = (state: TuiState, rangeRead: TuiState["rangeRead"]): TuiState => ({
+  ...state,
+  rangeRead,
 })

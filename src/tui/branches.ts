@@ -85,10 +85,13 @@ export const readBranch = (app: Terminal, name: string): Work<TuiState> => {
       ],
       { concurrency: "unbounded" },
     )
-    const stack = yield* readStack(reading.worktree, layers.layers, app.state.context)
+    const [stack, rangeRead] = yield* Effect.all(
+      [readStack(reading.worktree, layers.layers, app.state.context), Layers.readInRanges(reading, layers.layers)],
+      { concurrency: 2 },
+    )
     const opened = withVouched(withPatches(app.state, reading.patches), progress.vouched)
     const held = drafts.length > 0 || theirPull(app.state) ? heldOf(drafts) : app.state.held
-    return withRemarks(withLayers(withSent({ ...opened, held }, sent), { ...layers, stack }), remarks)
+    return withRemarks(withLayers(withSent({ ...opened, held }, sent), { ...layers, stack, rangeRead }), remarks)
   })
 }
 

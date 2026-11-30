@@ -255,13 +255,20 @@ const flatten = (batches: ReadonlyArray<Batch>): ReadonlyArray<PendingComment> =
     })),
   )
 
+const writtenIn = (written: ReadonlyArray<PendingComment>, comment: PendingComment) => {
+  const first = written.find((one) => one.id === comment.id)
+  if (first?.layerAt === undefined) return {}
+  return { layerAt: first.layerAt, written: { start: first.start, end: first.end } }
+}
+
 export const listSent = Effect.fn("Review.Comment.listSent")(function* (reading: BranchReading) {
   const store = yield* Store
   const worktree = reading.worktree
   const spoken = yield* store.answers(worktree.path)
   const current = yield* store.state(worktree.path)
   const shown = new Set(reading.patches.map((patch) => patch.path))
-  const placed = yield* placedNow(reading, flatten(yield* store.inbox(worktree.path)))
+  const written = flatten(yield* store.inbox(worktree.path))
+  const placed = yield* placedNow(reading, written)
   const held = yield* foundOutsideTheHunks(worktree, placed, shown)
   const replies = held.filter((comment) => comment.replyTo !== undefined)
   const conversation = {
@@ -277,7 +284,7 @@ export const listSent = Effect.fn("Review.Comment.listSent")(function* (reading:
     replies.filter((reply) => reply.replyTo === comment.id)
   return held
     .filter((comment) => comment.replyTo === undefined)
-    .map((comment) => sentOf(comment, under(comment), conversation))
+    .map((comment) => Object.assign(sentOf(comment, under(comment), conversation), writtenIn(written, comment)))
 })
 
 export const submitMany = Effect.fn("Review.Comment.submitMany")(function* (

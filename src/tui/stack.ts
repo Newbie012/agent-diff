@@ -1,6 +1,6 @@
 import type { Patch } from "../domain/patch/index.ts"
-import type { Moved, ReportedLayer, StackEnd } from "../review/index.ts"
-import { onStack, type TuiState } from "./state.ts"
+import type { Between, Moved, ReportedLayer, StackEnd } from "../review/index.ts"
+import { onStack, rangedLayer, type TuiState } from "./state.ts"
 
 const SHORT = 7
 
@@ -8,6 +8,12 @@ export const shortCommit = (commit: string): string => commit.slice(0, SHORT)
 
 export const rangeSaid = (layer: Pick<ReportedLayer, "from" | "at"> | undefined): string =>
   layer?.at === undefined || layer.from === undefined ? "" : `${shortCommit(layer.from)}..${shortCommit(layer.at)}`
+
+export const writtenIn = (state: TuiState): { readonly range?: Between } => {
+  const layer = rangedLayer(state)
+  if (layer?.at === undefined || layer.from === undefined) return {}
+  return { range: { parent: layer.parent ?? "", from: layer.from, at: layer.at } }
+}
 
 export const isRanged = (layer: Pick<ReportedLayer, "from" | "at"> | undefined): boolean => rangeSaid(layer).length > 0
 

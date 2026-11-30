@@ -30,6 +30,8 @@ export type StagedComment = {
   readonly asks?: boolean
   readonly answers?: ReadonlyArray<string>
   readonly turns?: ReadonlyArray<{ readonly voice: "reviewer" | "agent"; readonly body: string }>
+  readonly layerAt?: string
+  readonly written?: { readonly start: number; readonly end: number }
   readonly unread?: number
   readonly takenAt?: string
   readonly remark?: string
@@ -154,6 +156,7 @@ export type TuiState = {
   readonly patches: ReadonlyArray<Patch>
   readonly branchPatches: ReadonlyArray<Patch>
   readonly stack: ReadonlyArray<ReadonlyArray<Patch>>
+  readonly rangeRead: ReadonlyArray<ReadonlyArray<string>>
   readonly moved: ReadonlyArray<Moved>
   readonly stackEnd: StackEnd | undefined
   readonly patchIndex: number
@@ -289,6 +292,7 @@ const noLayers = {
   shutTickets: [] as ReadonlyArray<number>,
   layersStale: false,
   stack: [] as ReadonlyArray<ReadonlyArray<Patch>>,
+  rangeRead: [] as ReadonlyArray<ReadonlyArray<string>>,
   moved: [] as ReadonlyArray<Moved>,
   stackEnd: undefined as StackEnd | undefined,
   summary: "",
@@ -383,3 +387,19 @@ export const movedPast = (comment: Pick<StagedComment, "outside" | "outdated" | 
     outdated: comment.outdated === true,
     reworded: comment.reworded === true,
   })
+
+const asWritten = (entry: StagedComment): StagedComment => ({
+  ...entry,
+  start: entry.written?.start ?? entry.start,
+  end: entry.written?.end ?? entry.end,
+  outside: false,
+  outdated: false,
+  reworded: false,
+})
+
+export const sentIn = (state: TuiState, layer: ReportedLayer | undefined): ReadonlyArray<StagedComment> => {
+  if (layer?.at === undefined) return state.sent
+  return state.sent.flatMap((entry) => (entry.layerAt === layer.at ? [asWritten(entry)] : []))
+}
+
+export const sentOn = (state: TuiState): ReadonlyArray<StagedComment> => sentIn(state, rangedLayer(state))

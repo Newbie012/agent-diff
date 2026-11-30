@@ -886,6 +886,15 @@ export const vouchAt = Effect.fn("Review.Layers.vouchAt")(function* (
   return yield* vouchIn(reading, file, position + 1, marking)
 })
 
+export const readInRanges = Effect.fn("Review.Layers.readInRanges")(function* (
+  reading: BranchReading,
+  layers: ReadonlyArray<ReportedLayer>,
+) {
+  const store = yield* Store
+  const current = yield* store.state(reading.worktree.path)
+  return yield* rangesRead(reading.worktree, layers, current.rangeMarks)
+})
+
 export const stackProgress = Effect.fn("Review.Layers.stackProgress")(function* (reading: BranchReading) {
   const stored = yield* storedLayers(reading.worktree)
   if (Option.isNone(stored) || !isStacked(stored.value.layers)) return Option.none<StackProgress>()

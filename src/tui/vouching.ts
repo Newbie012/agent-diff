@@ -1,11 +1,12 @@
 import { Effect } from "effect"
 import type { Work } from "./needs.ts"
-import { atFile, reduce, withNotice, withSent, withVouched } from "./reduce.ts"
+import { atFile, reduce, withNotice, withRangeRead, withSent, withVouched } from "./reduce.ts"
 import type { Terminal } from "./terminal.ts"
 import { isReviewed, layersHolding, nextUnreviewed, partHere, readIn } from "./files.ts"
 import { threadsInLayer, threadsOpenOn, withAsking } from "./notes.ts"
 import {
   onLayers,
+  rangedLayer,
   selectedBranch,
   selectedPatch,
   type StagedComment,
@@ -105,9 +106,14 @@ export const marking = (app: Terminal, asked: Marking): Work => {
   })
 }
 
-export const markedSaid = (app: Terminal, report: VouchReport, asked: Marking): string => {
+const markedNow = (app: Terminal, report: VouchReport, asked: Marking): boolean => {
+  if (rangedLayer(app.state) !== undefined) return readIn(app.state, app.state.layerIndex, app.state.patchIndex)
   const part = partHereNow(app)
-  const marked = part === undefined ? report.vouched.includes(asked.path) : report.parts.includes(part)
+  return part === undefined ? report.vouched.includes(asked.path) : report.parts.includes(part)
+}
+
+export const markedSaid = (app: Terminal, report: VouchReport, asked: Marking): string => {
+  const marked = markedNow(app, report, asked)
   return marked ? markedIs(asked.named, asked.settled) : `unmarked ${asked.named}`
 }
 
@@ -155,6 +161,12 @@ export const partHereNow = (app: Terminal): string | undefined => {
 export const vouching = (app: Terminal, branch: string, file: string): Work<VouchReport> =>
   Effect.gen(function* () {
     const reading = yield* readingOf(app, branch)
+    const ranged = rangedLayer(app.state)
+    if (ranged !== undefined) {
+      const report = yield* Layers.vouchAt(reading, file, ranged.address)
+      app.commit(withRangeRead(app.state, yield* Layers.readInRanges(reading, app.state.layers)))
+      return report
+    }
     const part = partHereNow(app)
     return part === undefined
       ? yield* Vouch.toggle(reading, file)

@@ -5,6 +5,7 @@ import type { FileUnreadable, Git, GitCommandFailed, NotARepository } from "../s
 import type { Store, StoreUnreadable, StoreUnwritable } from "../service/store/index.ts"
 import type {
   BranchMoved,
+  LayerIsTicket,
   MalformedLayers,
   NoLayers,
   NothingSaid,
@@ -14,6 +15,7 @@ import type {
   UnknownBranch,
   UnknownComment,
   UnknownFile,
+  UnknownLayer,
   UnknownRemark,
   UnknownWorktree,
   UnselectableRange,
@@ -23,6 +25,7 @@ export type Needs = Git | Store | Forge
 
 export type Fault =
   | BranchMoved
+  | LayerIsTicket
   | MalformedLayers
   | MissingOption
   | NoLayers
@@ -30,6 +33,7 @@ export type Fault =
   | UnknownBranch
   | UnknownComment
   | UnknownFile
+  | UnknownLayer
   | UnknownRemark
   | RemarkTaken
   | ThreadOpen
