@@ -22,9 +22,9 @@ jobs:
 
       - run: npm install -g --allow-scripts=pnpm pnpm@12.0.0-beta.3
 
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --os=linux,darwin --cpu=x64,arm64
 
-      - run: bun --version
+      - run: bun --version && ls node_modules/.pnpm | grep darwin-arm64
 
       - run: bun build --compile --minify --target=bun-darwin-arm64 src/main.ts --outfile adiff-darwin-arm64
 
