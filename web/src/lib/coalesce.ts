@@ -39,7 +39,7 @@ const createCoalesced = <Value>(run: () => Promise<Value>) => {
     return start()
   }
 
-  return (): Promise<Value> => {
+  const call = (): Promise<Value> => {
     if (runs.running === null) {
       return start()
     }
@@ -48,6 +48,11 @@ const createCoalesced = <Value>(run: () => Promise<Value>) => {
 
     return runs.next
   }
+
+  /** The run under way, else a new one: for a caller that takes whatever is being read now. */
+  const current = (): Promise<Value> => runs.running ?? start()
+
+  return Object.assign(call, { current })
 }
 
 export { createCoalesced }

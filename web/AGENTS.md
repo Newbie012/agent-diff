@@ -82,7 +82,10 @@ settle) does not read the review itself: it waits for the read the stream's word
 (`use-settling.ts`), and reads everything itself only when no word came within 1.5 seconds, so one
 change costs one read. Each read runs one at a time, on the page and on the server
 (`createCoalesced` in `src/lib/coalesce.ts`): changes that come while one runs share the next, which
-reads the patch again if any of them was a `moved`, else every answer any of them named. Without
+reads the patch again if any of them was a `moved`, else every answer any of them named. An ask
+that does not need a fresh read takes the one under way instead (`current`): a page that opens
+while the read its own request started still runs waits for that read, not for a second one after
+it. Without
 `serve` the stream falls back to comparing a stamp every 4 seconds, and then names every answer. A
 phone drops the stream while it sleeps: when the page comes back after 15 seconds away, or finds the
 stream closed, it opens it anew, and every reconnect reads the whole review again, since what
@@ -373,7 +376,10 @@ Who answers the review (the header's listener status) is read once as the review
 each act on it (start, stop, save), then comes over the review's event stream: the server reads it
 again when adiff's watch names `watch` (an agent looked for comments) or `state` (an agent took
 one), and on a 2-second timer only while it turns with time (a look counts as listening for 5
-seconds; a headless run may end), and sends it only when it differs from the last one sent. "N
+seconds; a headless run may end), and sends it only when it differs from the last one sent. Git
+runs synchronously and stops the whole server while it does, so the reads it needs are kept: the
+repository's git folder for good (`getReviewKey`), and its worktree list for 5 seconds
+(`getWorktree`), as a listening agent looks twice a second. "N
 waiting" counts the comments adiff marks `filed`; "An agent is working on N" counts those it took
 lately that adiff marks `waiting`. A comment the agent took reads as seen in its card.
 
