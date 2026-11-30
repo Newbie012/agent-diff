@@ -619,6 +619,10 @@
   intents:
     - a-stack-reads-in-the-terminal
     - the-page-reads-a-stacked-layer-as-its-own-diff
+"@eliya-oss/agent-diff@0.1.0-alpha.224":
+  dir: ""
+  intents:
+    - a-stack-keeps-each-note-in-its-layer
 "@eliya-oss/agent-diff@0.1.0-alpha.23":
   dir: ""
   intents:
