@@ -452,9 +452,14 @@ names the layer and its commits (`range-bar.tsx`: "Layer 1.2 Send the email 40de
 refs in its tooltip), and says when that layer's ref moved. The rail's notice says "Layer 2's ref
 moved" from `moved`, ahead of the stale one, and "The stack stops short of the branch" from
 `stackEnd`, each with Reorder. Files mode stays the branch's whole diff, exactly as without layers.
-Comments and marks in a ranged layer still work on the branch's file until adiff takes
-`comment send --layer`: a mark sends the branch's blob, and a new comment's lines are sent as the
-branch's lines of the same numbers.
+A comment or a mark made in a ranged layer belongs to it (`src/lib/layer-threads.ts`). A new
+comment is sent with `comment send --layer <address>`, its lines counted in the layer's diff. adiff
+places every thread at the head, so the diff of a ranged layer draws only the threads written in it
+(`layerAt` is the layer's `at`) and draws them at `layerLines`, the lines they were written on,
+with their gutter marks there; files mode draws them where adiff places them. A mark always names
+the layer (`file review --layer`) with the blob on screen, the file at the layer's ref, and reads
+only that layer's `read`, never a mark made in files mode. The header's "N of M reviewed" still
+counts the branch's files.
 On a phone, "All layers" in the map strip opens a sheet with every layer (dialog `layers`), a
 ticket's parts set in under it. The sheet always shows the parts, so the ticket's row reads as open
 and leaves the comment marks to them. A tap opens that layer in the list, and a part's ticket with

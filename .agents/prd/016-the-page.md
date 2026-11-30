@@ -148,7 +148,9 @@ everything it tells an agent to run is an adiff command.
 - **A stacked layer reads its own diff.** For a layer `layers show` gives a range (`ref`, `parent`,
   `at`, `from`), the page asks `patch show --layer <address> --context all` when the rail opens it,
   draws its files and rows from that answer, and keeps the answer by `from` and `at`, so a ref that
-  moves and is set again reads anew. Files mode asks `patch show` without `--layer` as before.
+  moves and is set again reads anew. A comment written there is sent with `comment send --layer`,
+  drawn at its `layerLines` from `comment list`, and a mark is `file review --layer` with the
+  layer's blob. Files mode asks `patch show` without `--layer` as before.
   `moved` and `stackEnd` from `layers show` reach the reviewer as the rail's notice
   ([PRD 017](017-a-stack-in-one-review.md)).
 - **A request the browser closes is not a server error.** The page answers it with nothing and
