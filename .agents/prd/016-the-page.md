@@ -133,7 +133,8 @@ everything it tells an agent to run is an adiff command.
   defaulting to `http://localhost:4317`. An operator who puts a proxy in front of the page sets it
   to the proxy's address.
 - **`/review?worktree=<path>` opens a review**, and so does `/review?repo=<path>&branch=<name>`.
-  Each takes `&base=<ref>`, and `/` with the same query redirects there.
+  Each takes `&base=<ref>`, and `/` with the same query redirects there. `/` with no query says
+  to run `adiff web` in a worktree and open the address it prints.
 - **A link may only name a repository under `REVIEW_REPO_ROOTS`**, a colon-separated list that
   defaults to the home directory. The page runs git and adiff wherever a link points, so a path
   outside the list is refused, naming the list.

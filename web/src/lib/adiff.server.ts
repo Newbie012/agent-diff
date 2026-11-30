@@ -1,0 +1,224 @@
+import * as v from 'valibot'
+
+import { layersSchema, markedSchema, threadsSchema, toLayers } from './adiff-answers.ts'
+import { ask } from './adiff-process.server.ts'
+
+const rowSchema = v.object({
+  kind: v.picklist(['context', 'added', 'removed', 'note']),
+  old: v.optional(v.number()),
+  new: v.optional(v.number()),
+  text: v.string(),
+  /** The layers whose spans hold the row, from 1. */
+  layers: v.optional(v.array(v.number()), []),
+  /** The layers that, open, keep this changed row in place as a quiet line rather than fold it. */
+  quietIn: v.optional(v.array(v.number()), []),
+})
+
+const hunkSchema = v.object({
+  header: v.optional(v.string(), ''),
+  rows: v.array(rowSchema),
+})
+
+const patchFileSchema = v.object({
+  path: v.string(),
+  previousPath: v.optional(v.string(), ''),
+  status: v.picklist(['added', 'deleted', 'renamed', 'copied', 'changed']),
+  binary: v.optional(v.boolean(), false),
+  generated: v.optional(v.boolean(), false),
+  added: v.number(),
+  removed: v.number(),
+  hunks: v.array(hunkSchema),
+  enclosedBy: v.optional(v.array(v.number()), []),
+  scopes: v.optional(v.array(v.object({ line: v.number(), text: v.string() })), []),
+  /** The file's content as git names it, so a mark can name the version it was made on. */
+  blob: v.optional(v.string(), ''),
+})
+
+const patchSchema = v.object({
+  patch: v.object({
+    branch: v.string(),
+    base: v.string(),
+    head: v.string(),
+    mergeBase: v.optional(v.string(), ''),
+    files: v.array(patchFileSchema),
+    /** Every path in the order the terminal's file tree lists them. */
+    order: v.array(v.string()),
+  }),
+})
+
+const sentSchema = v.object({
+  batch: v.object({ comments: v.array(v.object({ id: v.string() })) }),
+})
+
+const failureSchema = v.object({
+  error: v.object({ type: v.string(), suggestion: v.optional(v.string(), '') }),
+})
+
+interface Address {
+  repo: string
+  branch: string
+  base: string | undefined
+}
+
+class AdiffFailureError extends Error {
+  readonly type: string
+
+  constructor(type: string, message: string) {
+    super(message)
+    this.name = 'AdiffFailureError'
+    this.type = type
+  }
+}
+
+const toFailure = (answer: unknown) => {
+  const parsed = v.safeParse(failureSchema, answer)
+
+  return parsed.success
+    ? new AdiffFailureError(
+        parsed.output.error.type,
+        parsed.output.error.suggestion || parsed.output.error.type,
+      )
+    : new AdiffFailureError('AdiffFailed', JSON.stringify(answer))
+}
+
+const runAdiff = async (args: string[]): Promise<unknown> => {
+  const answered = await ask(args)
+
+  if (answered.exit !== 0) {
+    throw toFailure(answered.answer)
+  }
+
+  return answered.answer
+}
+
+const runAdiffRaw = async (args: string[]) => JSON.stringify(await runAdiff(args))
+
+const addressed = ({ repo, branch }: Address) => ['--repo', repo, '--branch', branch]
+
+const based = (address: Address) =>
+  address.base === undefined ? addressed(address) : [...addressed(address), '--base', address.base]
+
+const getPatch = async (
+  address: Address,
+  { context, file }: { context: 'all' | '0'; file?: string },
+) => {
+  const only = file === undefined ? [] : ['--file', file]
+  const answer = await runAdiff(['patch', 'show', ...based(address), '--context', context, ...only])
+
+  return v.parse(patchSchema, answer).patch
+}
+
+/** One file's diff from the version marked reviewed to the worktree now (`patch since`). */
+const NO_LAYERS = { stale: false, summary: '', layers: [], tickets: [] }
+
+const getLayers = async (address: Address) => {
+  try {
+    return v.parse(layersSchema, await runAdiff(['layers', 'show', ...addressed(address)])).layers
+  } catch (error) {
+    if (error instanceof AdiffFailureError && error.type === 'NoLayers') {
+      return NO_LAYERS
+    }
+
+    throw error
+  }
+}
+
+const progressRaw = (address: Address) => runAdiffRaw(['review', 'progress', ...based(address)])
+
+const layersRaw = async (address: Address) => {
+  try {
+    return await runAdiffRaw(['layers', 'show', ...addressed(address)])
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * Marks a file reviewed, and answers with the layers as they stand after it, if any. `layer` is the
+ * layer's address (`2.2`), which `file review --layer` takes, not its place in the list.
+ */
+const markReviewed = async (
+  address: Address,
+  { path, layer, blob }: { path: string; layer: string | null; blob: string },
+) => {
+  const answer = await runAdiff([
+    'file',
+    'review',
+    ...based(address),
+    '--file',
+    path,
+    ...(layer === null ? [] : ['--layer', layer]),
+    ...(blob === '' ? [] : ['--blob', blob]),
+  ])
+
+  const told = v.parse(markedSchema, answer).layers
+
+  return told === undefined ? null : toLayers(told)
+}
+
+const listRaw = (address: Address) => runAdiffRaw(['comment', 'list', ...based(address)])
+
+const getThreads = async (address: Address) =>
+  v.parse(threadsSchema, JSON.parse(await listRaw(address)))
+
+/** A picked row as adiff names it: `new:12`, or `old:40` for a row with no new line. */
+interface NewThread {
+  path: string
+  from: string
+  to: string
+  body: string
+}
+
+const sendComment = async (address: Address, thread: NewThread) => {
+  const answer = await runAdiff([
+    'comment',
+    'send',
+    ...addressed(address),
+    '--file',
+    thread.path,
+    '--from',
+    thread.from,
+    '--to',
+    thread.to,
+    '--body',
+    thread.body,
+  ])
+
+  const sent = v.safeParse(sentSchema, answer)
+
+  return sent.success ? (sent.output.batch.comments[0]?.id ?? null) : null
+}
+
+const replyComment = async (address: Address, { id, body }: { id: string; body: string }) => {
+  await runAdiff(['comment', 'reply', ...addressed(address), '--to', id, '--body', body])
+}
+
+const settleComment = async (
+  address: Address,
+  { id, settled }: { id: string; settled: boolean },
+) => {
+  await runAdiff(['comment', settled ? 'resolve' : 'reopen', ...addressed(address), '--id', id])
+}
+
+type PatchFile = v.InferOutput<typeof patchFileSchema>
+type PatchRow = v.InferOutput<typeof rowSchema>
+
+export {
+  patchFileSchema,
+  addressed,
+  AdiffFailureError,
+  based,
+  runAdiff,
+  getLayers,
+  getPatch,
+  getThreads,
+  layersRaw,
+  listRaw,
+  markReviewed,
+  progressRaw,
+  replyComment,
+  sendComment,
+  settleComment,
+}
+
+export type { Address, NewThread, PatchFile, PatchRow }

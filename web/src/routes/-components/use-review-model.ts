@@ -1,0 +1,114 @@
+import { useToast } from '@/components/ui/toast'
+import { isPhone } from '@/hooks/use-is-phone'
+import type { Extras } from '@/hooks/use-review-extras'
+import { getDoneSaid } from '@/lib/layer-done'
+import type { LiveState } from '@/lib/review-schema'
+import { getFileMark } from '@/lib/thread-stand'
+import type { LayerFields, RenderedReview, RenderedReviewFile } from '@/lib/view-types'
+
+import { getLayout, getRailLayer, openEveryLayer } from './review-layout'
+import { pickRow, showOnPhone } from './review-state'
+import type { ReviewState } from './review-state'
+import { useReviewMarks } from './use-review-marks'
+
+interface ReviewPaneProps {
+  place: string
+  block: RenderedReview
+  state: ReviewState
+  setState: (next: ReviewState) => void
+  /** Waits for the read a write brings; `isWhole` reads the whole review at once, as a new base needs. */
+  refresh: (isWhole?: boolean) => Promise<void>
+  /** Shows the layers adiff answered a mark with until the review is read again. */
+  onLayers: (told: LayerFields | null) => void
+  extras: Extras
+  isFileLoaded: (path: string) => boolean
+  onScroll: (section: HTMLElement, file: RenderedReviewFile | null) => void
+  onDiffShown: (container: HTMLElement, file: RenderedReviewFile) => void
+  /** A file changed since review shows that change, or the full diff, as the reviewer picked. */
+  sinceView: {
+    modeOf: (path: string) => 'since' | 'full' | null
+    setMode: (path: string, mode: 'since' | 'full') => void
+  }
+}
+
+const useReviewModel = (props: ReviewPaneProps & { live: LiveState }) => {
+  const { place, block, state, setState, refresh, onLayers } = props
+  const marks = useReviewMarks({ place, block, refresh, onLayers })
+  const toast = useToast()
+
+  const shownIn = (next: ReviewState) =>
+    next.isHidingReviewed
+      ? block.order.filter((path) => !marks.isReviewed(path) || path === next.selected)
+      : block.order
+
+  const layoutOf = (next: ReviewState) =>
+    getLayout(block, {
+      state: next,
+      present: block.order,
+      shown: shownIn(next),
+      isShownIn: (index, path) =>
+        !next.isHidingReviewed || path === next.selected || !marks.isPartRead(index, path),
+    })
+
+  const { rows, order, groups, entries, done } = layoutOf(state)
+
+  const layerOf = (path: string) =>
+    Math.max(
+      0,
+      block.layers.findIndex((layer) => layer.files.includes(path)),
+    )
+
+  // Every file, read layers unfolded, so the position is in the whole walk.
+  const everything = layoutOf(openEveryLayer(state)).order
+
+  const at = everything.indexOf(state.isLayered ? state.cursor : state.selected)
+
+  return {
+    marks,
+    rows,
+    order,
+    groups,
+    entries,
+    done,
+    hasLayers: block.layers.length > 0,
+    rowsFor: (next: ReviewState) => layoutOf(next).rows,
+    layerOf,
+    /** Whether a file reads as reviewed: in the layers rail, the open layer's part of it. */
+    isReadHere: (path: string) => {
+      const open = getRailLayer(state)
+
+      return open === null ? marks.isReviewed(path) : marks.isReadIn(open, path)
+    },
+    /** Marks a file reviewed or not, and names the layer when adiff's answer calls it newly read. */
+    toggleReviewed: async (path: string, layer: number | null) => {
+      const before = { layers: block.layers, tickets: block.tickets }
+      const after = await marks.toggle(path, layer)
+      const said = getDoneSaid(before, { after, index: layer ?? layerOf(path) })
+
+      if (said !== null) {
+        toast.add(said)
+      }
+    },
+    position: at === -1 ? 0 : at + 1,
+    /** How many places the walk has, for "3 of 40". */
+    total: everything.length,
+    /** How many files adiff counts to review, for "12 of 30 reviewed". */
+    reviewTotal: block.total,
+    files: new Map(block.files.map((file) => [file.path, file])),
+    getThreads: (path: string) => getFileMark(block.fileMarks, path),
+    /** Opens a file from the panel, search or a type's definition: on a phone, over them. */
+    handleOpen: (path: string) => {
+      const opened = { ...state, selected: path, cursor: `file:${path}`, row: 0, anchor: null }
+
+      setState(isPhone() ? showOnPhone(opened) : opened)
+    },
+    handlePick: (row: Parameters<typeof pickRow>[1]) => {
+      const picked = pickRow(state, row, entries)
+
+      setState(row.kind === 'file' && isPhone() ? showOnPhone(picked) : picked)
+    },
+  }
+}
+
+export { useReviewModel }
+export type { ReviewPaneProps }
