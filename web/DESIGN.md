@@ -117,6 +117,7 @@ Every control answers the pointer, and focus-visible shows the same change (or t
 - One card per file: sticky header with the path (ellipsis from the left).
 - Rows are a grid of old number, new number, sign, code. Numbers and the `+` comment button stay sticky while the code scrolls sideways.
 - Gaps between hunks are a single muted row.
+- Rows of an older version than the review's stay on screen while the new ones are read, and the header says "Reading the new version…" in `subtle` beside the counts, fading in; once the read has failed three times it says "The new version did not read, trying again…" in `destructive`.
 - Selected lines get the `line-selected` tint and a 3px accent bar on the left.
 - Line threads sit under their last line, at most 40rem wide. A resolved thread folds to one line, a Collapsible. Resolve and reopen are icon buttons (`Check`, `RotateCcw`) beside "Reply…".
 

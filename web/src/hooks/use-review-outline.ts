@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { useEventSource } from '@/hooks/use-event-source'
+import { useReviewStream } from '@/hooks/use-review-stream'
 import { useSettling } from '@/hooks/use-settling'
 import { nameThreadLayers } from '@/lib/adiff-answers'
 import { createCoalesced } from '@/lib/coalesce'
@@ -242,9 +242,7 @@ export const useReviewOutline = (
 
   useFirstReads({ place, branch }, { read, show })
 
-  const query = new URLSearchParams({ place, branch })
-
-  useEventSource(`/review/events?${query}`, getWords({ key, reread, settle, onChanged }))
+  useReviewStream({ place, branch }, outline, getWords({ key, reread, settle, onChanged }))
 
   const refresh = useCallback(
     (isWhole = false) => (isWhole ? reread(WHOLE) : awaitNext()),

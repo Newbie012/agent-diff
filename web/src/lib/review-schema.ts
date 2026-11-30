@@ -83,6 +83,12 @@ export const reviewOutlineSchema = v.object({
   isWhole: v.boolean(),
 })
 
+/** The base adiff answered the outline with, which the review reads when the link names none. */
+export const reviewCommitsSchema = v.object({
+  ...reviewTarget,
+  base: v.string(),
+})
+
 export const reviewPartsSchema = v.object({
   ...reviewTarget,
   parts: v.array(v.picklist(['comments', 'state', 'layers'])),

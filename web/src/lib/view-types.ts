@@ -63,6 +63,11 @@ export interface RenderedReviewFile extends RenderedFile {
   blob: string
   /** These rows run from the version marked reviewed to now, not from the base. */
   isSince?: boolean
+  /**
+   * The page's own: these rows are of an older version than the outline's, kept on screen while
+   * the new ones are read, and `isFailing` once reading them has failed several times.
+   */
+  olderRows?: { isFailing: boolean }
 }
 
 export interface LayerSpan {

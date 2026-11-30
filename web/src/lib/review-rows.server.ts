@@ -204,9 +204,14 @@ const getReviewFile = async (
   const { found, shas } =
     fromKept(address, { file, fingerprint }) ?? (await renderFile(address, file))
 
-  const made = toReviewFile(found, { shas, fingerprint })
+  const read = toFileMeta(found, shas).fingerprint
 
-  return keep(key, made)
+  // A file that moved again since the outline answers under its own version and is not kept.
+  if (read !== fingerprint) {
+    return toReviewFile(found, { shas, fingerprint: read })
+  }
+
+  return keep(key, toReviewFile(found, { shas, fingerprint }))
 }
 
 /** One file from the version marked reviewed to now, drawn as the branch's files are. */

@@ -3,8 +3,12 @@ import { once } from 'node:events'
 
 import { READ_ONLY_GIT } from './git-env.server.ts'
 
-const readHead = async (root: string) => {
-  const child = spawn('git', ['-C', root, 'rev-parse', 'HEAD'], {
+/**
+ * One git that reads, run without stopping the server: the page's server is one thread, and a
+ * git it waits on holds every other review's request until it ends.
+ */
+const readGit = async (root: string, args: readonly string[]) => {
+  const child = spawn('git', ['-C', root, ...args], {
     env: READ_ONLY_GIT,
     stdio: ['ignore', 'pipe', 'ignore'],
   })
@@ -18,10 +22,12 @@ const readHead = async (root: string) => {
   const closed: unknown[] = await once(child, 'close')
 
   if (closed[0] !== 0) {
-    throw new Error(`git rev-parse failed in ${root}`)
+    throw new Error(`git ${args[0] ?? ''} failed in ${root}`)
   }
 
   return Buffer.concat(chunks).toString('utf8').trim()
 }
 
-export { readHead }
+const readHead = (root: string) => readGit(root, ['rev-parse', 'HEAD'])
+
+export { readGit, readHead }

@@ -2,35 +2,17 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import type { Address } from '@/lib/adiff.server'
 import { getListener } from '@/lib/listener.server'
+import { watchCommits } from '@/lib/review-commits.server'
 import { watchReview } from '@/lib/review-folder.server'
 import { findReviewAddress } from '@/lib/review-link.server'
 import { getReviewStamp, PARTS } from '@/lib/review-parts.server'
-import { getBranchHead } from '@/lib/review.server'
 import { getRealWorktree, watchWorktree } from '@/lib/worktree.server'
 
 const NOT_FOUND = 404
-const HEAD_MS = 2000
 const STAMP_MS = 4000
 const BEAT_MS = 25_000
 
 const encoder = new TextEncoder()
-
-const watchHead = (address: Address, tell: () => void) => {
-  let head = getBranchHead(address)
-
-  const timer = setInterval(() => {
-    const now = getBranchHead(address)
-
-    if (now !== head) {
-      head = now
-      tell()
-    }
-  }, HEAD_MS)
-
-  return () => {
-    clearInterval(timer)
-  }
-}
 
 const pollStamp = (address: Address, tell: () => void) => {
   let stamp = ''
@@ -57,14 +39,14 @@ const pollStamp = (address: Address, tell: () => void) => {
 const NOTHING_TO_STOP = () => undefined
 
 /**
- * Tells the page to read the diff again: when the branch head moves, and when the worktree's
- * uncommitted files change, so an agent's edit shows before it commits.
+ * Tells the page to read the diff again: when the branch head or the base the link names moves,
+ * and when the worktree's uncommitted files change, so an agent's edit shows before it commits.
  */
 const watchMoves = (address: Address, moved: () => void) => {
   const worktree = getRealWorktree(address)
 
   const stops = [
-    watchHead(address, moved),
+    watchCommits(address, moved),
     (worktree === null ? null : watchWorktree(worktree, moved)) ?? NOTHING_TO_STOP,
   ]
 
