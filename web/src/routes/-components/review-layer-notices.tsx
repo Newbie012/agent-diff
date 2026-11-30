@@ -99,6 +99,10 @@ const QuestionFirst = (props: {
 
 const SHORT = 7
 
+/** A ref the agent named, with its commit; a ref that is a commit, once. */
+const getRefSaid = (ref: string, at: string) =>
+  at.startsWith(ref) ? at.slice(0, SHORT) : `${ref} (${at.slice(0, SHORT)})`
+
 /** In a stack: refs that moved since the order was written, named by their layers. */
 const getMovedTitle = (moved: RenderedReview['moved']) => {
   const [only] = moved
@@ -126,7 +130,7 @@ const OrderNotice = ({
       <Stale
         isAsked={isAsked}
         onReorder={onReorder}
-        said='Each still shows the commits the order names; a new order reads the new ones'
+        said={`${block.moved.length === 1 ? 'It' : 'Each'} still shows the commits the order names; a new order reads the new ones`}
         title={getMovedTitle(block.moved)}
       />
     )
@@ -150,7 +154,7 @@ const OrderNotice = ({
       <Stale
         isAsked={isAsked}
         onReorder={onReorder}
-        said={`It ends at ${ref} (${at.slice(0, SHORT)}); the commits after it, up to ${head.slice(0, SHORT)}, are in no layer`}
+        said={`It ends at ${getRefSaid(ref, at)}; the commits after it, up to ${head.slice(0, SHORT)}, are in no layer`}
         title='The stack stops short of the branch'
       />
     )
