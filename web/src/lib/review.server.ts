@@ -69,7 +69,7 @@ const openFirst = async (address: Address, { isWhole }: { isWhole: boolean }) =>
 }
 
 const outlines = keepReviews<ReviewOutline>()
-const reading = new Map<string, () => Promise<ReviewOutline>>()
+const reading = new Map<string, ReturnType<typeof createCoalesced<ReviewOutline>>>()
 
 const outlineKey = (address: Address) => `${address.repo}|${address.branch}|${address.base ?? ''}`
 
@@ -111,14 +111,17 @@ const makeKept = async (address: Address, isWhole: boolean) => {
   return made
 }
 
-/** One read of a review at a time; asks while it runs share the one read after it. */
-const readOutline = (address: Address, isWhole = true) => {
+/**
+ * One read of a review at a time. A fresh ask while it runs shares the one read after it; any
+ * other ask takes the read under way, as a page that opens while its own read runs does.
+ */
+const readOutline = (address: Address, { isWhole = true, isFresh = true } = {}) => {
   const key = `${outlineKey(address)}|${String(isWhole)}`
   const read = reading.get(key) ?? createCoalesced(() => makeKept(address, isWhole))
 
   reading.set(key, read)
 
-  return read()
+  return isFresh ? read() : read.current()
 }
 
 const getReviewOutline = (
@@ -131,7 +134,9 @@ const getReviewOutline = (
     !isFresh ||
     (isWhole && isJustRead(outlineKey(address), signOf(address, getBranchHead(address))))
 
-  return isKeptEnough && kept !== undefined ? Promise.resolve(kept) : readOutline(address, isWhole)
+  return isKeptEnough && kept !== undefined
+    ? Promise.resolve(kept)
+    : readOutline(address, { isWhole, isFresh })
 }
 
 const startOutline = (address: Address) => {

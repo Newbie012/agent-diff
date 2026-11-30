@@ -14,17 +14,33 @@ const HEARTBEAT = 'watch.json'
 const getAdiffRoot = () => process.env['ADIFF_ROOT'] ?? join(homedir(), '.adiff')
 
 /** Adiff keys a review by `<git common dir>#<branch>`, each run of other characters as "-". */
-const getReviewKey = (address: Address) => {
+/** A repository's git folder never moves, so git is asked for it once per repository. */
+const commonDirs = new Map<string, string>()
+
+const getCommonDir = (repo: string) => {
+  const known = commonDirs.get(repo)
+
+  if (known !== undefined) {
+    return known
+  }
+
   const common = execFileSync(
     'git',
-    ['-C', address.repo, 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+    ['-C', repo, 'rev-parse', '--path-format=absolute', '--git-common-dir'],
     { env: READ_ONLY_GIT, stdio: ['ignore', 'pipe', 'ignore'] },
   )
     .toString()
     .trim()
 
-  return `${realpathSync(common)}#${address.branch}`.replaceAll(/[^a-zA-Z0-9]+/gu, '-')
+  const real = realpathSync(common)
+
+  commonDirs.set(repo, real)
+
+  return real
 }
+
+const getReviewKey = (address: Address) =>
+  `${getCommonDir(address.repo)}#${address.branch}`.replaceAll(/[^a-zA-Z0-9]+/gu, '-')
 
 /** Where adiff keeps a review's comments, marks, layers and drafts, or null when git cannot say. */
 const getReviewFolder = (address: Address) => {

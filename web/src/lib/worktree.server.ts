@@ -22,9 +22,30 @@ const git = (repo: string, args: string[]) =>
     stdio: ['ignore', 'pipe', 'ignore'],
   })
 
+/**
+ * How long a repository's worktree list stands. Who answers the review asks for it on every look
+ * a listening agent takes, twice a second, and each ask ran git with the server stopped.
+ */
+const WORKTREES_MS = 5000
+
+const worktreeLists = new Map<string, { at: number; porcelain: string }>()
+
+const listWorktrees = (repo: string) => {
+  const known = worktreeLists.get(repo)
+
+  if (known !== undefined && Date.now() - known.at < WORKTREES_MS) {
+    return known.porcelain
+  }
+
+  const porcelain = git(repo, ['worktree', 'list', '--porcelain']).toString()
+
+  worktreeLists.set(repo, { at: Date.now(), porcelain })
+
+  return porcelain
+}
+
 const getWorktree = (address: Address) => {
-  const porcelain = git(address.repo, ['worktree', 'list', '--porcelain']).toString()
-  const entries = porcelain.split('\n\n')
+  const entries = listWorktrees(address.repo).split('\n\n')
 
   const entry = entries.find((candidate) =>
     candidate.split('\n').includes(`branch refs/heads/${address.branch}`),
