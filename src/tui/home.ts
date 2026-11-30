@@ -5,7 +5,8 @@ import { FRAME_PAD, WHOLE_FILE } from "./layout.ts"
 import { marks } from "./marks.ts"
 import { settledInFile } from "./notes.ts"
 import { clipMiddle } from "./notespane.ts"
-import { authorHere, pullHere, selectedPatch, type TuiState } from "./state.ts"
+import { authorHere, pullHere, rangedLayer, selectedPatch, type TuiState } from "./state.ts"
+import { rangeSaid } from "./stack.ts"
 import { palette } from "./theme.ts"
 import { fileInLayerSaid, layerPlaceSaid } from "./tickets.ts"
 import { waitingLabel } from "./treepane.ts"
@@ -175,6 +176,7 @@ export const headerParts = (
   path,
   layerPlaceSaid(state),
   state.patches.length === 0 ? "nothing to read" : placeLabel(state),
+  rangeSaid(rangedLayer(state)),
   pullLabel(state),
   state.vouched.length === 0 ? "" : reviewedCount(state),
   settledInFile(state) === 0 ? "" : `${marks().done} ${settledInFile(state)} settled`,

@@ -42,7 +42,7 @@ import type { Counted } from "../domain/search/index.ts"
 
 export type LayerRow = {
   readonly index: number
-  readonly kind: "title" | "ticket" | "dir" | "file" | "gap" | "count" | "note"
+  readonly kind: "title" | "ticket" | "range" | "dir" | "file" | "gap" | "count" | "note"
   readonly text: string
   readonly lead: boolean
   readonly inset?: number

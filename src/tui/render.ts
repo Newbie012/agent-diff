@@ -136,7 +136,7 @@ import {
   type Spot,
   type TuiState,
 } from "./state.ts"
-import { inRange, layerLook, layerText, litRow, staleBanner, treeLine } from "./treepane.ts"
+import { inRange, layerLook, layerText, litRow, railBanner, treeLine } from "./treepane.ts"
 import { clip } from "./words.ts"
 import {
   ASKING,
@@ -771,11 +771,12 @@ export class Screen {
   private layerRail(state: TuiState): StyledText {
     const room = layerRoomIn(state)
     const said = summaryLines(state.summary, room.title, this.listRoom())
-    const banner = (state.layersStale ? 1 : 0) + said.length
+    const told = railBanner(state, room.title)
+    const banner = (told === undefined ? 0 : 1) + said.length
     const height = Math.max(1, this.listRoom() - banner)
     const all = layerFitted(state, room, height)
     const window = this.railFitted(state, all, height)
-    const lead = said.length + (state.layersStale ? 1 : 0) + (window.above > 0 ? 1 : 0)
+    const lead = said.length + (told === undefined ? 0 : 1) + (window.above > 0 ? 1 : 0)
     this.listPicks = [
       ...Array.from({ length: lead }, () => ({ pane: "tree" as const })),
       ...window.rows.map((row) => ({
@@ -788,9 +789,9 @@ export class Screen {
     const above =
       window.above > 0 ? [fg(palette.faint)(` ▲ ${window.above} more\n`)] : []
     const more = window.more > 0 ? [fg(palette.faint)(` ▼ ${window.more} more`)] : []
-    const warn = state.layersStale ? [fg(palette.attention)(`${staleBanner(room.title)}\n`)] : []
-    const told = said.map((line) => fg(palette.muted)(`${line}\n`))
-    return new StyledText([...told, ...warn, ...above, ...rows, ...more])
+    const warn = told === undefined ? [] : [fg(told.stale ? palette.attention : palette.muted)(`${told.text}\n`)]
+    const summary = said.map((line) => fg(palette.muted)(`${line}\n`))
+    return new StyledText([...summary, ...warn, ...above, ...rows, ...more])
   }
 
   private layerLine(
