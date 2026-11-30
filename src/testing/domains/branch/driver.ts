@@ -70,7 +70,7 @@ export class BranchTestDriver {
 
   async createStack(options: CreateStackOptions): Promise<CreatedStack> {
     this.state.tracer.cannotReplay("a branch built as a stack of commits")
-    const created = await this.create({ name: options.name, files: options.files ?? [] })
+    const created = await this.create({ ...(options.name === undefined ? {} : { name: options.name }), files: options.files ?? [] })
     const commits: Array<string> = []
     for (const [at, pull] of options.commits.entries()) {
       await series(pull.files, (file) => this.write(created.worktree, file.path, file.lines))

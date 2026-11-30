@@ -8,12 +8,20 @@ type LayerInput = {
   readonly blocks?: unknown
   readonly spans?: unknown
   readonly layers?: unknown
+  readonly ref?: unknown
+  readonly parent?: unknown
+}
+
+export type Asked = {
+  readonly ref?: string
+  readonly parent?: string
 }
 
 export type LayersDocument = {
   readonly summary: string
   readonly layers: ReadonlyArray<Layer>
   readonly tickets: ReadonlyArray<Ticket>
+  readonly asked: ReadonlyArray<Asked>
 }
 
 const tidyPath = (path: string): string => path.replace(/^\.\/+/, "").replace(/^\/+/, "")
@@ -72,19 +80,32 @@ const blocksOf = (layer: LayerInput): ReadonlyArray<LayerBlock> => {
 const titleOf = (layer: LayerInput): string | undefined =>
   typeof layer.title === "string" && layer.title.trim().length > 0 ? layer.title.trim() : undefined
 
+const named = (value: unknown): string | undefined =>
+  typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined
+
+const rangeFault = (layer: LayerInput): string | undefined => {
+  if (layer.ref !== undefined && named(layer.ref) === undefined) {
+    return "names a ref that is not a branch or a commit. Give ref as a branch name or a sha"
+  }
+  if (layer.parent === undefined) return undefined
+  if (named(layer.parent) === undefined) {
+    return "names a parent that is not a branch or a commit. Give parent as a branch name or a sha"
+  }
+  return layer.ref === undefined ? "names a parent and no ref. Give it the ref it ends at" : undefined
+}
+
 const layerFault = (layer: LayerInput, address: string): string | undefined => {
-  const named = `layer ${address}`
   const title = titleOf(layer)
-  if (title === undefined) return `${named} needs a title`
-  const said = `${named}, "${title}",`
+  if (title === undefined) return `layer ${address} needs a title`
+  const said = `layer ${address}, "${title}",`
   const blocks = Array.isArray(layer.blocks) ? layer.blocks : []
   const spans = Array.isArray(layer.spans) ? layer.spans : []
-  const fault = [...blocks.map(blockFault), ...spans.map(spanFault)].find(
+  const fault = [rangeFault(layer), ...blocks.map(blockFault), ...spans.map(spanFault)].find(
     (one) => one !== undefined,
   )
   if (fault !== undefined) return `${said} ${fault}`
-  if (blocks.length === 0 && spans.length === 0) {
-    return `${said} needs at least one span or block`
+  if (blocks.length === 0 && spans.length === 0 && layer.ref === undefined) {
+    return `${said} needs at least one span or block, or a ref`
   }
   return undefined
 }
@@ -104,6 +125,9 @@ const nests = (entry: LayerInput): boolean => {
 }
 
 const nestingFault = (ticket: LayerInput, said: string): string | undefined => {
+  if (ticket.ref !== undefined || ticket.parent !== undefined) {
+    return `${said} holds sublayers and names a ref, and a layer that holds sublayers names none. Give each of its sublayers its own ref.`
+  }
   if (holdsCode(ticket)) {
     return `${said} holds sublayers and code of its own, and a layer that holds sublayers keeps its code in them. Move its spans and blocks into a sublayer.`
   }
@@ -135,21 +159,27 @@ const entryFault = (entry: LayerInput, at: number): string | undefined =>
 
 const layerOf = (layer: LayerInput): Layer => ({ title: titleOf(layer) ?? "", blocks: blocksOf(layer) })
 
+const askedOf = (layer: LayerInput): Asked => {
+  const ref = named(layer.ref)
+  const parent = named(layer.parent)
+  return { ...(ref === undefined ? {} : { ref }), ...(parent === undefined ? {} : { parent }) }
+}
+
 const noteOf = (ticket: LayerInput): string => (typeof ticket.note === "string" ? ticket.note.trim() : "")
 
 const flattened = (entries: ReadonlyArray<LayerInput>): Omit<LayersDocument, "summary"> => {
-  const layers: Array<Layer> = []
+  const inputs: Array<LayerInput> = []
   const tickets: Array<Ticket> = []
   for (const entry of entries) {
     if (!nests(entry)) {
-      layers.push(layerOf(entry))
+      inputs.push(entry)
       continue
     }
-    const held = sublayersOf(entry).map((one) => layerOf(inputOf(one)))
-    tickets.push({ title: titleOf(entry) ?? "", note: noteOf(entry), first: layers.length, count: held.length })
-    layers.push(...held)
+    const held = sublayersOf(entry).map(inputOf)
+    tickets.push({ title: titleOf(entry) ?? "", note: noteOf(entry), first: inputs.length, count: held.length })
+    inputs.push(...held)
   }
-  return { layers, tickets }
+  return { layers: inputs.map(layerOf), tickets, asked: inputs.map(askedOf) }
 }
 
 const parsed = (text: string): Option.Option<Record<string, unknown>> => {

@@ -56,6 +56,12 @@ type Shape = {
     most: number,
   ) => Effect.Effect<ReadonlyArray<Commit>>
   readonly resolves: (repo: string, ref: string) => Effect.Effect<boolean>
+  readonly commitOf: (path: string, ref: string) => Effect.Effect<Option.Option<string>>
+  readonly fileAt: (
+    worktree: Worktree,
+    commit: string,
+    path: string,
+  ) => Effect.Effect<Option.Option<ReadonlyArray<string>>>
   readonly sharedWith: (repo: string, branch: string, ref: string) => Effect.Effect<string>
 }
 
@@ -375,6 +381,17 @@ const refResolves = Effect.fn("Git.resolves")(function* (asked: string) {
   return found.trim().length > 0
 })
 
+const findCommit = Effect.fn("Git.commitOf")(function* (path: string, ref: string) {
+  if (ref.length === 0 || ref.startsWith("-")) return Option.none<string>()
+  const found = (yield* gitOrEmpty(path, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`])).trim()
+  return found.length === 0 ? Option.none<string>() : Option.some(found)
+})
+
+const readFileAt = Effect.fn("Git.fileAt")(function* (worktree: Worktree, commit: string, path: string) {
+  const raw = yield* gitOrEmpty(worktree.path, ["show", `${commit}:${path}`])
+  return raw.length === 0 ? Option.none<ReadonlyArray<string>>() : Option.some(splitLines(raw))
+})
+
 const sharedCommit = Effect.fn("Git.sharedWith")(function* (asked: string) {
   const [repo = "", branch = "", ref = ""] = asked.split(SPLIT)
   return (yield* gitOrEmpty(repo, ["merge-base", branch, ref])).trim()
@@ -431,6 +448,8 @@ const shapeWith = (caches: Caches): Shape => ({
   refs: readRefs,
   commits: (repo: string, branch: string, most: number) => readCommits(repo, branch, most),
   resolves: (repo: string, ref: string) => Cache.get(caches.resolved, `${repo}${SPLIT}${ref}`),
+  commitOf: findCommit,
+  fileAt: readFileAt,
   sharedWith: (repo: string, branch: string, ref: string) =>
     Cache.get(caches.shared, `${repo}${SPLIT}${branch}${SPLIT}${ref}`),
 })

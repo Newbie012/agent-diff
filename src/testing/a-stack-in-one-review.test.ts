@@ -134,7 +134,7 @@ describe("when an agent writes a stack whose second pull request edits the test 
     const files = filesOf(shown.envelope)
     expect(files.map((file) => file.path).toSorted()).toEqual(["src/invite.test.ts", "src/mail.ts"])
     const test = files.find((file) => file.path === "src/invite.test.ts")
-    expect(test?.status).toBe("modified")
+    expect(test?.status).toBe("changed")
     expect({ added: test?.added, removed: test?.removed }).toEqual({ added: 2, removed: 1 })
   })
 

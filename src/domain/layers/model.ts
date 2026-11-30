@@ -13,9 +13,17 @@ export type LayerBlock =
       readonly text?: string
     }
 
+export type Range = {
+  readonly ref: string
+  readonly parent: string
+  readonly at: string
+  readonly from: string
+}
+
 export type Layer = {
   readonly title: string
   readonly blocks: ReadonlyArray<LayerBlock>
+  readonly range?: Range
 }
 
 export type Ticket = {

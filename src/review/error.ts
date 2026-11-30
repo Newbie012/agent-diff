@@ -85,6 +85,26 @@ export class MalformedLayers extends Data.TaggedError("MalformedLayers")<{
   readonly reason: string
 }> {}
 
+export type NamedLayer = { readonly address: string; readonly title: string }
+
+export class MixedLayers extends Data.TaggedError("MixedLayers")<{
+  readonly reason: string
+  readonly layers: ReadonlyArray<NamedLayer>
+}> {}
+
+export class StackGap extends Data.TaggedError("StackGap")<{
+  readonly reason: string
+  readonly layers: ReadonlyArray<NamedLayer>
+  readonly ref: string
+  readonly parent: string
+}> {}
+
+export class UnknownRef extends Data.TaggedError("UnknownRef")<{
+  readonly reason: string
+  readonly layers: ReadonlyArray<NamedLayer>
+  readonly ref: string
+}> {}
+
 export class UnknownDraft extends Data.TaggedError("UnknownDraft")<{
   readonly id: string
 }> {}

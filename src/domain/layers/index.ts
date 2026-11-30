@@ -20,6 +20,7 @@ export type {
   LayerBlock,
   LayersStatus,
   ProseAnchor,
+  Range,
   Side,
   Ticket,
 } from "./model.ts"

@@ -56,6 +56,24 @@ const ADVICE: Readonly<Record<string, Advice>> = {
       "A layers is {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}. A span counts new line numbers, or old ones with \"side\":\"old\". A layer may hold two or more sublayers in \"layers\" in place of its spans.",
     retriable: false,
   },
+  MixedLayers: {
+    exit: USAGE,
+    suggestion:
+      "A document is a stack or a slice of the branch's diff, never both. Give every layer that holds code a \"ref\", the commit or branch its pull request ends at, or take the refs off every layer.",
+    retriable: false,
+  },
+  StackGap: {
+    exit: USAGE,
+    suggestion:
+      "Each layer of a stack starts where the layer before it ends. Leave out the layer's \"parent\" to start it at the ref before it, or add a layer for the commits in between.",
+    retriable: false,
+  },
+  UnknownRef: {
+    exit: NOT_FOUND,
+    suggestion:
+      "A \"ref\" or \"parent\" is a branch name or a commit this repository can resolve. Push or fetch the branch, or give the commit's sha.",
+    retriable: false,
+  },
   NoLayers: {
     exit: NOT_FOUND,
     suggestion: "No layers has been written for this worktree. Write one with `adiff layers set`.",

@@ -153,9 +153,17 @@ const Split = Schema.Struct({
   layers: Schema.Array(Schema.Int),
 })
 
+const StoredRange = Schema.Struct({
+  ref: Schema.String,
+  parent: Schema.String,
+  at: Schema.String,
+  from: Schema.String,
+})
+
 const StoredLayer = Schema.Struct({
   title: Schema.String,
   blocks: Schema.Array(Schema.Union([Prose, Code])),
+  range: Schema.optionalKey(StoredRange),
 })
 
 const StoredTicket = Schema.Struct({

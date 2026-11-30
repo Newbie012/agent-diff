@@ -12,6 +12,8 @@ import type { ThreadStand } from "../domain/review/index.ts"
 
 type Sublayer = {
   readonly files: ReadonlyArray<string>
+  readonly covered: number
+  readonly partial: number
   readonly added: number
   readonly removed: number
   readonly vanished: ReadonlyArray<string>
@@ -47,6 +49,7 @@ type Told = {
   readonly layers: Layers
   readonly reported: ReadonlyArray<Sublayer>
   readonly outdated: ReadonlyArray<OutdatedSpan>
+  readonly stacked?: boolean
 }
 
 const unique = (paths: ReadonlyArray<string>): ReadonlyArray<string> => [...new Set(paths)]
@@ -62,10 +65,15 @@ export const holdsAny = (positions: ReadonlyArray<number>, layers: ReadonlyArray
 
 const sum = (counts: ReadonlyArray<number>): number => counts.reduce((total, count) => total + count, 0)
 
+const summed = (held: ReadonlyArray<Sublayer>): Pick<Sublayer, "covered" | "partial"> => ({
+  covered: sum(held.map((one) => one.covered)),
+  partial: sum(held.map((one) => one.partial)),
+})
+
 const rolled = (told: Told, ticket: Ticket, number: number): ReportedTicket => {
   const positions = positionsOf(ticket)
   const held = under(positions, told.reported)
-  const gap = coverage(told.patches, under(positions, told.layers.layers))
+  const gap = told.stacked === true ? summed(held) : coverage(told.patches, under(positions, told.layers.layers))
   const outdated = told.outdated.filter((span) => positions.includes(span.layer))
   return {
     number,

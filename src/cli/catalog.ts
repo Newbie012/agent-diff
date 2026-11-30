@@ -210,6 +210,13 @@ const commands: ReadonlyArray<Written> = [
         value: "lines|all",
         about: "Unchanged lines around each change. Defaults to 3; `all` answers whole files",
       },
+      {
+        name: "layer",
+        required: false,
+        value: "address",
+        about:
+          "Answer this layer's diff: for a layer with a ref, its own diff from parent to ref, with line numbers counted in it; for a layer without one, the branch's diff of the files it names",
+      },
     ],
     dataKey: "patch",
     example: "adiff patch show --repo . --branch add-invitations --file src/api.ts --context all",
