@@ -2,9 +2,11 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { markReviewed } from '@/lib/adiff.server'
 import { getLayerFile, getLayerFiles } from '@/lib/layer-rows.server'
+import { readReviewCommits } from '@/lib/review-commits.server'
 import { findReviewAddress } from '@/lib/review-link.server'
 import { getReviewFile, getSinceFile } from '@/lib/review-rows.server'
 import {
+  reviewCommitsSchema,
   reviewFileSchema,
   reviewLayerFileSchema,
   reviewLayerSchema,
@@ -25,6 +27,11 @@ export const markReviewFile = createServerFn({ method: 'POST' })
 export const loadReviewOutline = createServerFn({ method: 'GET' })
   .validator(reviewOutlineSchema)
   .handler(({ data }) => getTargetOutline(data, data))
+
+/** The branch head and the merge base as git has them now, each from one git that never blocks. */
+export const loadReviewCommits = createServerFn({ method: 'GET' })
+  .validator(reviewCommitsSchema)
+  .handler(({ data }) => readReviewCommits(findReviewAddress(data), data.base))
 
 export const loadReviewFile = createServerFn({ method: 'GET' })
   .validator(reviewFileSchema)

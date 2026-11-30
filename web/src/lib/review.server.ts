@@ -99,7 +99,7 @@ const retagged = async (
 }
 
 const makeKept = async (address: Address, isWhole: boolean) => {
-  const sign = signOf(address, getBranchHead(address))
+  const sign = signOf(address, getReadCommits(address))
   const made = await makeOutline(address, { isWhole })
 
   // A failed read is shown once, never kept as what the next page load starts from.
@@ -135,7 +135,7 @@ const getReviewOutline = (
 
   const isKeptEnough =
     !isFresh ||
-    (isWhole && isJustRead(outlineKey(address), signOf(address, getBranchHead(address))))
+    (isWhole && isJustRead(outlineKey(address), signOf(address, getReadCommits(address))))
 
   return isKeptEnough && kept !== undefined
     ? Promise.resolve(kept)
@@ -151,7 +151,7 @@ const startOutline = (address: Address) => {
  * read. An older one would draw, restore the reader's place against stale rows, then jump.
  */
 const keptOutline = (address: Address) =>
-  isStillRead(outlineKey(address), signOf(address, getBranchHead(address)))
+  isStillRead(outlineKey(address), signOf(address, getReadCommits(address)))
     ? (outlines.get(outlineKey(address)) ?? null)
     : null
 
@@ -193,6 +193,28 @@ const getBranchHead = (address: Address) => {
       .trim()
   } catch {
     return ''
+  }
+}
+
+/**
+ * What a read of the review stands on in git: the branch head, and the commit the base the link
+ * names is at, so a base that moves under a kept outline is a move as a new head is.
+ */
+const getReadCommits = (address: Address) => {
+  if (address.base === undefined || address.base.startsWith('-')) {
+    return getBranchHead(address)
+  }
+
+  try {
+    return git(address.repo, [
+      'rev-parse',
+      `refs/heads/${address.branch}`,
+      `${address.base}^{commit}`,
+    ])
+      .toString()
+      .trim()
+  } catch {
+    return getBranchHead(address)
   }
 }
 

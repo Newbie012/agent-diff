@@ -34,13 +34,33 @@ const FileCounts = ({ rows, counts }: { rows: readonly RenderedRow[]; counts: Co
 )
 
 /** A file's status and the path it came from, which only a review's file carries. */
-type HeaderFile = RenderedFile & Partial<Pick<RenderedReviewFile, 'status' | 'previousPath'>>
+type HeaderFile = RenderedFile &
+  Partial<Pick<RenderedReviewFile, 'status' | 'previousPath' | 'olderRows'>>
 
 /** A renamed or copied file names the file it came from, as git paired them. */
 const MovedFrom = ({ file }: { file: HeaderFile }) =>
   file.status === 'renamed' || file.status === 'copied' ? (
     <span className='text-subtle'>{` ← ${file.previousPath ?? ''}`}</span>
   ) : null
+
+/**
+ * Rows of an older version than the review's stay on screen while the new ones are read, and the
+ * header says so, so a reviewer never takes them for the branch as it is now.
+ */
+const OlderRows = ({ file }: { file: HeaderFile }) =>
+  file.olderRows === undefined ? null : (
+    <output
+      className={cn(
+        'shrink-0 animate-fade-in whitespace-nowrap',
+        file.olderRows.isFailing ? 'text-destructive' : 'text-subtle',
+      )}
+      data-older-rows={file.olderRows.isFailing ? 'failing' : 'reading'}
+    >
+      {file.olderRows.isFailing
+        ? 'The new version did not read, trying again…'
+        : 'Reading the new version…'}
+    </output>
+  )
 
 /** The file's settled threads, which take no row: a reader who scrolls past their marks still knows. */
 const SettledCount = ({ settled }: { settled: number }) =>
@@ -84,6 +104,7 @@ const FileHeader = ({
           </bdi>
         </span>
       </Hint>
+      <OlderRows file={file} />
       <SettledCount settled={settled} />
       <FileCounts counts={counts} rows={file.rows} />
       {actions ?? <span className='whitespace-nowrap text-subtle'>{getShaLabel(file)}</span>}
