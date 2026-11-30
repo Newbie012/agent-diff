@@ -4,7 +4,8 @@ import { CONTEXT_STEPS, isReviewed, layerFiles, layerHolds, readIn } from "./fil
 import { treeWidth } from "./layout.ts"
 import { standMark } from "./marks.ts"
 import { threadsOnFiles } from "./notes.ts"
-import { type LayerRow, onLayers, selectedLayer, type TuiState } from "./state.ts"
+import { type LayerRow, onLayers, onStack, selectedLayer, type TuiState } from "./state.ts"
+import { stackOwner } from "./stack.ts"
 import { firstSublayer, sublayerInset, sublayersOf, ticketOf, ticketShut } from "./tickets.ts"
 import { clip, counted, wordWrapped, wrapped } from "./words.ts"
 
@@ -16,6 +17,7 @@ export const proseFor = (state: TuiState, path: string): ReadonlyArray<ProseAnch
 }
 
 export const layerHolding = (state: TuiState, fileIndex: number): number => {
+  if (onStack(state)) return stackOwner(state, fileIndex)
   const path = state.patches[fileIndex]?.path
   const at = state.layers.findIndex((layer) => layer.files.includes(path ?? ""))
   return at === -1 ? state.layerIndex : at

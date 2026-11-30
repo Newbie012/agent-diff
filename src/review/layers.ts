@@ -661,6 +661,7 @@ export const read = Effect.fn("Review.Layers.read")(function* (reading: BranchRe
       topLevel: 0,
       stale: false,
       summary: "",
+      moved: [] as ReadonlyArray<Moved>,
     }
   }
   const report = yield* reportNow(worktree, reading.patches, found.value)
@@ -671,6 +672,8 @@ export const read = Effect.fn("Review.Layers.read")(function* (reading: BranchRe
     stale: report.stale,
     rebased: found.value.base !== worktree.base,
     summary: found.value.summary,
+    moved: report.moved ?? [],
+    ...(report.stackEnd === undefined ? {} : { stackEnd: report.stackEnd }),
   }
 })
 

@@ -3,9 +3,11 @@ import { isMovedPast } from "../domain/review/index.ts"
 import type {
   BranchSummary,
   Match,
+  Moved,
   ReportedLayer,
   ReportedRemark,
   ReportedTicket,
+  StackEnd,
 } from "../review/index.ts"
 
 export type Focus = "tree" | "diff" | "review"
@@ -150,6 +152,10 @@ export type TuiState = {
   readonly branches: ReadonlyArray<BranchSummary>
   readonly branchIndex: number
   readonly patches: ReadonlyArray<Patch>
+  readonly branchPatches: ReadonlyArray<Patch>
+  readonly stack: ReadonlyArray<ReadonlyArray<Patch>>
+  readonly moved: ReadonlyArray<Moved>
+  readonly stackEnd: StackEnd | undefined
   readonly patchIndex: number
   readonly cursor: number
   readonly stop: number
@@ -282,6 +288,9 @@ const noLayers = {
   topLevel: 0,
   shutTickets: [] as ReadonlyArray<number>,
   layersStale: false,
+  stack: [] as ReadonlyArray<ReadonlyArray<Patch>>,
+  moved: [] as ReadonlyArray<Moved>,
+  stackEnd: undefined as StackEnd | undefined,
   summary: "",
   layerIndex: 0,
   openLayers: [] as ReadonlyArray<number>,
@@ -293,6 +302,7 @@ export const initialState = (branches: ReadonlyArray<BranchSummary>): TuiState =
   branches,
   branchIndex: 0,
   patches: [],
+  branchPatches: [],
   patchIndex: 0,
   cursor: 0,
   stop: 0,
@@ -359,6 +369,13 @@ export const onLayers = (state: TuiState): boolean =>
   state.rail === "layers" && state.layers.length > 0
 
 export const selectedLayer = (state: TuiState): ReportedLayer | undefined => state.layers[state.layerIndex]
+
+export const onStack = (state: TuiState): boolean => onLayers(state) && state.stack.length > 0
+
+export const rangedLayer = (state: TuiState): ReportedLayer | undefined => {
+  const layer = selectedLayer(state)
+  return onStack(state) && layer?.at !== undefined && layer.from !== undefined ? layer : undefined
+}
 
 export const movedPast = (comment: Pick<StagedComment, "outside" | "outdated" | "reworded">): boolean =>
   isMovedPast({

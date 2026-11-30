@@ -2,7 +2,8 @@ import { WHOLE_FILE } from "../domain/patch/index.ts"
 import { buildTree, crowdedDirectories, flattenTree, type Tree, type TreeRow } from "./tree.ts"
 import { partOf } from "../domain/review/index.ts"
 import { carriesLine } from "./cursor.ts"
-import { onLayers, selectedPatch, type TuiState } from "./state.ts"
+import { onLayers, onStack, selectedPatch, type TuiState } from "./state.ts"
+import { stackHolds } from "./stack.ts"
 
 export const treeOf = (state: TuiState): Tree =>
   buildTree(state.patches.map((patch, at) => (fileShown(state, at) ? patch.path : "")))
@@ -170,6 +171,7 @@ export const readIn = (state: TuiState, layerIndex: number, fileIndex: number): 
 export const layerHolds = (state: TuiState, layerIndex: number): ReadonlyArray<number> => {
   const layer = state.layers[layerIndex]
   if (layer === undefined) return []
+  if (onStack(state)) return stackHolds(state, layerIndex)
   return layer.files.flatMap((path) => {
     const at = state.patches.findIndex((patch) => patch.path === path)
     return at === -1 ? [] : [at]

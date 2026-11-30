@@ -37,9 +37,11 @@ import {
   stopsAtRow,
 } from "./notes.ts"
 import { panelEntries, panelEntry } from "./panel.ts"
+import { branchLanding, stackLanding, type Landing } from "./stack.ts"
 import {
   chosenNow,
   onLayers,
+  onStack,
   type ScreenName,
   selectedPatch,
   type TuiState,
@@ -334,10 +336,28 @@ const zoom = (state: TuiState): TuiState =>
     ? { ...state, navOpen: true, panelOpen: state.panelWas, focus: "diff" }
     : { ...state, navOpen: false, panelOpen: false, focus: "diff" }
 
+const landedOn = (state: TuiState, landing: Landing): TuiState => {
+  const held = { ...state, patches: landing.patches, layerIndex: landing.layerIndex, full: [], revealed: [], source: [] }
+  return {
+    ...held,
+    patchIndex: landing.patchIndex,
+    top: 0,
+    cursor: landingOn(held, landing.patchIndex),
+    anchorRow: 0,
+    selecting: false,
+  }
+}
+
+const swapped = (state: TuiState, path: string): TuiState => {
+  if (state.stack.length === 0) return state
+  return landedOn(state, onStack(state) ? stackLanding(state, path) : branchLanding(state, path))
+}
+
 const toggleRail = (state: TuiState): TuiState => {
   if (state.layers.length === 0) return withNotice(state, "no layers for this branch")
-  if (state.rail === "layers") return { ...state, rail: "tree" }
-  return { ...state, rail: "layers", layerIndex: layerHolding(state, state.patchIndex) }
+  const path = selectedPatch(state)?.path ?? ""
+  if (state.rail === "layers") return swapped({ ...state, rail: "tree" }, path)
+  return swapped({ ...state, rail: "layers", layerIndex: layerHolding(state, state.patchIndex) }, path)
 }
 
 const foldDirectory = (state: TuiState, shut: boolean): TuiState => {
@@ -779,16 +799,23 @@ export const atFile = (state: TuiState, patchIndex: number): TuiState => ({
   selecting: false,
 })
 
+export type Widened = {
+  readonly branch: ReadonlyArray<Patch>
+  readonly stack: ReadonlyArray<ReadonlyArray<Patch>>
+}
+
 export const withContext = (
   state: TuiState,
   context: number,
-  patches: ReadonlyArray<Patch>,
+  widened: Widened,
   cursor: number,
 ): TuiState => ({
   ...state,
   context,
   contextWas: state.context < WHOLE_FILE ? state.context : state.contextWas,
-  patches,
+  patches: onStack(state) ? widened.stack.flat() : widened.branch,
+  branchPatches: widened.branch,
+  stack: widened.stack,
   revealed: [],
   cursor,
   anchorRow: cursor,
@@ -856,6 +883,9 @@ type LayersTold = {
   readonly topLevel: number
   readonly stale: boolean
   readonly summary?: string
+  readonly stack?: TuiState["stack"]
+  readonly moved?: TuiState["moved"]
+  readonly stackEnd?: TuiState["stackEnd"]
 }
 
 const ticketsKept = (state: TuiState, told: LayersTold): ReadonlyArray<number> =>
@@ -868,6 +898,9 @@ const laidOver = (state: TuiState, told: LayersTold, anew: boolean): TuiState =>
   topLevel: told.topLevel,
   shutTickets: anew ? [] : ticketsKept(state, told),
   layersStale: told.stale,
+  stack: told.stack ?? [],
+  moved: told.moved ?? [],
+  stackEnd: told.stackEnd,
   summary: told.summary ?? "",
   layerIndex: anew ? 0 : Math.min(state.layerIndex, Math.max(0, told.layers.length - 1)),
   openLayers: anew
@@ -889,7 +922,7 @@ const onLayerHolding = (state: TuiState): TuiState => {
 export const withLayers = (state: TuiState, told: LayersTold): TuiState => {
   const layers = told.layers
   const anew = state.layers.length === 0
-  const opened = laidOver(state, told, anew)
+  const opened = swapped(laidOver(state, told, anew), selectedPatch(state)?.path ?? "")
   if (layers.length === 0) return opened
   if (!anew) return onLayerHolding(opened)
   const first = readingOrder(opened)[0]
@@ -955,13 +988,15 @@ export const openedAt = (state: TuiState, patchIndex: number, line: number): Tui
 
 export const withPatches = (state: TuiState, patches: ReadonlyArray<Patch>): TuiState => {
   const crowded = crowdedOf(patches)
-  const opened = { ...state, patches, closed: crowded }
+  const opened = { ...state, patches, branchPatches: patches, stack: [], closed: crowded }
   const patchIndex = fileOrder(opened)[0] ?? 0
   const closed = revealing(opened, patchIndex)
   return {
     ...state,
     screen: "review",
     patches,
+    branchPatches: patches,
+    stack: [],
     full: [],
     revealed: [],
     closed,

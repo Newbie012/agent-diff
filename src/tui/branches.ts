@@ -30,6 +30,7 @@ import { Branch, Comment, Draft, Layers, Remark, type ReportedRemark, Vouch, typ
 import { heldOf } from "./drafts.ts"
 import { worktreeOf } from "./reading.ts"
 import { loadSent, readingOf } from "./reading.ts"
+import { readStack } from "./ranges.ts"
 
 const openedPull = (state: string, opened: boolean): string => {
   if (!opened) return "could not reach the pull request"
@@ -84,9 +85,10 @@ export const readBranch = (app: Terminal, name: string): Work<TuiState> => {
       ],
       { concurrency: "unbounded" },
     )
+    const stack = yield* readStack(reading.worktree, layers.layers, app.state.context)
     const opened = withVouched(withPatches(app.state, reading.patches), progress.vouched)
     const held = drafts.length > 0 || theirPull(app.state) ? heldOf(drafts) : app.state.held
-    return withRemarks(withLayers(withSent({ ...opened, held }, sent), layers), remarks)
+    return withRemarks(withLayers(withSent({ ...opened, held }, sent), { ...layers, stack }), remarks)
   })
 }
 

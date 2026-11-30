@@ -226,9 +226,12 @@ const saidOf = (state: TuiState, at: number): string => {
 const spansFor = (state: TuiState, path: string): ReadonlyArray<Span2> =>
   (state.layers[state.layerIndex]?.spans ?? []).filter((span) => span.path === path)
 
+const readsOwnDiff = (state: TuiState): boolean =>
+  state.stack.length > 0 && state.layers[state.layerIndex]?.at !== undefined
+
 const claimOf = (state: TuiState, base: Patch): Claim | undefined => {
   if (state.rail !== "layers" || state.layers.length === 0) return undefined
-  if (state.layers[state.layerIndex] === undefined) return undefined
+  if (state.layers[state.layerIndex] === undefined || readsOwnDiff(state)) return undefined
   const mineSpans = spansFor(state, base.path)
   const places = placedPatch(base)
   const mine = (row: Row): boolean => {
@@ -252,7 +255,7 @@ const claimOf = (state: TuiState, base: Patch): Claim | undefined => {
 export const shownOf = (state: TuiState): Shown | undefined => {
   const base = state.patches[state.patchIndex]
   if (base === undefined) return undefined
-  const full = state.full.find((patch) => patch.path === base.path)
+  const full = state.full.find((patch) => patch.path === base.path && patch.blob === base.blob)
   const total = sourceLength(state.source)
   const reveals = state.revealed.filter((entry) => entry.file === base.path)
   const claim = claimOf(state, base)
