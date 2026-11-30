@@ -94,6 +94,11 @@ type Progress = {
   readonly stack?: { readonly read: number; readonly total: number }
 }
 
+type Sectioned = { readonly body: string; readonly section: string }
+
+const sectionsOf = (envelope: unknown): ReadonlyArray<Sectioned> =>
+  (envelope as { comments: ReadonlyArray<Sectioned> }).comments
+
 const takenOf = (envelope: unknown): ReadonlyArray<Taken> => (envelope as { comments: ReadonlyArray<Taken> }).comments
 
 const listedOf = (envelope: unknown): ReadonlyArray<Listed> =>
@@ -281,6 +286,36 @@ describe("when the reviewer comments in a sublayer on a line of the test that a 
     const layers = layersOf((await driver.app.runLayersShow(stack.worktree)).envelope)
     const parts = layers.find((layer) => layer.address === "1.1")?.parts ?? []
     expect(parts.find((part) => part.path === "src/invite.test.ts")?.open).toBe(1)
+  })
+
+  test("then comment list files the thread as not picked up, not among the ones the branch moved past", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await stacked(driver)
+
+    // ACT
+    await commentOnARewrittenLine(driver, stack)
+
+    // ASSERT
+    const listed = sectionsOf((await driver.app.run(["comment", "list", "--worktree", stack.worktree])).envelope)
+    expect(listed.map(({ body, section }) => ({ body, section }))).toEqual([{ body: REWRITTEN, section: "filed" }])
+  })
+})
+
+describe("when the agent answers a comment written in a sublayer on a line a later sublayer rewrote", () => {
+  test("then comment list files the thread as answered, where the reviewer's pile of threads counts it", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await stacked(driver)
+    await commentOnARewrittenLine(driver, stack)
+    const [taken] = takenOf((await driver.app.runTake(stack.worktree)).envelope)
+
+    // ACT
+    await driver.app.runAnswer({ worktree: stack.worktree, id: taken?.id ?? "", body: "it checks the email now" })
+
+    // ASSERT
+    const listed = sectionsOf((await driver.app.run(["comment", "list", "--worktree", stack.worktree])).envelope)
+    expect(listed.map(({ body, section }) => ({ body, section }))).toEqual([{ body: REWRITTEN, section: "answered" }])
   })
 })
 

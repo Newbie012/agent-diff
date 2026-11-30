@@ -192,7 +192,9 @@ base on the command surface, the terminal and the page.
   and places a thread written in a ranged layer by the lines it was written on there: it sits in
   its normal section, never under "The branch moved past these" because a later layer rewrote its
   lines, its row names that layer's line, and opening it lands on that line in that layer's diff,
-  from the layers rail or from files mode.
+  from the layers rail or from files mode. `comment list` gives such a thread the same section, so
+  the page's review panel places it there too, and the page's threads view counts it in "N left"
+  once the agent answers it, as any answered thread.
 - **A note held for the author in a ranged layer stays in that layer.** On somebody else's pull
   request, `c` in a ranged layer holds the note with `draft add --layer`, and that layer's diff
   shows it under the line it was written on; another layer's diff of the same file does not. A note
@@ -224,8 +226,8 @@ base on the command surface, the terminal and the page.
   sublayer at that sublayer's lines.
 - A file marked read in a sublayer counts in that sublayer only.
 - A comment written in a sublayer on a line a later sublayer rewrote counts in its sublayer in
-  `layers show`, sits in its normal section of the terminal's review panel, and opens on its line
-  in that sublayer's diff.
+  `layers show`, sits in its normal section of the terminal's review panel and of `comment list`,
+  and opens on its line in that sublayer's diff.
 - A note held in a sublayer of somebody else's stack names the sublayer's commit and its lines in
   `draft list`, shows in that sublayer's diff only, and `draft send` posts it at its head lines.
 - The terminal's header counts the stack's reviewed entries in the layers rail, and the branch's

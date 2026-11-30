@@ -42,6 +42,7 @@ import {
   louderOf,
   partOf,
   sameBlob,
+  sectionOf,
   vouch,
   vouchPart as vouchedPart,
   type ThreadStand,
@@ -568,6 +569,9 @@ const writtenLayer = (report: LayersReport, thread: Placing, layers: ReadonlyArr
   return { layer: layer.title, layerAddress: layer.address, ...(ticket === undefined ? {} : { ticket: ticket.title }) }
 }
 
+const sectionInLayer = (thread: Thread, layers: ReadonlyArray<number>): Partial<Pick<Thread, "section">> =>
+  thread.layerAt === undefined || layers.length === 0 ? {} : { section: sectionOf(thread.stand, false) }
+
 export const placeThreads = Effect.fn("Review.Layers.placeThreads")(function* (
   reading: BranchReading,
   threads: ReadonlyArray<Thread>,
@@ -579,7 +583,7 @@ export const placeThreads = Effect.fn("Review.Layers.placeThreads")(function* (
       onSome: (report) => layersHolding(report.layers, thread),
     })
     const named = Option.match(found, { onNone: () => ({}), onSome: (report) => writtenLayer(report, thread, layers) })
-    return { ...thread, layers, ...named }
+    return { ...thread, layers, ...named, ...sectionInLayer(thread, layers) }
   })
 })
 

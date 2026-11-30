@@ -2,12 +2,13 @@
 "@eliya-oss/agent-diff": patch
 ---
 
-fix(review panel): a comment written in a stack's sublayer sits in its usual section and opens on its line in that sublayer's diff, even when a later sublayer rewrote that line.
+fix(review panel): a comment written in a stack's sublayer sits in its usual section and opens on its line in that sublayer's diff, even when a later sublayer rewrote that line. `comment list` gives it that section too, so the page's panel places it there and its threads view counts it once answered.
 
 <details><summary>What was wrong</summary>
 
 The panel placed such a comment by the branch's head, where its line no longer exists, so it was
-listed under "The branch moved past these" and opened as a thread with no line.
+listed under "The branch moved past these" and opened as a thread with no line. `comment list`
+gave it the same moved-past section, which the page's panel follows.
 
 </details>
 
