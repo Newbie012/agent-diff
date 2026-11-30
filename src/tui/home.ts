@@ -1,6 +1,6 @@
 import { fg, type TextChunk } from "@opentui/core"
 import { hiddenLines } from "./cursor.ts"
-import { filePlace, reviewedCount } from "./files.ts"
+import { filePlace, reviewedCount, reviewedHere } from "./files.ts"
 import { FRAME_PAD, WHOLE_FILE } from "./layout.ts"
 import { marks } from "./marks.ts"
 import { settledInFile } from "./notes.ts"
@@ -178,7 +178,7 @@ export const headerParts = (
   state.patches.length === 0 ? "nothing to read" : placeLabel(state),
   rangeSaid(rangedLayer(state)),
   pullLabel(state),
-  state.vouched.length === 0 ? "" : reviewedCount(state),
+  reviewedHere(state) === 0 ? "" : reviewedCount(state),
   settledInFile(state) === 0 ? "" : `${marks().done} ${settledInFile(state)} settled`,
   contextLabel(state.context),
   state.layersStale ? "layers stale · L for a new one" : "",

@@ -112,8 +112,11 @@ export const nextUnreviewed = (state: TuiState, from: number): number | undefine
   return rotated.find((index) => !isReviewed(state, index))
 }
 
+export const reviewedHere = (state: TuiState): number =>
+  onStack(state) ? reviewedCountIn(state) : state.vouched.length
+
 export const reviewedCount = (state: TuiState): string =>
-  `${state.vouched.length} reviewed`
+  `${reviewedHere(state)} reviewed`
 
 export const fileShown = (state: TuiState, at: number): boolean =>
   !state.hideReviewed || at === state.patchIndex || !isReviewed(state, at)
