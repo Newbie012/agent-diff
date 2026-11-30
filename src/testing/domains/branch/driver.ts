@@ -12,6 +12,26 @@ export type CreatedBranch = BranchTestModel & {
   readonly worktree: string
 }
 
+export type StackedFile = {
+  readonly path: string
+  readonly lines: ReadonlyArray<string>
+}
+
+export type StackedCommit = {
+  readonly message?: string
+  readonly files: ReadonlyArray<StackedFile>
+}
+
+export type CreateStackOptions = {
+  readonly name?: string
+  readonly files?: ReadonlyArray<Partial<FileTestModel>>
+  readonly commits: ReadonlyArray<StackedCommit>
+}
+
+export type CreatedStack = CreatedBranch & {
+  readonly commits: ReadonlyArray<string>
+}
+
 export class BranchTestDriver {
   private readonly state: DriverState
 
@@ -46,6 +66,18 @@ export class BranchTestDriver {
     this.state.tracer.cannotReplay("a branch stacked on another")
     await this.commit(stacked, model.name)
     return stacked
+  }
+
+  async createStack(options: CreateStackOptions): Promise<CreatedStack> {
+    this.state.tracer.cannotReplay("a branch built as a stack of commits")
+    const created = await this.create({ name: options.name, files: options.files ?? [] })
+    const commits: Array<string> = []
+    for (const [at, pull] of options.commits.entries()) {
+      await series(pull.files, (file) => this.write(created.worktree, file.path, file.lines))
+      await this.commit(created, pull.message ?? `pull request ${at + 1}`)
+      commits.push(await this.getHead(created))
+    }
+    return { ...created, commits }
   }
 
   async switchTo(branch: CreatedBranch, name: string): Promise<void> {
