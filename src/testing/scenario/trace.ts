@@ -4,7 +4,7 @@ import type { BranchTestModel } from "../domains/branch/index.ts"
 import type { LayersInput } from "../domains/app/index.ts"
 import type { ThreadOnForge } from "../domains/forge/index.ts"
 import { commands } from "../../tui/index.ts"
-import type { Seat, Step, WorldMove } from "./model.ts"
+import type { Seat, Stacked, Step, WorldMove } from "./model.ts"
 
 export type Bounds = {
   readonly fromCol: number
@@ -27,6 +27,7 @@ export type Trace = {
   readonly cannotReplay?: ReadonlyArray<string>
   readonly world: {
     readonly branch: Partial<BranchTestModel>
+    readonly stack?: Stacked
     readonly layers?: LayersInput
     readonly remarks?: ReadonlyArray<ThreadOnForge>
     readonly readsRemarks?: boolean
@@ -113,6 +114,10 @@ export class Tracer {
 
   sawWorld(branch: Partial<BranchTestModel>): void {
     this.world = { ...this.world, branch }
+  }
+
+  sawStack(stack: Stacked): void {
+    this.world = { ...this.world, stack }
   }
 
   sawLayers(layers: LayersInput): void {

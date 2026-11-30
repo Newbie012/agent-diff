@@ -34,6 +34,12 @@ export type CreateStackOptions = {
   readonly commits: ReadonlyArray<StackedCommit>
 }
 
+export type CommittedChange = {
+  readonly file: string
+  readonly lines: ReadonlyArray<string>
+  readonly message: string
+}
+
 export type CreatedStack = CreatedBranch & {
   readonly commits: ReadonlyArray<string>
 }
@@ -75,16 +81,20 @@ export class BranchTestDriver {
   }
 
   async createStack(options: CreateStackOptions): Promise<CreatedStack> {
-    this.state.tracer.cannotReplay("a branch built as a stack of commits")
     const created = await this.create({ ...(options.name === undefined ? {} : { name: options.name }), files: options.files ?? [] })
+    return { ...created, commits: await this.commitStack(created, options.commits) }
+  }
+
+  async commitStack(branch: CreatedBranch, pulls: ReadonlyArray<StackedCommit>): Promise<ReadonlyArray<string>> {
     const commits: Array<string> = []
-    await series([...options.commits.entries()], async ([at, pull]) => {
-      await series(pull.files, (file) => this.write(created.worktree, file.path, file.lines))
-      await this.commit(created, pull.message ?? `pull request ${at + 1}`)
-      commits.push(await this.getHead(created))
-      if (pull.branch !== undefined) await this.state.git(created.worktree, ["branch", pull.branch])
+    await series([...pulls.entries()], async ([at, pull]) => {
+      await series(pull.files, (file) => this.write(branch.worktree, file.path, file.lines))
+      await this.commit(branch, pull.message ?? `pull request ${at + 1}`)
+      commits.push(await this.getHead(branch))
+      if (pull.branch !== undefined) await this.state.git(branch.worktree, ["branch", pull.branch])
     })
-    return { ...created, commits }
+    this.state.tracer.sawStack({ commits: pulls, hashes: commits })
+    return commits
   }
 
   async forcePush(stack: CreatedStack, push: ForcePush): Promise<string> {
@@ -140,8 +150,13 @@ export class BranchTestDriver {
     lines: ReadonlyArray<string>,
     message: string,
   ): Promise<void> {
-    await this.write(branch.worktree, path, lines)
-    await this.commit(branch, message)
+    await this.commitChange(branch, { file: path, lines, message }, `commit "${message}"`)
+  }
+
+  async commitChange(branch: CreatedBranch, change: CommittedChange, does: string): Promise<void> {
+    await this.write(branch.worktree, change.file, change.lines)
+    await this.commit(branch, change.message)
+    this.state.tracer.sawChange(does, change)
   }
 
   private async commit(branch: CreatedBranch, message: string): Promise<void> {

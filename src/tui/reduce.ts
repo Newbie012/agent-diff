@@ -891,6 +891,12 @@ type LayersTold = {
 const ticketsKept = (state: TuiState, told: LayersTold): ReadonlyArray<number> =>
   state.shutTickets.filter((number) => (told.tickets ?? []).some((one) => one.number === number))
 
+const stackTold = (told: LayersTold): Pick<TuiState, "stack" | "moved" | "stackEnd"> => ({
+  stack: told.stack ?? [],
+  moved: told.moved ?? [],
+  stackEnd: told.stackEnd,
+})
+
 const laidOver = (state: TuiState, told: LayersTold, anew: boolean): TuiState => ({
   ...state,
   layers: told.layers,
@@ -898,9 +904,7 @@ const laidOver = (state: TuiState, told: LayersTold, anew: boolean): TuiState =>
   topLevel: told.topLevel,
   shutTickets: anew ? [] : ticketsKept(state, told),
   layersStale: told.stale,
-  stack: told.stack ?? [],
-  moved: told.moved ?? [],
-  stackEnd: told.stackEnd,
+  ...stackTold(told),
   summary: told.summary ?? "",
   layerIndex: anew ? 0 : Math.min(state.layerIndex, Math.max(0, told.layers.length - 1)),
   openLayers: anew
