@@ -134,6 +134,10 @@ on the command surface. The terminal and the page are still to come.
   last `ref` leaves the stack current, and reported by `stackEnd`. Its layers' diffs stay the
   recorded commits' diffs, and their spans are not checked against the new code until the agent
   sets the layers again. The branch list marks the stack stale by the same rule.
+- **The page reads a ranged layer as its own diff.** Its rail lists the files adiff names for the
+  layer, opening one draws it from `patch show --layer`, and a bar over the file names the layer's
+  address, title and the range's two commits. `moved` and `stackEnd` show as the rail's notice, as
+  `stale` does, and a layer whose ref moved says so in its bar.
 - **Files mode is the branch's diff.** In a stacked review the file tree and its comments work on
   the branch's base-to-head diff exactly as they do without layers: `patch show` without `--layer`
   answers that diff with no row tagged with a layer.

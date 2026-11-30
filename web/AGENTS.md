@@ -52,7 +52,7 @@ else the branch it is stacked on. Each file is coloured by its language, picked 
 marked, never dropped; an image (svg, png, jpg, gif, webp) shows before and after above its diff.
 
 How it loads: the page renders at once; the server starts reading the review's outline the moment
-the page is asked for. The outline is one `adiff patch show --context
+the page is asked for. A stacked layer's own diff is read only when the rail opens it. The outline is one `adiff patch show --context
 all`, `adiff layers show`, `adiff review progress` and `adiff comment list`, run in parallel through
 one long-lived `adiff serve` (`ADIFF_BIN`, default `adiff`, split on spaces; it falls back to one
 adiff per call when `serve` is missing). The page refuses an adiff older than 0.1.0-alpha.203
@@ -438,6 +438,23 @@ no number anywhere else. Over the first file of a ticket's first part the ticket
 and the part's own intro waits under it as a line until the ticket's is folded; a part's intro
 names its ticket ("Layer 2.2 · part 2 of 3 in Team invitations"). Another part's lines in the
 gutter read `L2.1`, and the phone's file counter "3 of 7 in layer 2.2".
+A stack (PRD 017) reads each pull request as its author wrote it. A layer that `layers show` gives
+`ref`, `parent`, `at` and `from` is ranged (`range` on the page's layer) and reads its own diff,
+`patch show --layer <address> --context all`, not a slice of the branch's
+(`src/lib/layer-rows.server.ts`, `src/hooks/use-layer-files.ts`). The rail lists every file adiff
+names for it, in the branch's diff or not, with the counts of its `parts`. Opening the layer reads
+its files once (`loadLayerFiles`), and each file's rows as it opens (`loadLayerFile`), the next one
+prefetched as for the branch. The server keeps both by the range's two commits, never by the head
+or the address: a range's diff never changes, and an order that moves a ref names other commits,
+which read anew. A file the stack writes in two parts reads whole in each, as that part changed it,
+so nothing in it folds as another layer's and the Other layers switch hides. Over the file a bar
+names the layer and its commits (`range-bar.tsx`: "Layer 1.2 Send the email 40de546..b60d23b", the
+refs in its tooltip), and says when that layer's ref moved. The rail's notice says "Layer 2's ref
+moved" from `moved`, ahead of the stale one, and "The stack stops short of the branch" from
+`stackEnd`, each with Reorder. Files mode stays the branch's whole diff, exactly as without layers.
+Comments and marks in a ranged layer still work on the branch's file until adiff takes
+`comment send --layer`: a mark sends the branch's blob, and a new comment's lines are sent as the
+branch's lines of the same numbers.
 On a phone, "All layers" in the map strip opens a sheet with every layer (dialog `layers`), a
 ticket's parts set in under it. The sheet always shows the parts, so the ticket's row reads as open
 and leaves the comment marks to them. A tap opens that layer in the list, and a part's ticket with
