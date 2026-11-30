@@ -3,7 +3,7 @@
 > A layer can name the commits it explains, so a stack of pull requests reads as one review: a
 > ticket per layer, a pull request per sublayer, and each sublayer showing its own diff.
 
-- **Status:** `draft`
+- **Status:** `accepted`
 - **Owner:** TBD
 - **Last updated:** 2026-11-30
 
@@ -127,11 +127,12 @@ and a comment written there anchors to the head.
 - A pull request's remote state (reviews, checks) per layer; PRD 012 shows one pull request.
 - Ranges that do not lie on the branch's history.
 
-## Open questions for the owner
+## Decisions taken
 
-1. **Does a ranged layer need spans at all?** Spans give the reading order inside a pull request
-   (specs, then skeleton, then logic). Without them, each pull request reads in file order.
-2. **Should a stack also be sliceable?** This draft refuses a document that mixes ranges and spans
-   over the final diff. That keeps the rules simple and leaves one way to read a stack.
-3. **Where does the page put "this pull request" versus "the whole branch"?** This draft keeps
-   files mode as the whole branch and the layers rail as the stack.
+1. **A ranged layer's spans are optional.** With spans, they order the reading inside the pull
+   request (specs, then skeleton, then logic). Without them, the pull request reads in adiff's file
+   order.
+2. **A document is stacked or sliced, never both.** Mixing is refused as `MixedLayers`, so a stack
+   has one way to read it.
+3. **The layers rail is the stack; files mode is the whole branch.** Both stay one press apart in
+   the terminal and on the page.
