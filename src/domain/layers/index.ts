@@ -1,7 +1,9 @@
-export { claimsHunk, codeBlocks, coverage, linesClaimed, noteOf, proseAnchors, sharedHunks, spansOf, withFullCoverage } from "./coverage.ts"
+export { codeBlocks, coverage, linesClaimed, noteOf, proseAnchors, sharedHunks, spansOf, withFullCoverage } from "./coverage.ts"
 export { statusOf } from "./version.ts"
 export { FOLDS_FROM, quietKey, quietLayers, quietRows } from "./quiet.ts"
 export { REMAINDER_TITLE } from "./model.ts"
+export { holdsRow, placedPatch, placedRows, sideOf } from "./side.ts"
+export type { Placed } from "./side.ts"
 export { outdatedSpans, stamped } from "./text.ts"
 export { sharedPaths, splitsIn } from "./split.ts"
 export { placesOf, ticketNumber } from "./nesting.ts"
@@ -18,5 +20,6 @@ export type {
   LayerBlock,
   LayersStatus,
   ProseAnchor,
+  Side,
   Ticket,
 } from "./model.ts"

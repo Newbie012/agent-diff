@@ -376,7 +376,10 @@ Rules that make a layers worth reading:
   Data model, then the code that uses it, then the surface, then the mechanical bits last.
 - **A title is a claim, not a file name.** "Add the invitation API", never "changes to
   src/api/invites.ts".
-- **Line numbers are the new side of the diff**, the same numbers `adiff comment take` reports.
+- **Line numbers are the new side of the diff**, the same numbers `adiff comment take` reports. A
+  span over new lines 255 to 265 also holds the lines removed between them. To claim removed lines
+  by their old numbers, give the span `"side": "old"`: it holds only removed lines, never added ones.
+  A file the branch deletes has no new lines, so its spans count old lines.
 - **A note is a lead and a few points, not a paragraph.** The first line says how to read the
   layer or what it claims, in one clause. Then up to four lines, each starting `- `, each one
   decision or surprise the reviewer would otherwise miss. About 220 characters in all. Put names
@@ -398,8 +401,10 @@ The answer to `layers set` is the honest report — check it before you claim to
 which of your own layers is the thin one. `vanished` on a layer names paths it claims that are not
 in the diff — usually a typo or a file that moved.
 
-`added` and `removed` on a layer count the changed lines inside its own spans, a removed line by its
-old line number. A line two layers both claim counts in each.
+`added` and `removed` on a layer count the changed lines its own spans hold, by the same rule. A
+line two layers both claim counts in each. `uncovered` names every changed line no layer holds: added
+lines as runs of new line numbers, removed lines as runs of old line numbers with `"side": "old"`.
+Copy a run into a layer as it is to claim it.
 
 `layers set` refuses a document it cannot use and says which layer is wrong and why: a span that
 ends before it starts, a span starting below line 1, a start or end that is not a whole number, a

@@ -1,6 +1,7 @@
 import { Option } from "effect"
 import type { Patch } from "../patch/index.ts"
 import { codeBlocks } from "./coverage.ts"
+import { sideOf } from "./side.ts"
 import type { Declaration, Layer, Split } from "./model.ts"
 
 const addedLines = (patch: Patch): ReadonlyArray<number> =>
@@ -8,7 +9,10 @@ const addedLines = (patch: Patch): ReadonlyArray<number> =>
 
 const claimsAny = (layer: Layer, path: string, lines: ReadonlyArray<number>): boolean =>
   codeBlocks(layer).some(
-    (block) => block.path === path && lines.some((line) => line >= block.start && line <= block.end),
+    (block) =>
+      block.path === path &&
+      sideOf(block) === "new" &&
+      lines.some((line) => line >= block.start && line <= block.end),
   )
 
 export const sharedPaths = (layers: ReadonlyArray<Layer>): ReadonlyArray<string> => {

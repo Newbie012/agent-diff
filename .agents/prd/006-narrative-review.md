@@ -83,15 +83,32 @@ inside one ([PRD 002](002-diff-and-anchoring.md)).
 - **An agent writes a layers for its own worktree.** `adiff layers set --file <file|->`
   takes a summary and ordered layers, each a title with prose and spans of files. adiff assigns the
   version, the parent, and the commit; the agent supplies only the argument.
+- **A span has a [side](CONTEXT.md#side), and the side decides which changed lines it holds.** A
+  span may say `"side": "old"` or `"side": "new"`, and one that says neither is on the new side. A
+  new-side span holds an added line by its new line number, and a removed line by where that line
+  sat in the new file: the new line number of the nearest row after it in its hunk that has one, or
+  of the nearest row before it when none follows. A span over new lines 255 to 265 therefore holds
+  the lines deleted from inside that code. An old-side span holds removed lines by their old line
+  numbers and never holds an added line. A file the branch deletes has no new lines, so a span on it
+  counts old line numbers whatever side it says. No span holds an unchanged line. Every count, every
+  coverage figure, the terminal and the page decide which layer holds a line by this one rule.
+  Spans had no side, and a removed line was held by its old line number against spans written in
+  new line numbers: lines deleted at old 259, 261 and 320 of one file showed up in an unrelated
+  layer that owned new lines 259 to 320, and a layer claiming old lines 582 to 592 also took another
+  layer's added lines 585 to 592. `layers show` gives a span back with `"side": "old"` when it is on
+  the old side, and with no side when it is on the new side.
 - **The answer to writing a layers is its coverage.** `layers set` and `layers show` both answer
-  with `total` hunks, `covered` for those whose every changed line sits inside a layer, `partial`
-  for those a layer explains only some of, the `uncovered` runs of changed lines no layer claims,
-  and the `vanished` paths a layer points at that the branch does not change. A layers cannot be
-  written without being told what it skipped.
+  with `total` hunks, `covered` for those whose every changed line a layer holds, `partial` for
+  those a layer holds only some of, the `uncovered` runs of changed lines no layer holds, and the
+  `vanished` paths a layer points at that the branch does not change. `uncovered` names every such
+  line, one run at a time: added lines as runs of new line numbers, and removed lines as runs of old
+  line numbers carrying `"side": "old"`, so an agent can copy each run into a layer and claim exactly
+  those lines. A removed line a new-side span holds by its place in the new file is covered. A
+  layers cannot be written without being told what it skipped.
 - **Each layer counts the lines it adds and removes.** `layers set` and `layers show` give every
-  layer `added`, the added lines of the branch's diff that sit inside its spans, and `removed`, the
-  removed lines its spans hold by their old line numbers, the same rule that decides which lines a
-  layer claims for coverage and which lines the terminal shows in it. A client that summed the whole
+  layer `added`, the added lines its spans hold, and `removed`, the removed lines its spans hold, by
+  the same rule that decides which lines a layer claims for coverage and which lines the terminal
+  shows in it. A client that summed the whole
   diff of every file a layer touches counted a file three layers share in full three times, so a
   layer of 88 lines read as 2,600. A line two layers both claim counts in each, because each of them
   shows it. The `not in any layer` layer counts the lines no layer claims.
@@ -101,8 +118,8 @@ inside one ([PRD 002](002-diff-and-anchoring.md)).
   lose it the day the title is reworded.
 - **Coverage counts changed lines, not overlap.** A span earns a hunk only by holding every line
   that changed in it; unchanged context inside a span counts for nothing, and a span reaching past
-  the diff adds nothing. `uncovered` names contiguous runs of changed lines, so it reads as the
-  line numbers a reviewer would otherwise have to find alone.
+  the diff adds nothing. `uncovered` names contiguous runs of changed lines on their own side, so it
+  reads as the line numbers a reviewer would otherwise have to find alone.
 - **The summary is the first thing the reviewer reads.** An agent is asked for a summary and the
   terminal never showed it: it reached the store, it came back out of `layers show` as JSON, and
   the person the layers were written for never saw a word of it. It sits above the numbered layers,
@@ -381,8 +398,15 @@ terminal in `src/testing/layers-rail.test.ts` and
 - A file two layers both claim counts as two stops of the walk, and only the layer being read is
   marked.
 - A layer whose spans name nothing in the diff says so in the rail and shows its note.
-- Each layer reports the added and removed lines inside its own spans, a removed line counted by
-  its old line number, and a line two layers claim counted in both.
+- Each layer reports the added and removed lines its own spans hold, and a line two layers claim
+  counted in both.
+- A layer whose new-side span covers the code around a deletion counts the removed lines, and a
+  layer whose new lines share the removed lines' old numbers does not.
+- The terminal shows those removed lines in the layer around the deletion.
+- A span with `"side": "old"` counts the removed lines at its old line numbers and none of the added
+  lines at the same numbers, and `layers show` gives it back with its side.
+- A removed line no layer holds comes back in `uncovered` by its old line number with
+  `"side": "old"`.
 - The rail's count line for a layer carries its added and removed line counts.
 - Only the layer adiff adds for unclaimed lines is reported as `unclaimed`.
 - A document whose second layer holds three sublayers answers five layers in reading order,

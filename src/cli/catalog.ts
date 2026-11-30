@@ -436,7 +436,7 @@ const commands: ReadonlyArray<Written> = [
         required: true,
         value: "path|-",
         about:
-          "The document, as a file path or - to read stdin: {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"note\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}. A layer may carry blocks instead of spans, interleaving {\"kind\":\"prose\",\"markdown\":\"…\"} with {\"kind\":\"code\",\"path\":\"…\",\"start\":1,\"end\":9}. A layer may hold sublayers instead of code: {\"title\":\"…\",\"note\":\"…\",\"layers\":[…]} with two or more layers inside, each with its own spans or blocks and no layers of its own",
+          "The document, as a file path or - to read stdin: {\"summary\":\"…\",\"layers\":[{\"title\":\"…\",\"note\":\"…\",\"spans\":[{\"path\":\"…\",\"start\":1,\"end\":9}]}]}. A layer may carry blocks instead of spans, interleaving {\"kind\":\"prose\",\"markdown\":\"…\"} with {\"kind\":\"code\",\"path\":\"…\",\"start\":1,\"end\":9}. Lines count on the new side, and a span holds the lines removed between them; a span with \"side\":\"old\" holds removed lines by their old line numbers. A layer may hold sublayers instead of code: {\"title\":\"…\",\"note\":\"…\",\"layers\":[…]} with two or more layers inside, each with its own spans or blocks and no layers of its own",
       },
     ],
     dataKey: "layers",

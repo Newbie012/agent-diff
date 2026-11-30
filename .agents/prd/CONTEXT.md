@@ -100,7 +100,9 @@ reviewer should not have made it.
 ### Side
 
 Which version of the file a line number refers to: `new` for the working tree, `old` for the
-version being replaced. A range on the new side never selects removed lines, and the reverse.
+version being replaced. A comment's range on the new side never selects removed lines, and the
+reverse. A layer's span on the new side holds the lines removed between its new lines too, and one
+on the old side holds removed lines only ([PRD 006](006-narrative-review.md)).
 
 ### Since review
 

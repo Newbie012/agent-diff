@@ -2,21 +2,26 @@ import { Effect, Option } from "effect"
 import {
   codeBlocks,
   coverage,
+  holdsRow,
   linesClaimed,
   noteOf,
   outdatedSpans,
+  placedRows,
   placesOf,
   proseAnchors,
   quietKey,
   quietLayers,
   sharedHunks,
   sharedPaths,
+  sideOf,
+  spansOf,
   splitsIn,
   stamped,
   statusOf,
   withFullCoverage,
   type OutdatedSpan,
   type Place,
+  type Placed,
   type Span,
   type Split,
   type Layer,
@@ -108,8 +113,7 @@ export type LayersReport = {
 
 const unique = (paths: ReadonlyArray<string>): ReadonlyArray<string> => [...new Set(paths)]
 
-const spansOfLayer = (layer: Layer): ReadonlyArray<Span> =>
-  codeBlocks(layer).map(({ path, start, end }) => ({ path, start, end }))
+const spansOfLayer = (layer: Layer): ReadonlyArray<Span> => spansOf([layer])
 
 const fromStored = (stored: StoredLayers): Layers => ({
   ...stored,
@@ -304,8 +308,13 @@ const withRead = (report: LayersReport, reading: Reading): LayersReport => {
 type Placing = Pick<Thread, "file" | "side" | "start" | "end" | "about">
 
 const coversThread = (layer: ReportedLayer, thread: Placing): boolean =>
-  thread.side === "new" &&
-  layer.spans.some((span) => span.path === thread.file && thread.start <= span.end && thread.end >= span.start)
+  layer.spans.some(
+    (span) =>
+      span.path === thread.file &&
+      sideOf(span) === thread.side &&
+      thread.start <= span.end &&
+      thread.end >= span.start,
+  )
 
 const readsFile = (layer: ReportedLayer, file: string): boolean => layer.read?.includes(file) === true
 
@@ -404,46 +413,33 @@ export const spansIn = Effect.fn("Review.Layers.spansIn")(function* (reading: Br
   })
 })
 
-const layersAt = (spans: ReadonlyArray<ReadonlyArray<Span>>, path: string, line: number): ReadonlyArray<number> =>
-  spans.flatMap((own, at) =>
-    own.some((span) => span.path === path && span.start <= line && span.end >= line) ? [at + 1] : [],
-  )
-
 const taggedRow = (
   spans: ReadonlyArray<ReadonlyArray<Span>>,
   path: string,
   row: ShownRow,
-  line: number | undefined,
+  placed: Placed | undefined,
 ): ShownRow => {
-  if (row.kind === "note" || line === undefined) return row
-  const layers = layersAt(spans, path, line)
+  if (placed === undefined) return row
+  const layers = spans.flatMap((own, at) => (holdsRow(own, path, placed) ? [at + 1] : []))
   return layers.length === 0 ? row : { ...row, layers }
 }
 
-const nearestNew = (rows: ReadonlyArray<ShownRow>, at: number): number | undefined =>
-  [...rows.slice(at + 1), ...rows.slice(0, at).toReversed()].find((row) => row.new !== undefined)?.new
-
-const lineNow = (rows: ReadonlyArray<ShownRow>, row: ShownRow, at: number): number | undefined =>
-  row.new ?? (row.kind === "removed" ? nearestNew(rows, at) : undefined)
-
-const taggedHunk = (
-  spans: ReadonlyArray<ReadonlyArray<Span>>,
-  path: string,
-  hunk: ShownHunk,
-  newOnly = false,
-): ShownHunk =>
-  Object.assign({}, hunk, {
-    rows: hunk.rows.map((row, at) =>
-      taggedRow(spans, path, row, newOnly ? lineNow(hunk.rows, row, at) : (row.new ?? row.old)),
-    ),
+const taggedHunk = (spans: ReadonlyArray<ReadonlyArray<Span>>, path: string, hunk: ShownHunk): ShownHunk => {
+  const placed = placedRows(hunk.rows)
+  return Object.assign({}, hunk, {
+    rows: hunk.rows.map((row, at) => taggedRow(spans, path, row, placed[at])),
   })
+}
 
-const taggedFile = (spans: ReadonlyArray<ReadonlyArray<Span>>, file: ShownFile, newOnly = false): ShownFile =>
-  Object.assign({}, file, { hunks: file.hunks.map((hunk) => taggedHunk(spans, file.path, hunk, newOnly)) })
+const taggedFile = (spans: ReadonlyArray<ReadonlyArray<Span>>, file: ShownFile): ShownFile =>
+  Object.assign({}, file, { hunks: file.hunks.map((hunk) => taggedHunk(spans, file.path, hunk)) })
+
+const onNewSide = (spans: ReadonlyArray<ReadonlyArray<Span>>): ReadonlyArray<ReadonlyArray<Span>> =>
+  spans.map((own) => own.filter((span) => sideOf(span) === "new"))
 
 export const tagSince = Effect.fn("Review.Layers.tagSince")(function* (worktree: Worktree, shown: ShownFile) {
   const spans = yield* spansIn({ worktree, patches: yield* patchesIn(worktree) })
-  return spans.length === 0 ? shown : taggedFile(spans, shown, true)
+  return spans.length === 0 ? shown : taggedFile(onNewSide(spans), shown)
 })
 
 const quietRow = (quiet: ReadonlyMap<string, ReadonlyArray<number>>, row: ShownRow): ShownRow => {
