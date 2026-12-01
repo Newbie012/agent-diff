@@ -109,6 +109,20 @@ export class BranchTestDriver {
     return moved
   }
 
+  async rebuildStack(stack: CreatedStack, pulls: ReadonlyArray<StackedCommit>): Promise<CreatedStack> {
+    this.state.tracer.cannotReplay("a stack rebuilt after the world was built")
+    const bottom = (await this.state.git(stack.worktree, ["rev-parse", `${stack.commits[0] ?? "HEAD"}^`])).trim()
+    await this.state.git(stack.worktree, ["reset", "-q", "--hard", bottom])
+    const commits: Array<string> = []
+    await series([...pulls.entries()], async ([at, pull]) => {
+      await series(pull.files, (file) => this.write(stack.worktree, file.path, file.lines))
+      await this.commit(stack, `${pull.message ?? `pull request ${at + 1}`}, rebuilt`)
+      commits.push(await this.getHead(stack))
+      if (pull.branch !== undefined) await this.state.git(stack.worktree, ["branch", "-f", pull.branch])
+    })
+    return { ...stack, commits }
+  }
+
   async switchTo(branch: CreatedBranch, name: string): Promise<void> {
     this.state.tracer.sawChange(`check out ${name} in the directory under review`, { checkout: name })
     await this.state.git(branch.worktree, ["checkout", "-q", "-b", name])

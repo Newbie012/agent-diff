@@ -125,7 +125,9 @@ Where the record is written ([PRD 004](004-comment-delivery.md)); the blob itsel
   counts once more with nothing to do.
 - **A rename is not followed.** A marked file the agent renames reads as deleted under its old
   path and unreviewed under its new one. git sees the rename only against the base, not against
-  the marked version, and following it would mean a second rename search on every read.
+  the marked version, and following it would mean a second rename search on every read. In a
+  stack, a file read in a ranged layer does follow a rename, by its blocks
+  ([PRD 017](017-a-stack-in-one-review.md)).
 - **A moved base changes nothing here.** A vouch is against the file's content on the branch side,
   so a rebase or a new base that leaves the file's content alone leaves the vouch and `since` as
   they were.

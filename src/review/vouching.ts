@@ -1,8 +1,8 @@
 import { Effect, Option } from "effect"
 import { parsePatches, type Patch } from "../domain/patch/index.ts"
 import { holdsRow, placedPatch, sideOf, type Placed, type Span } from "../domain/layers/index.ts"
-import { isVouched, partOf, sameBlob, vouch, type Vouches } from "../domain/review/index.ts"
-import { Git, NO_CONTENT, type Worktree } from "../service/git/index.ts"
+import { blocksOf, isVouched, partOf, sameBlob, vouch, type Vouches } from "../domain/review/index.ts"
+import { AT_ONCE, Git, NO_CONTENT, type Worktree } from "../service/git/index.ts"
 import { Store, type BranchState } from "../service/store/index.ts"
 import { NotVouched, UnknownFile, VouchedVersionGone } from "./error.ts"
 import { CONTEXT, patches as patchesIn, type Based, type BranchReading } from "./branches.ts"
@@ -136,11 +136,33 @@ export const toggle = Effect.fn("Review.Vouch.toggle")(function* (
 
 export type MarkedRange = {
   readonly ref: string
+  readonly parent: string
   readonly at: string
+  readonly from: string
   readonly files: ReadonlyArray<string>
 }
 
+export type PartlyRead = {
+  readonly path: string
+  readonly read: number
+  readonly total: number
+}
+
+export type RangeRead = {
+  readonly read: ReadonlyArray<string>
+  readonly partly: ReadonlyArray<PartlyRead>
+}
+
+export type StackStart = { readonly ref?: string | undefined; readonly from?: string | undefined }
+
+type Blocks = Readonly<Record<string, string>>
+
 const rangeMark = (ref: string, path: string): string => `${ref}:${path}`
+
+const markedPath = (key: string): { readonly ref: string; readonly path: string } => {
+  const at = key.indexOf(":")
+  return { ref: key.slice(0, at), path: key.slice(at + 1) }
+}
 
 const blobAt = Effect.fn("Review.Vouch.blobAt")(function* (worktree: Worktree, commit: string, path: string) {
   const git = yield* Git
@@ -152,29 +174,137 @@ const commitNow = Effect.fn("Review.Vouch.commitNow")(function* (worktree: Workt
   return Option.getOrElse(yield* git.commitOf(worktree.path, range.ref), () => range.at)
 })
 
-const toggled = (marks: Vouches, key: string, blob: string): Vouches => {
-  if (!sameBlob(marks[key], blob)) return { ...marks, [key]: blob }
-  const { [key]: _cleared, ...rest } = marks
-  return rest
+const diffNow = Effect.fn("Review.Vouch.diffNow")(function* (worktree: Worktree, range: MarkedRange, commit: string) {
+  const git = yield* Git
+  const from = Option.getOrElse(yield* git.commitOf(worktree.path, range.parent), () => range.from)
+  return parsePatches(yield* git.between(worktree, from, commit, CONTEXT))
+})
+
+const emptyBlob = Effect.fn("Review.Vouch.emptyBlob")(function* (worktree: Worktree) {
+  const git = yield* Git
+  const [nothing] = yield* git.keep(worktree, [NO_CONTENT])
+  return nothing ?? ""
+})
+
+const startOfMark = Effect.fn("Review.Vouch.startOfMark")(function* (
+  worktree: Worktree,
+  ref: string,
+  stack: ReadonlyArray<StackStart>,
+) {
+  const git = yield* Git
+  const layer = stack.find((one) => one.ref === ref && one.from !== undefined)
+  if (layer?.from !== undefined) return Option.some(layer.from)
+  return yield* git.commitOf(worktree.path, `${ref}^`)
+})
+
+const startOfRef = Effect.fn("Review.Vouch.startOfRef")(function* (
+  worktree: Worktree,
+  ref: string,
+  stack: ReadonlyArray<StackStart>,
+) {
+  return [ref, yield* startOfMark(worktree, ref, stack)] as const
+})
+
+const blocksMarked = Effect.fn("Review.Vouch.blocksMarked")(function* (
+  worktree: Worktree,
+  marked: { readonly path: string; readonly blob: string; readonly start: Option.Option<string> },
+  empty: string,
+) {
+  const git = yield* Git
+  const before = Option.isNone(marked.start)
+    ? Option.none<string>()
+    : yield* git.kept(worktree, `${marked.start.value}:${marked.path}`)
+  const raw = yield* git.between(worktree, Option.getOrElse(before, () => empty), marked.blob, CONTEXT)
+  return Option.match(Option.fromNullishOr(parsePatches(raw)[0]), {
+    onNone: (): ReadonlyArray<string> => [],
+    onSome: blocksOf,
+  })
+})
+
+const readAt =
+  (blob: string) =>
+  (blocks: ReadonlyArray<string>): ReadonlyArray<readonly [string, string]> =>
+    blocks.map((block) => [block, blob] as const)
+
+const blocksFromMarks = Effect.fn("Review.Vouch.blocksFromMarks")(function* (
+  worktree: Worktree,
+  marks: Readonly<Record<string, string>>,
+  stack: ReadonlyArray<StackStart>,
+) {
+  const empty = yield* emptyBlob(worktree)
+  const refs = [...new Set(Object.keys(marks).map((key) => markedPath(key).ref))]
+  const startOf = (ref: string) => startOfRef(worktree, ref, stack)
+  const starts = new Map(yield* Effect.forEach(refs, startOf, { concurrency: AT_ONCE }))
+  const blocksOfOne = ([key, blob]: readonly [string, string]) => {
+    const { ref, path } = markedPath(key)
+    const found = blocksMarked(worktree, { path, blob, start: starts.get(ref) ?? Option.none() }, empty)
+    return Effect.map(found, readAt(blob))
+  }
+  return (yield* Effect.forEach(Object.entries(marks), blocksOfOne, { concurrency: AT_ONCE })).flat()
+})
+
+export const blocksRead = Effect.fn("Review.Vouch.blocksRead")(function* (
+  worktree: Worktree,
+  stack: ReadonlyArray<StackStart>,
+) {
+  const store = yield* Store
+  const state = yield* store.state(worktree.path)
+  if (state.readBlocks !== undefined) return state.readBlocks
+  if (Object.keys(state.rangeMarks).length === 0) return {}
+  const turned: Blocks = Object.fromEntries(yield* blocksFromMarks(worktree, state.rangeMarks, stack))
+  yield* store.changeState(worktree.path, (was) => (was.readBlocks === undefined ? { ...was, readBlocks: turned } : was))
+  return turned
+})
+
+const isReadByBlocks = (own: ReadonlyArray<string>, blocks: Blocks): boolean =>
+  own.length > 0 && own.every((block) => Object.hasOwn(blocks, block))
+
+type Remembering = {
+  readonly key: string
+  readonly blob: string
+  readonly own: ReadonlyArray<string>
+}
+
+const remembered = (was: BranchState, mark: Remembering): BranchState => ({
+  ...was,
+  rangeMarks: { ...was.rangeMarks, [mark.key]: mark.blob },
+  readBlocks: { ...was.readBlocks, ...Object.fromEntries(mark.own.map((block) => [block, mark.blob])) },
+})
+
+const forgotten = (was: BranchState, key: string, own: ReadonlyArray<string>): BranchState => {
+  const { [key]: _cleared, ...rangeMarks } = was.rangeMarks
+  const readBlocks = Object.fromEntries(Object.entries(was.readBlocks ?? {}).filter(([block]) => !own.includes(block)))
+  return { ...was, rangeMarks, readBlocks }
+}
+
+export type InStack = {
+  readonly range: MarkedRange
+  readonly stack: ReadonlyArray<StackStart>
 }
 
 export const toggleInRange = Effect.fn("Review.Vouch.toggleInRange")(function* (
   reading: BranchReading,
   file: string,
-  range: MarkedRange,
+  { range, stack }: InStack,
   marking: Marking = {},
 ) {
   const store = yield* Store
   const { worktree } = reading
   if (!range.files.includes(file)) return yield* new UnknownFile({ file, known: range.files })
-  const asked = marking.blob ?? (yield* blobAt(worktree, yield* commitNow(worktree, range), file))
-  const blob = yield* fullBlob(worktree, asked)
-  yield* store.changeState(worktree.path, (was) => ({
-    ...was,
-    rangeMarks: toggled(was.rangeMarks, rangeMark(range.ref, file), blob),
-  }))
+  const commit = yield* commitNow(worktree, range)
+  const onDisk = yield* blobAt(worktree, commit, file)
+  const blob = yield* fullBlob(worktree, marking.blob ?? onDisk)
+  const blocks = yield* blocksRead(worktree, stack)
+  const patch = (yield* diffNow(worktree, range, commit)).find((one) => one.path === file)
+  const own = patch !== undefined && sameBlob(blob, onDisk) ? blocksOf(patch) : []
+  const key = rangeMark(range.ref, file)
+  const before = yield* store.state(worktree.path)
+  const readNow = sameBlob(before.rangeMarks[key], blob) || isReadByBlocks(own, blocks)
+  yield* store.changeState(worktree.path, (was) =>
+    readNow ? forgotten(was, key, own) : remembered(was, { key, blob, own }),
+  )
   const current = yield* store.state(worktree.path)
-  const files = reading.patches.map((patch) => ({ path: patch.path, blob: patch.blob }))
+  const files = reading.patches.map((one) => ({ path: one.path, blob: one.blob }))
   return {
     vouched: files.filter((one) => isVouched(current.vouches, one.path, one.blob)).map((one) => one.path),
     parts: readParts(current.parts, files),
@@ -182,17 +312,38 @@ export const toggleInRange = Effect.fn("Review.Vouch.toggleInRange")(function* (
   } satisfies VouchReport
 })
 
+const countedBlocks = (patches: ReadonlyArray<Patch>, paths: ReadonlyArray<string>, blocks: Blocks) =>
+  paths.flatMap((path) => {
+    const patch = patches.find((one) => one.path === path)
+    if (patch === undefined) return []
+    const own = blocksOf(patch)
+    return [{ path, read: own.filter((block) => Object.hasOwn(blocks, block)).length, total: own.length }]
+  })
+
+const isWhole = (counted: PartlyRead): boolean => counted.total > 0 && counted.read === counted.total
+
+const isPartly = (counted: PartlyRead): boolean => counted.read > 0 && counted.read < counted.total
+
 export const readInRange = Effect.fn("Review.Vouch.readInRange")(function* (
   worktree: Worktree,
   range: MarkedRange,
-  marks: Readonly<Record<string, string>>,
+  { marks, blocks }: { readonly marks: Readonly<Record<string, string>>; readonly blocks: Blocks },
+  recorded: ReadonlyArray<Patch> | undefined,
 ) {
-  const marked = range.files.filter((path) => Object.hasOwn(marks, rangeMark(range.ref, path)))
-  if (marked.length === 0) return []
   const commit = yield* commitNow(worktree, range)
+  const marked = range.files.filter((path) => Object.hasOwn(marks, rangeMark(range.ref, path)))
   const stillMarked = (path: string) =>
     Effect.map(blobAt(worktree, commit, path), (blob) => sameBlob(marks[rangeMark(range.ref, path)], blob))
-  return yield* Effect.filter(marked, stillMarked, { concurrency: 8 })
+  const byMark = new Set(yield* Effect.filter(marked, stillMarked, { concurrency: 8 }))
+  const rest = range.files.filter((path) => !byMark.has(path))
+  if (rest.length === 0 || Object.keys(blocks).length === 0) return { read: [...byMark], partly: [] } satisfies RangeRead
+  const patches = commit === range.at && recorded !== undefined ? recorded : yield* diffNow(worktree, range, commit)
+  const counted = countedBlocks(patches, rest, blocks)
+  const whole = new Set(counted.filter(isWhole).map((one) => one.path))
+  return {
+    read: range.files.filter((path) => byMark.has(path) || whole.has(path)),
+    partly: counted.filter(isPartly),
+  } satisfies RangeRead
 })
 
 const marksOf = (state: BranchState): ReadonlyArray<Mark> =>

@@ -75,6 +75,7 @@ export const BranchState = Schema.Struct({
   seen: Stamps.pipe(noStamps),
   doing: Doing.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   rangeMarks: Stamps.pipe(noStamps),
+  readBlocks: Schema.optionalKey(Stamps),
 })
 
 const StoredSaid = Schema.Struct({
