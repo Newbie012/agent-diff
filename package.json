@@ -41,6 +41,7 @@
     "prepare": "effect-tsgo patch --oxlint",
     "shot": "node --experimental-ffi --disable-warning=ExperimentalWarning scripts/shot.ts",
     "pr-summary": "node scripts/pr-summary.ts",
+    "test-timings": "node scripts/test-timings.ts",
     "scenario": "node --experimental-ffi --disable-warning=ExperimentalWarning scripts/scenario.ts",
     "record": "node --experimental-ffi --disable-warning=ExperimentalWarning scripts/record.ts"
   },

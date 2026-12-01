@@ -89,9 +89,16 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm vitest run --shard=${{ matrix.shard }}/16
+      - run: pnpm vitest run --shard=${{ matrix.shard }}/16 --reporter=dot --reporter=json --outputFile.json=timings/shard-${{ matrix.shard }}.json
         env:
           NODE_OPTIONS: --experimental-ffi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timings-${{ matrix.shard }}
+          path: timings/
+          retention-days: 14
 
   binaries:
     timeout-minutes: 20
