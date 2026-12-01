@@ -137,16 +137,20 @@ base on the command surface, the terminal and the page.
   stack.** An agent that rebuilds a stack rewrites every commit, may move a file to another folder,
   and may change one test of forty. A mark keyed by commit, path and blob lapsed on all three: a
   reviewer who had read 104 of 231 entries came back to 25 of 216 after a refactor that changed no
-  behavior. So marking a file in a ranged layer also records every block of that layer's diff of
-  the file, by its text and the line above it, with the blob it was read in, and unmarking it
-  forgets them. A file in a ranged
-  layer reads as read while its blob mark holds, or when every block of its diff in that layer has
-  been read, in any layer, file or commit. When some blocks are read and others are not, the layer's
-  `partly` lists the file with `read` and `total` blocks, so a client can say `3 of 12 blocks new`,
-  and marking it records the rest. A file with no blocks, such as a pure rename, reads as read only
-  by its mark. Marks written by an older adiff are turned into blocks once, the first time a
-  review reads them: each from the diff of its own commit, against that layer's start when the
-  layer is still in the document, else against the commit's first parent.
+  behavior. So marking a file in a ranged layer also records every block of that layer's diff of the
+  file, by its text and the line above it, with the blob it was read in, and unmarking it forgets
+  them. A file in a ranged layer reads as read while its blob mark holds, or when every block of its
+  diff in that layer has been read, in any layer, file or commit. A block is read when each of its
+  lines has been read, a line known by its text and the line above it, so a diff that cuts the same
+  lines into other blocks still reads them. A file git pairs with another one it removes, and shows
+  as a rename, also reads as read when every block of its diff without that pairing is read: a
+  reviewer who read the file whole, added in one stack, is not asked again because a rebuilt stack
+  shows it as renamed. When some blocks are read and others are not, the layer's `partly` lists the
+  file with `read` and `total` blocks, so a client can say `3 of 12 blocks new`, and marking it
+  records the rest. A file with no blocks, such as a pure rename, reads as read only by its mark.
+  Marks written by an older adiff are turned into blocks once, the first time a review reads them:
+  each from the diff of its own commit, against that layer's start when the layer is still in the
+  document, else against the commit's first parent.
 - **A file read before says what changed since, in a stack too.** A file of a ranged layer that is
   not read but was read before, by a mark at another blob or by some of its blocks, has a version
   read: its own lapsed mark's blob, else the blob most of its read blocks were read in, which may
@@ -268,6 +272,8 @@ base on the command surface, the terminal and the page.
   sublayer; a file whose rebuild changed one of its two blocks is listed in `partly` with one of
   two read, and marking it reads it whole; unmarking a file read by its blocks takes it out.
 - A mark written by an older adiff reads the moved file as read once the stack is rebuilt.
+- A file read in one sublayer that a rebuilt stack shows as renamed from a file the same sublayer
+  removes, with lines of a read block changed, reads as read in its new sublayer.
 - A file read before and rebuilt with a new import path and one renamed name is listed in its
   sublayer's `since` with one place of imports and that rename, `patch since --layer` answers the
   diff from the version read, and the terminal's rail says `imports, renamed` beside it.

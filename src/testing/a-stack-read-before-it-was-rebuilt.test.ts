@@ -344,3 +344,40 @@ describe("when the agent rebuilds a stack moving an import and renaming a name i
     expect(rail.find((row) => row.includes("invite.test.ts"))).toContain("invite.test.ts imports, renamed")
   })
 })
+
+const NEARLY_MODEL = [MODEL[0] ?? "", "  readonly email: string | undefined", ...MODEL.slice(2)]
+
+const pairedByGit = (): ReadonlyArray<StackedCommit> => [
+  {
+    message: "Invitation model",
+    branch: MODEL_BRANCH,
+    files: [
+      { path: "src/legacy-invite.ts", lines: NEARLY_MODEL },
+      { path: TESTS, lines: tests(SECOND_TEST) },
+    ],
+  },
+  {
+    message: "Send the email",
+    files: [
+      { path: "src/mail.ts", lines: MAIL },
+      { path: MODEL_FILE, lines: MODEL },
+    ],
+    removes: ["src/legacy-invite.ts"],
+  },
+]
+
+describe("when the agent rebuilds a stack so git pairs a file the reviewer read with a file the same sublayer removes", () => {
+  test("then layers show lists the file read in the sublayer that now adds it", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await stacked(driver)
+    await markRead(driver, stack, MODEL_FILE)
+
+    // ACT
+    const again = await driver.branch.rebuildStack(stack, pairedByGit())
+    await driver.app.runLayersSet(again.worktree, stackOf(again))
+
+    // ASSERT
+    expect((await layerOf(driver, again, "2"))?.read).toContain(MODEL_FILE)
+  })
+})

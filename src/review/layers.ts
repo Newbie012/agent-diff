@@ -386,24 +386,13 @@ const storedLayers = Effect.fn("Review.Layers.storedLayers")(function* (worktree
   return Option.map(yield* store.layers(worktree.path), fromStored)
 })
 
-const reportWithDiffs = Effect.fn("Review.Layers.reportWithDiffs")(function* (
-  worktree: Worktree,
-  patches: ReadonlyArray<Patch>,
-  layers: Layers,
-) {
-  if (isStacked(layers.layers)) {
-    const read = yield* stackRead(worktree, layers)
-    return { report: stackedReportOf(read, layers, worktree.head), diffs: read.diffs }
-  }
-  return { report: reportOf(patches, layers, worktree.head, yield* outdatedIn(worktree, patches, layers)), diffs: undefined }
-})
-
 const reportNow = Effect.fn("Review.Layers.reportNow")(function* (
   worktree: Worktree,
   patches: ReadonlyArray<Patch>,
   layers: Layers,
 ) {
-  return (yield* reportWithDiffs(worktree, patches, layers)).report
+  if (isStacked(layers.layers)) return stackedReportOf(yield* stackRead(worktree, layers), layers, worktree.head)
+  return reportOf(patches, layers, worktree.head, yield* outdatedIn(worktree, patches, layers))
 })
 
 const sliced = Effect.fn("Review.Layers.sliced")(function* (
@@ -552,13 +541,12 @@ const rangesRead = Effect.fn("Review.Layers.rangesRead")(function* (
   worktree: Worktree,
   layers: ReadonlyArray<ReportedLayer>,
   marks: Readonly<Record<string, string>>,
-  diffs: ReadonlyArray<ReadonlyArray<Patch>> | undefined,
 ) {
   const blocks = yield* blocksRead(worktree, layers)
-  const readOne = (layer: ReportedLayer, at: number) =>
+  const readOne = (layer: ReportedLayer) =>
     Option.match(markedRange(layer), {
       onNone: () => Effect.succeed<RangeRead>({ read: [], partly: [], since: [] }),
-      onSome: (range) => readInRange(worktree, range, { marks, blocks }, diffs?.[at]),
+      onSome: (range) => readInRange(worktree, range, { marks, blocks }),
     })
   return yield* Effect.forEach(layers, readOne, { concurrency: AT_ONCE })
 })
@@ -569,14 +557,14 @@ const readReport = Effect.fn("Review.Layers.readReport")(function* (reading: Bra
   if (Option.isNone(found)) return Option.none<LayersReport>()
   const current = yield* store.state(reading.worktree.path)
   const files = reading.patches.map((patch) => ({ path: patch.path, blob: patch.blob }))
-  const { report, diffs } = yield* reportWithDiffs(reading.worktree, reading.patches, found.value)
+  const report = yield* reportNow(reading.worktree, reading.patches, found.value)
   const spans = report.layers.map((layer) => (layer.at === undefined ? layer.spans : []))
   return Option.some(
     withRead(report, {
       patches: reading.patches,
       vouches: current.vouches,
       parts: [...readParts(current.parts, files), ...(yield* stillRead(reading, current, spans))],
-      ranged: yield* rangesRead(reading.worktree, report.layers, current.rangeMarks, diffs),
+      ranged: yield* rangesRead(reading.worktree, report.layers, current.rangeMarks),
     }),
   )
 })
@@ -931,7 +919,7 @@ export const readInRanges = Effect.fn("Review.Layers.readInRanges")(function* (
 ) {
   const store = yield* Store
   const current = yield* store.state(reading.worktree.path)
-  const found = yield* rangesRead(reading.worktree, layers, current.rangeMarks, undefined)
+  const found = yield* rangesRead(reading.worktree, layers, current.rangeMarks)
   return {
     read: found.map((one) => one.read),
     partly: found.map((one) => one.partly),

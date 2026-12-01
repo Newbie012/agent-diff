@@ -134,9 +134,10 @@ staleness signal: same blob means the reviewer and the agent are looking at the 
 ### Block
 
 A run of added lines, or of removed lines, in one [hunk](#hunk), that ends at a blank line or an
-unchanged one. A block is known by its text and by the line above it on its own side, with spaces
-ignored, never by its file or commit. In a [stack](#stack), a file marked read records its blocks,
-so the same text met again after a rename, a move or a rebuilt stack is already read.
+unchanged one. Each of its lines is known by its text and by the line above it on its own side, with
+spaces ignored, never by its file or commit, and a block is read when every one of its lines is. In
+a [stack](#stack), a file marked read records those lines, so the same text met again after a
+rename, a move or a rebuilt stack is already read, however a later diff cuts it into blocks.
 
 ### Gap
 
