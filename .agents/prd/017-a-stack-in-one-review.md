@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-01
 
 ## Problem Statement
 
@@ -133,6 +133,19 @@ base on the command surface, the terminal and the page.
   the `ref` resolves to now is the one marked. A force-push that gives the file another blob there
   lapses the mark, before the layers are set again. A mark in one ranged layer marks the file in no
   other layer, and never in files mode.
+- **A mark also records the file's [blocks](CONTEXT.md#block), so reading survives a rebuilt
+  stack.** An agent that rebuilds a stack rewrites every commit, may move a file to another folder,
+  and may change one test of forty. A mark keyed by commit, path and blob lapsed on all three: a
+  reviewer who had read 104 of 231 entries came back to 25 of 216 after a refactor that changed no
+  behavior. So marking a file in a ranged layer also records every block of that layer's diff of
+  the file, by its text and the line above it, and unmarking it forgets them. A file in a ranged
+  layer reads as read while its blob mark holds, or when every block of its diff in that layer has
+  been read, in any layer, file or commit. When some blocks are read and others are not, the layer's
+  `partly` lists the file with `read` and `total` blocks, so a client can say `3 of 12 blocks new`,
+  and marking it records the rest. A file with no blocks, such as a pure rename, reads as read only
+  by its mark. Marks written by an older adiff are turned into blocks once, the first time a
+  review reads them: each from the diff of its own commit, against that layer's start when the
+  layer is still in the document, else against the commit's first parent.
 - **Progress counts a stack per layer.** In a stacked review `review progress` adds `stack`: its
   `total` is one entry per file per ranged layer, summed over the layers, and its `read` is how many
   of those entries are marked read now. `reviewed`, `changed` and `total` stay the branch's files in
@@ -233,6 +246,10 @@ base on the command surface, the terminal and the page.
 - The terminal's header counts the stack's reviewed entries in the layers rail, and the branch's
   files in files mode.
 - A force-pushed sublayer lapses its marks and reads as stale.
+- A file read in a sublayer and moved to another folder by a rebuilt stack reads as read in its
+  sublayer; a file whose rebuild changed one of its two blocks is listed in `partly` with one of
+  two read, and marking it reads it whole; unmarking a file read by its blocks takes it out.
+- A mark written by an older adiff reads the moved file as read once the stack is rebuilt.
 - A stack of branches gets the stack's bottom as its base, and a base set with `adiff base set`
   wins.
 - Each refusal (`MixedLayers`, `StackGap`, a `ref` that does not resolve) names the layer.

@@ -1,0 +1,178 @@
+import { describe, expect, test } from "@effect/vitest"
+import { TestDriver } from "./index.ts"
+import type { CreatedStack, LayersInput, StackedCommit } from "./index.ts"
+
+const MODEL = [
+  "export type Invitation = {",
+  "  readonly email: string",
+  "}",
+  "",
+  "export const invite = (email: string): Invitation => ({ email })",
+]
+const FIRST_TEST = ['test("invites by email", () => {', '  expect(invite("a@b.c").email).toBe("a@b.c")', "})"]
+const SECOND_TEST = ['test("keeps the email as typed", () => {', '  expect(invite("A@b.c").email).toBe("A@b.c")', "})"]
+const RENAMED_SECOND_TEST = [
+  'test("should keep the email as typed", () => {',
+  '  expect(invite("A@b.c").email).toBe("A@b.c")',
+  "})",
+]
+const MAIL = ["export const send = (invitation: Invitation) =>", "  mailer.deliver(invitation.email)"]
+
+const MODEL_BRANCH = "invitations-model"
+const TESTS = "src/invite.test.ts"
+const MODEL_FILE = "src/invite.ts"
+const MOVED_MODEL_FILE = "src/common/invite.ts"
+
+const tests = (second: ReadonlyArray<string>) => [...FIRST_TEST, "", ...second]
+
+const pullRequests = (model: string, second: ReadonlyArray<string>): ReadonlyArray<StackedCommit> => [
+  {
+    message: "Invitation model",
+    branch: MODEL_BRANCH,
+    files: [
+      { path: model, lines: MODEL },
+      { path: TESTS, lines: tests(second) },
+    ],
+  },
+  { message: "Send the email", files: [{ path: "src/mail.ts", lines: MAIL }] },
+]
+
+const stackOf = (stack: CreatedStack): LayersInput => ({
+  summary: "Team invitations as two pull requests.",
+  layers: [
+    { title: "Invitation model", ref: MODEL_BRANCH },
+    { title: "Send the email", ref: stack.name },
+  ],
+})
+
+type Partly = { readonly path: string; readonly read: number; readonly total: number }
+
+type Layer = {
+  readonly address: string
+  readonly read?: ReadonlyArray<string>
+  readonly partly?: ReadonlyArray<Partly>
+}
+
+type Shown = { readonly patch: { readonly files: ReadonlyArray<{ readonly path: string; readonly blob: string }> } }
+
+const layerOf = async (driver: TestDriver, stack: CreatedStack, address: string): Promise<Layer | undefined> => {
+  const shown = (await driver.app.runLayersShow(stack.worktree)).envelope as {
+    layers: { layers: ReadonlyArray<Layer> }
+  }
+  return shown.layers.layers.find((layer) => layer.address === address)
+}
+
+const stacked = async (driver: TestDriver): Promise<CreatedStack> => {
+  const stack = await driver.branch.createStack({
+    name: "team-invitations",
+    commits: pullRequests(MODEL_FILE, SECOND_TEST),
+  })
+  await driver.app.runLayersSet(stack.worktree, stackOf(stack))
+  return stack
+}
+
+const markRead = (driver: TestDriver, stack: CreatedStack, file: string) =>
+  driver.app.run(["file", "review", "--worktree", stack.worktree, "--file", file, "--layer", "1"])
+
+const rebuilt = async (
+  driver: TestDriver,
+  stack: CreatedStack,
+  model: string,
+  second: ReadonlyArray<string>,
+): Promise<CreatedStack> => {
+  const again = await driver.branch.rebuildStack(stack, pullRequests(model, second))
+  await driver.app.runLayersSet(again.worktree, stackOf(again))
+  return again
+}
+
+const blobIn = async (driver: TestDriver, stack: CreatedStack, file: string): Promise<string> => {
+  const shown = await driver.app.run(["patch", "show", "--worktree", stack.worktree, "--layer", "1"])
+  return (shown.envelope as Shown).patch.files.find((one) => one.path === file)?.blob ?? ""
+}
+
+const markedByAnOlderAdiff = (file: string, blob: string): string =>
+  JSON.stringify({ rangeMarks: { [`${MODEL_BRANCH}:${file}`]: blob } })
+
+describe("when the agent rebuilds a stack and moves a file the reviewer read to another folder", () => {
+  test("then layers show lists the moved file read in its sublayer", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await stacked(driver)
+    await markRead(driver, stack, MODEL_FILE)
+
+    // ACT
+    const again = await rebuilt(driver, stack, MOVED_MODEL_FILE, SECOND_TEST)
+
+    // ASSERT
+    expect((await layerOf(driver, again, "1"))?.read).toEqual([MOVED_MODEL_FILE])
+  })
+})
+
+describe("when the agent rebuilds a stack and renames one of the two tests in a file the reviewer read", () => {
+  test("then layers show lists the test file as partly read, one block of two", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await stacked(driver)
+    await markRead(driver, stack, TESTS)
+
+    // ACT
+    const again = await rebuilt(driver, stack, MODEL_FILE, RENAMED_SECOND_TEST)
+
+    // ASSERT
+    const layer = await layerOf(driver, again, "1")
+    expect(layer?.read).toEqual([])
+    expect(layer?.partly).toEqual([{ path: TESTS, read: 1, total: 2 }])
+  })
+})
+
+describe("when the reviewer marks a test file the rebuilt stack left partly read", () => {
+  test("then layers show lists the test file read and no longer partly read", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await stacked(driver)
+    await markRead(driver, stack, TESTS)
+    const again = await rebuilt(driver, stack, MODEL_FILE, RENAMED_SECOND_TEST)
+
+    // ACT
+    await markRead(driver, again, TESTS)
+
+    // ASSERT
+    const layer = await layerOf(driver, again, "1")
+    expect(layer?.read).toEqual([TESTS])
+    expect(layer?.partly).toEqual([])
+  })
+})
+
+describe("when the reviewer unmarks a moved file the rebuilt stack reads as read by its blocks", () => {
+  test("then layers show lists the moved file unread", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await stacked(driver)
+    await markRead(driver, stack, MODEL_FILE)
+    const again = await rebuilt(driver, stack, MOVED_MODEL_FILE, SECOND_TEST)
+
+    // ACT
+    await markRead(driver, again, MOVED_MODEL_FILE)
+
+    // ASSERT
+    const layer = await layerOf(driver, again, "1")
+    expect(layer?.read).toEqual([])
+    expect(layer?.partly).toEqual([])
+  })
+})
+
+describe("when a file was marked read in a sublayer by an older adiff and the stack is rebuilt with the file moved", () => {
+  test("then layers show lists the moved file read in its sublayer", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await stacked(driver)
+    const blob = await blobIn(driver, stack, MODEL_FILE)
+    await driver.agent.setStoreFile(stack.worktree, "state.json", markedByAnOlderAdiff(MODEL_FILE, blob))
+
+    // ACT
+    const again = await rebuilt(driver, stack, MOVED_MODEL_FILE, SECOND_TEST)
+
+    // ASSERT
+    expect((await layerOf(driver, again, "1"))?.read).toEqual([MOVED_MODEL_FILE])
+  })
+})

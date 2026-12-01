@@ -1,3 +1,4 @@
+export { blocksOf } from "./blocks.ts"
 export { isPartVouched, isVouched, partOf, sameBlob, vouch, vouchPart, type Run } from "./vouch.ts"
 export {
   isMovedPast,

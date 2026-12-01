@@ -131,6 +131,13 @@ notice or invalidate it.
 The git object SHA of a file's contents on the branch side of the diff. adiff uses it as the
 staleness signal: same blob means the reviewer and the agent are looking at the same bytes.
 
+### Block
+
+A run of added lines, or of removed lines, in one [hunk](#hunk), that ends at a blank line or an
+unchanged one. A block is known by its text and by the line above it on its own side, with spaces
+ignored, never by its file or commit. In a [stack](#stack), a file marked read records its blocks,
+so the same text met again after a rename, a move or a rebuilt stack is already read.
+
 ### Gap
 
 A run of file lines a [patch](#patch) leaves out: above its first [hunk](#hunk), between two of
