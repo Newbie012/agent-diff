@@ -19,7 +19,7 @@ Talk tachles: be concise, direct, and practical.
    nothing beside it. `adiff/test-title` enforces it.
 4. Then the code. Then `pnpm typecheck && pnpm lint && pnpm build`, push, and let CI run the tests.
 
-**Tests run in CI, never the whole suite locally.** The suite is sharded eight ways on every pull
+**Tests run in CI, never the whole suite locally.** The suite is sharded sixteen ways on every pull
 request. Locally, run only the test you are writing, to watch it fail and then pass. A change is done
 when CI is green on its pull request, and a failure there is reported with its output.
 
