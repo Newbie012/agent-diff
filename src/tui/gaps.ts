@@ -31,6 +31,7 @@ type Build = {
   readonly spans: ReadonlyArray<Span>
   readonly reveals: ReadonlyArray<Reveal>
   readonly claim: Claim | undefined
+  readonly read: ReadonlySet<unknown>
 }
 
 type Claim = {
@@ -143,7 +144,7 @@ const flushed = (made: Made, run: Run | undefined): undefined => {
 const stays = (row: Row, claim: Claim, quiet: ReadonlySet<Row>): boolean =>
   row.kind === "context" || claim.mine(row) || quiet.has(row)
 
-const keep = (made: Made, row: Row, quiet: ReadonlySet<Row>): void => {
+const keep = (made: Made, row: Row, quiet: ReadonlySet<unknown>): void => {
   if (quiet.has(row)) made.quiet.add(made.rows.length)
   push(made, row)
 }
@@ -179,7 +180,7 @@ const makeRows = (build: Build): Made => {
       continue
     }
     const startRow = made.rows.length
-    if (claim === undefined) for (const row of hunk.rows) push(made, row)
+    if (claim === undefined) for (const row of hunk.rows) keep(made, row, build.read)
     else someRows(made, hunk, claim)
     made.hunks.push({
       ...hunk,
@@ -252,6 +253,18 @@ const claimOf = (state: TuiState, base: Patch): Claim | undefined => {
     : { mine, said, holds }
 }
 
+const isReadRow = (row: Row, lines: { readonly new: ReadonlyArray<number>; readonly old: ReadonlyArray<number> }) => {
+  if (row.kind === "added") return Option.exists(row.newLine, (line) => lines.new.includes(line))
+  if (row.kind === "removed") return Option.exists(row.oldLine, (line) => lines.old.includes(line))
+  return false
+}
+
+const readRowsOf = (state: TuiState, base: Patch): ReadonlySet<unknown> => {
+  if (!readsOwnDiff(state)) return new Set()
+  const partly = (state.rangePartly[state.layerIndex] ?? []).find((one) => one.path === base.path)
+  return partly === undefined ? new Set() : new Set(base.rows.filter((row) => isReadRow(row, partly.lines)))
+}
+
 export const shownOf = (state: TuiState): Shown | undefined => {
   const base = state.patches[state.patchIndex]
   if (base === undefined) return undefined
@@ -259,11 +272,12 @@ export const shownOf = (state: TuiState): Shown | undefined => {
   const total = sourceLength(state.source)
   const reveals = state.revealed.filter((entry) => entry.file === base.path)
   const claim = claimOf(state, base)
-  const key = keyOf(total, full, reveals, claim === undefined ? [] : spansFor(state, base.path))
+  const read = readRowsOf(state, base)
+  const key = `${keyOf(total, full, reveals, claim === undefined ? [] : spansFor(state, base.path))}:${read.size}`
   const known = cache.get(base)
   const found = known?.get(key)
   if (found !== undefined) return found
-  const made = compose({ base, full, spans: spansOf(base, total), reveals, claim })
+  const made = compose({ base, full, spans: spansOf(base, total), reveals, claim, read })
   const map = known ?? new Map<string, Shown>()
   map.set(key, made)
   cache.set(base, map)

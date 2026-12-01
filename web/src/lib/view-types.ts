@@ -29,6 +29,8 @@ export interface RenderedRow {
   quietIn?: number[]
   /** Set while a layer that keeps this row quiet is open; a fold of another layer's lines has `others`. */
   quiet?: QuietMark
+  /** In a partly read file of a stacked layer, a row of a block already read: drawn faint. */
+  read?: boolean
   others?: { range: readonly [number, number]; count: number; isOpen: boolean }
 }
 
@@ -111,6 +113,14 @@ export interface StackEnd {
   head: string
 }
 
+/** A file of a stacked layer some of whose blocks are read: how many, and the lines they hold. */
+export interface LayerPartly {
+  path: string
+  read: number
+  total: number
+  lines: { new: number[]; old: number[] }
+}
+
 export interface ReviewLayer extends CommentMark {
   /** The number the screen shows, as adiff gives it: `3`, or `2.2` for a sublayer. */
   address: string
@@ -127,6 +137,8 @@ export interface ReviewLayer extends CommentMark {
   /** The lines the layer explains: new-file lines, or old ones for a removed line. */
   spans: LayerSpan[]
   read: string[]
+  /** In a stack, the files adiff reads as partly read, with their new blocks still to read. */
+  partly: LayerPartly[]
   vanished: string[]
   /** The lines inside the layer's own spans, so a file several layers share counts its part. */
   added: number

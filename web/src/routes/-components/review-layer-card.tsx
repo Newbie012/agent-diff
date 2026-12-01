@@ -206,6 +206,7 @@ const FileRow = ({ path, props }: { path: string; props: FilesProps }) => {
   const threads = getPartMark(layer, path)
   const file = props.files.get(path)
   const since = isRead ? undefined : props.block.since.find((one) => one.path === path)
+  const partly = isRead ? undefined : layer?.partly.find((one) => one.path === path)
   const hasNote = layer !== undefined && getFileNotes(layer, path).length > 0
   const isCursor = props.cursor === key
 
@@ -239,7 +240,15 @@ const FileRow = ({ path, props }: { path: string; props: FilesProps }) => {
           <Check aria-hidden className='size-3 shrink-0 text-success' strokeWidth={3} />
         ) : null}
         {since === undefined ? null : <SinceMark since={since} />}
-        {isRead || since !== undefined ? null : (
+        {partly === undefined ? null : (
+          <span
+            className='shrink-0 text-subtle tabular-nums'
+            title={`${String(partly.read)} of ${String(partly.total)} blocks already read`}
+          >
+            {`${String(partly.total - partly.read)} new`}
+          </span>
+        )}
+        {isRead || since !== undefined || partly !== undefined ? null : (
           <RowSize file={file} part={layer?.parts.find((one) => one.path === path)} />
         )}
       </button>

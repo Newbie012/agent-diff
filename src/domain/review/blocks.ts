@@ -70,5 +70,10 @@ export const blocksIn = (hunks: ReadonlyArray<BlockHunk>): ReadonlyArray<Block> 
 
 export const blocksOf = (patch: Patch): ReadonlyArray<string> => blocksIn(patch.hunks).map((block) => block.key)
 
-export const rowsRead = (hunks: ReadonlyArray<BlockHunk>, read: (key: string) => boolean): ReadonlySet<BlockRow> =>
-  new Set(blocksIn(hunks).flatMap((block) => (read(block.key) ? block.rows : [])))
+export const rowsRead = <R extends BlockRow>(
+  hunks: ReadonlyArray<{ readonly rows: ReadonlyArray<R> }>,
+  read: (key: string) => boolean,
+): ReadonlySet<R> => {
+  const rows = new Set<BlockRow>(blocksIn(hunks).flatMap((block) => (read(block.key) ? block.rows : [])))
+  return new Set(hunks.flatMap((hunk) => hunk.rows.filter((row) => rows.has(row))))
+}

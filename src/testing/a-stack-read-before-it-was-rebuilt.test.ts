@@ -1,4 +1,5 @@
 import { describe, expect, test } from "@effect/vitest"
+import { syntaxTheme } from "../tui/index.ts"
 import { TestDriver } from "./index.ts"
 import type { CreatedStack, LayersInput, StackedCommit } from "./index.ts"
 
@@ -45,7 +46,12 @@ const stackOf = (stack: CreatedStack): LayersInput => ({
   ],
 })
 
-type Partly = { readonly path: string; readonly read: number; readonly total: number }
+type Partly = {
+  readonly path: string
+  readonly read: number
+  readonly total: number
+  readonly lines?: { readonly new: ReadonlyArray<number>; readonly old: ReadonlyArray<number> }
+}
 
 type Layer = {
   readonly address: string
@@ -121,7 +127,7 @@ describe("when the agent rebuilds a stack and renames one of the two tests in a 
     // ASSERT
     const layer = await layerOf(driver, again, "1")
     expect(layer?.read).toEqual([])
-    expect(layer?.partly).toEqual([{ path: TESTS, read: 1, total: 2 }])
+    expect(layer?.partly).toMatchObject([{ path: TESTS, read: 1, total: 2 }])
   })
 })
 
@@ -174,5 +180,63 @@ describe("when a file was marked read in a sublayer by an older adiff and the st
 
     // ASSERT
     expect((await layerOf(driver, again, "1"))?.read).toEqual([MOVED_MODEL_FILE])
+  })
+})
+
+const WIDE = { width: 180, height: 44, review: true }
+
+const railRows = (frame: string): ReadonlyArray<string> =>
+  frame
+    .split("\n")
+    .slice(1)
+    .map((line) => (line.split("│")[1] ?? "").trimEnd())
+
+const partlyReadTests = async (driver: TestDriver): Promise<CreatedStack> => {
+  const stack = await stacked(driver)
+  await markRead(driver, stack, TESTS)
+  return rebuilt(driver, stack, MODEL_FILE, RENAMED_SECOND_TEST)
+}
+
+describe("when the reviewer opens a stack whose rebuild left a test file partly read, in the terminal", () => {
+  test("then the layers rail follows the test file's name with its one new block", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    await partlyReadTests(driver)
+
+    // ACT
+    await driver.screen.open(WIDE)
+
+    // ASSERT
+    const rail = railRows(await driver.screen.getFrame())
+    expect(rail.find((row) => row.includes("invite.test.ts"))).toContain("invite.test.ts 1 new")
+  })
+
+  test("then the diff draws the test the reviewer read without the colours of code, and the renamed test in them", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    await partlyReadTests(driver)
+
+    // ACT
+    await driver.screen.open(WIDE)
+
+    // ASSERT
+    const strings = (await driver.screen.findForeground(syntaxTheme.string.fg)).join("\n")
+    expect(await driver.screen.getFrame()).toContain('test("invites by email", () => {')
+    expect(strings).toContain("should keep the email as typed")
+    expect(strings).not.toContain("invites by email")
+  })
+})
+
+describe("when layers show answers a sublayer whose rebuild left a test file partly read", () => {
+  test("then layers show names the lines of the test the reviewer read, and none of the renamed test", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await partlyReadTests(driver)
+
+    // ACT
+    const layer = await layerOf(driver, stack, "1")
+
+    // ASSERT
+    expect(layer?.partly).toEqual([{ path: TESTS, read: 1, total: 2, lines: { new: [1, 2, 3], old: [] } }])
   })
 })
