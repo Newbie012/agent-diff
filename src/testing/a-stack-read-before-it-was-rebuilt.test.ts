@@ -381,3 +381,79 @@ describe("when the agent rebuilds a stack so git pairs a file the reviewer read 
     expect((await layerOf(driver, again, "2"))?.read).toContain(MODEL_FILE)
   })
 })
+
+const LEGACY = "src/legacy-invite.ts"
+
+const deletingStack = (): ReadonlyArray<StackedCommit> => [
+  {
+    message: "Invitation model",
+    branch: MODEL_BRANCH,
+    files: [
+      { path: MODEL_FILE, lines: MODEL },
+      { path: LEGACY, lines: NEARLY_MODEL },
+    ],
+  },
+  { message: "Drop the old model", files: [{ path: "src/mail.ts", lines: MAIL }], removes: [LEGACY] },
+]
+
+const byCommit = (stack: CreatedStack): LayersInput => ({
+  summary: "Team invitations as two pull requests.",
+  layers: [
+    { title: "Invitation model", ref: stack.commits[0] ?? "" },
+    { title: "Drop the old model", ref: stack.commits[1] ?? "" },
+  ],
+})
+
+const markInSecondAsThePageDoes = async (driver: TestDriver, stack: CreatedStack, file: string) => {
+  const shown = await driver.app.run(["patch", "show", "--worktree", stack.worktree, "--layer", "2"])
+  const blob = (shown.envelope as Shown).patch.files.find((one) => one.path === file)?.blob ?? ""
+  return driver.app.run(["file", "review", "--worktree", stack.worktree, "--file", file, "--layer", "2", "--blob", blob])
+}
+
+describe("when the reviewer marks read on the page a file a sublayer of the stack deletes", () => {
+  test("then layers show lists the deleted file read in that sublayer", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await driver.branch.createStack({ name: "team-invitations", commits: deletingStack() })
+    await driver.app.runLayersSet(stack.worktree, byCommit(stack))
+
+    // ACT
+    await markInSecondAsThePageDoes(driver, stack, LEGACY)
+
+    // ASSERT
+    expect((await layerOf(driver, stack, "2"))?.read).toContain(LEGACY)
+  })
+})
+
+describe("when the agent rebuilds a stack whose sublayer deletes a file the reviewer read there on the page", () => {
+  test("then layers show lists the deleted file read in the rebuilt sublayer", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await driver.branch.createStack({ name: "team-invitations", commits: deletingStack() })
+    await driver.app.runLayersSet(stack.worktree, byCommit(stack))
+    await markInSecondAsThePageDoes(driver, stack, LEGACY)
+
+    // ACT
+    const again = await driver.branch.rebuildStack(stack, deletingStack())
+    await driver.app.runLayersSet(again.worktree, byCommit(again))
+
+    // ASSERT
+    expect((await layerOf(driver, again, "2"))?.read).toContain(LEGACY)
+  })
+
+  test("then a mark an older adiff wrote with no blob for the deleted file reads it in the rebuilt sublayer", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await driver.branch.createStack({ name: "team-invitations", commits: deletingStack() })
+    await driver.app.runLayersSet(stack.worktree, byCommit(stack))
+    const deletedMark = JSON.stringify({ rangeMarks: { [`${stack.commits[1] ?? ""}:${LEGACY}`]: "0000000000" } })
+    await driver.agent.setStoreFile(stack.worktree, "state.json", deletedMark)
+
+    // ACT
+    const again = await driver.branch.rebuildStack(stack, deletingStack())
+    await driver.app.runLayersSet(again.worktree, byCommit(again))
+
+    // ASSERT
+    expect((await layerOf(driver, again, "2"))?.read).toContain(LEGACY)
+  })
+})

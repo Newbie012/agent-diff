@@ -217,14 +217,18 @@ const isPaired = (patch: Patch): boolean => patch.status === "renamed" || patch.
 const viewsOfFile = Effect.fn("Review.Vouch.viewsOfFile")(function* (
   worktree: Worktree,
   range: MarkedRange,
-  { commit, file }: { readonly commit: string; readonly file: string },
+  { commit, paired }: { readonly commit: string; readonly paired: Patch },
 ) {
-  const paired = (yield* diffNow(worktree, range, { commit, pairing: "paired" })).find((one) => one.path === file)
-  if (paired === undefined) return []
   if (!isPaired(paired)) return [blocksOf(paired)]
-  const unpaired = (yield* diffNow(worktree, range, { commit, pairing: "unpaired" })).find((one) => one.path === file)
+  const unpaired = (yield* diffNow(worktree, range, { commit, pairing: "unpaired" })).find(
+    (one) => one.path === paired.path,
+  )
   return [blocksOf(paired), ...(unpaired === undefined ? [] : [blocksOf(unpaired)])]
 })
+
+const NO_BLOB = /^0+$/
+
+const isNoBlob = (blob: string): boolean => NO_BLOB.test(blob)
 
 const emptyBlob = Effect.fn("Review.Vouch.emptyBlob")(function* (worktree: Worktree) {
   const git = yield* Git
@@ -260,7 +264,8 @@ const blocksMarked = Effect.fn("Review.Vouch.blocksMarked")(function* (
   const before = Option.isNone(marked.start)
     ? Option.none<string>()
     : yield* git.kept(worktree, `${marked.start.value}:${marked.path}`)
-  const raw = yield* git.between(worktree, Option.getOrElse(before, () => empty), marked.blob, CONTEXT)
+  const after = isNoBlob(marked.blob) ? empty : marked.blob
+  const raw = yield* git.between(worktree, Option.getOrElse(before, () => empty), after, CONTEXT)
   return Option.match(Option.fromNullishOr(parsePatches(raw)[0]), {
     onNone: (): ReadonlyArray<string> => [],
     onSome: linesOf,
@@ -336,6 +341,19 @@ export type InStack = {
   readonly stack: ReadonlyArray<StackStart>
 }
 
+const asMarked = Effect.fn("Review.Vouch.asMarked")(function* (
+  worktree: Worktree,
+  range: MarkedRange,
+  { file, asked }: { readonly file: string; readonly asked: string | undefined },
+) {
+  const commit = yield* commitNow(worktree, range)
+  const paired = (yield* diffNow(worktree, range, { commit, pairing: "paired" })).find((one) => one.path === file)
+  const onDisk = paired?.blob ?? (yield* blobAt(worktree, commit, file))
+  const blob = yield* fullBlob(worktree, asked ?? onDisk)
+  if (paired === undefined || !sameBlob(blob, onDisk)) return { blob, views: [] }
+  return { blob, views: yield* viewsOfFile(worktree, range, { commit, paired }) }
+})
+
 export const toggleInRange = Effect.fn("Review.Vouch.toggleInRange")(function* (
   reading: BranchReading,
   file: string,
@@ -345,11 +363,8 @@ export const toggleInRange = Effect.fn("Review.Vouch.toggleInRange")(function* (
   const store = yield* Store
   const { worktree } = reading
   if (!range.files.includes(file)) return yield* new UnknownFile({ file, known: range.files })
-  const commit = yield* commitNow(worktree, range)
-  const onDisk = yield* blobAt(worktree, commit, file)
-  const blob = yield* fullBlob(worktree, marking.blob ?? onDisk)
+  const { blob, views } = yield* asMarked(worktree, range, { file, asked: marking.blob })
   const blocks = yield* blocksRead(worktree, stack)
-  const views = sameBlob(blob, onDisk) ? yield* viewsOfFile(worktree, range, { commit, file }) : []
   const own = views.flat()
   const key = rangeMark(range.ref, file)
   const before = yield* store.state(worktree.path)
@@ -399,12 +414,16 @@ const versionRead = ({
   return found === undefined ? [] : [{ path, reviewed: found }]
 }
 
+const blobOfBlock = (block: Block, blocks: Blocks): string | undefined =>
+  blocks.blocks[block.key] ?? block.lines.map((line) => blocks.lines[line]).find((blob) => blob !== undefined)
+
 const mostReadIn = (patch: Patch | undefined, blocks: Blocks): string | undefined => {
   if (patch === undefined) return undefined
   const tally = new Map<string, number>()
-  for (const block of blocksOf(patch)) {
-    const blobs = [blocks.blocks[block.key], ...block.lines.map((line) => blocks.lines[line])]
-    for (const blob of blobs) if (blob !== undefined && blob.length > 0) tally.set(blob, (tally.get(blob) ?? 0) + 1)
+  const read = readOf(blocks)
+  for (const block of blocksOf(patch).filter((one) => isBlockRead(one, read))) {
+    const blob = blobOfBlock(block, blocks)
+    if (blob !== undefined && blob.length > 0) tally.set(blob, (tally.get(blob) ?? 0) + 1)
   }
   return [...tally.entries()].toSorted((one, two) => two[1] - one[1])[0]?.[0]
 }
@@ -417,7 +436,7 @@ const sinceDiff = Effect.fn("Review.Vouch.sinceDiff")(function* (
   const git = yield* Git
   const kept = yield* git.kept(worktree, marked.reviewed)
   if (Option.isNone(kept)) return Option.none<Option.Option<Patch>>()
-  const after = marked.now.length > 0 ? marked.now : yield* emptyBlob(worktree)
+  const after = marked.now.length > 0 && !isNoBlob(marked.now) ? marked.now : yield* emptyBlob(worktree)
   const raw = yield* git.between(worktree, kept.value, after, context)
   return Option.some(Option.fromNullishOr(parsePatches(raw)[0]))
 })
@@ -426,11 +445,10 @@ const NOTHING_CHANGED: Mechanical = { imports: 0, renamed: [], other: 0 }
 
 const sinceOf = Effect.fn("Review.Vouch.sinceOf")(function* (
   worktree: Worktree,
-  file: { readonly path: string; readonly reviewed: string; readonly commit: string },
+  file: { readonly path: string; readonly reviewed: string; readonly now: string },
 ) {
-  const inLayer = yield* blobAt(worktree, file.commit, file.path)
   const told = { path: file.path, reviewed: file.reviewed }
-  const found = yield* sinceDiff(worktree, { reviewed: file.reviewed, now: inLayer }, 0)
+  const found = yield* sinceDiff(worktree, { reviewed: file.reviewed, now: file.now }, 0)
   if (Option.isNone(found)) {
     return { ...told, added: 0, removed: 0, places: 0, kept: false, changes: NOTHING_CHANGED } satisfies StackSince
   }
@@ -485,27 +503,25 @@ export const readInRange = Effect.fn("Review.Vouch.readInRange")(function* (
   worktree: Worktree,
   range: MarkedRange,
   { marks, blocks }: { readonly marks: Readonly<Record<string, string>>; readonly blocks: Blocks },
+  recorded: ReadonlyArray<Patch> | undefined,
 ) {
-  const commit = yield* commitNow(worktree, range)
   const marked = range.files.filter((path) => Object.hasOwn(marks, rangeMark(range.ref, path)))
-  const stillMarked = (path: string) =>
-    Effect.map(blobAt(worktree, commit, path), (blob) => sameBlob(marks[rangeMark(range.ref, path)], blob))
-  const byMark = new Set(yield* Effect.filter(marked, stillMarked, { concurrency: 8 }))
+  if (marked.length === 0 && !hasRead(blocks)) return { read: [], partly: [], since: [] } satisfies RangeRead
+  const commit = yield* commitNow(worktree, range)
+  const patches =
+    commit === range.at && recorded !== undefined ? recorded : yield* diffNow(worktree, range, { commit, pairing: "paired" })
+  const layerBlob = (path: string): string => patches.find((patch) => patch.path === path)?.blob ?? ""
+  const byMark = new Set(marked.filter((path) => sameBlob(marks[rangeMark(range.ref, path)], layerBlob(path))))
   const rest = range.files.filter((path) => !byMark.has(path))
-  const lapsed = rest.filter((path) => Object.hasOwn(marks, rangeMark(range.ref, path)))
-  if (rest.length === 0 || (!hasRead(blocks) && lapsed.length === 0)) {
-    return { read: [...byMark], partly: [], since: [] } satisfies RangeRead
-  }
-  const patches = yield* diffNow(worktree, range, { commit, pairing: "paired" })
   const counted = countedBlocks(patches, rest, blocks)
   const whole = new Set([
     ...counted.filter(isWhole).map((one) => one.path),
-    ...(yield* wholeUnpaired(worktree, range, { commit, patches, blocks })),
+    ...(yield* wholeUnpaired(worktree, range, { commit, patches: patches.filter((patch) => rest.includes(patch.path)), blocks })),
   ])
   const unread = rest.filter((path) => !whole.has(path))
   const reviewed = unread.flatMap((path) => versionRead({ path, patches, marks: { own: marks[rangeMark(range.ref, path)], blocks } }))
   const sinceOne = (one: { readonly path: string; readonly reviewed: string }) =>
-    sinceOf(worktree, { ...one, commit })
+    sinceOf(worktree, { ...one, now: layerBlob(one.path) })
   return {
     read: range.files.filter((path) => byMark.has(path) || whole.has(path)),
     partly: counted.filter((one) => isPartly(one) && !whole.has(one.path)),

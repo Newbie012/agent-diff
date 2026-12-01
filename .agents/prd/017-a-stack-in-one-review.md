@@ -151,6 +151,19 @@ base on the command surface, the terminal and the page.
   Marks written by an older adiff are turned into blocks once, the first time a review reads them:
   each from the diff of its own commit, against that layer's start when the layer is still in the
   document, else against the commit's first parent.
+- **A file a layer deletes is read by its removed lines.** Its blob in the layer's diff is git's
+  zero blob, `0000000`, which `patch show --layer` gives and a mark records, so a mark on it holds
+  while the layer still deletes the file. Marking it records the lines it removes, so a rebuilt
+  stack that deletes the same lines reads it as read, and a mark an older adiff wrote with the zero
+  blob turns into those lines too. A deleted file whose mark did not hold had to be marked again
+  after every rebuild.
+- **Reading a stack's marks costs a diff per layer, not a git call per file.** A file's blob in a
+  layer comes from that layer's diff, `patch show --layer` reads only its own layer's range from
+  the stored document, and a command given `--worktree` works out the merge base of that worktree
+  alone, not of every worktree of the repository. Answers git gives about a commit or a blob by its
+  full name never change, so `adiff serve` keeps them for as long as it runs. On a stack of 21 pull
+  requests and 215 files, `layers show` took 2.9 s and `patch show --layer` 3.0 s; they take 0.9 s
+  and 0.4 s.
 - **A file read before says what changed since, in a stack too.** A file of a ranged layer that is
   not read but was read before, by a mark at another blob or by some of its blocks, has a version
   read: its own lapsed mark's blob, else the blob most of its read blocks were read in, which may
@@ -272,6 +285,8 @@ base on the command surface, the terminal and the page.
   sublayer; a file whose rebuild changed one of its two blocks is listed in `partly` with one of
   two read, and marking it reads it whole; unmarking a file read by its blocks takes it out.
 - A mark written by an older adiff reads the moved file as read once the stack is rebuilt.
+- A file a sublayer deletes, marked on the page, reads as read in that sublayer and in it again
+  after the stack is rebuilt, and a mark an older adiff wrote with the zero blob reads it too.
 - A file read in one sublayer that a rebuilt stack shows as renamed from a file the same sublayer
   removes, with lines of a read block changed, reads as read in its new sublayer.
 - A file read before and rebuilt with a new import path and one renamed name is listed in its

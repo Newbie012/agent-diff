@@ -19,7 +19,7 @@ const PLAIN_PATHS: ReadonlyArray<string> = ["-c", "core.quotepath=false"]
 const STAT = /(\d+) files? changed(?:, (\d+) insertions?\(\+\))?(?:, (\d+) deletions?\(-\))?/
 
 type Shape = {
-  readonly worktrees: (repo: string) => Effect.Effect<ReadonlyArray<Worktree>, NotARepository>
+  readonly worktrees: (repo: string, only?: string) => Effect.Effect<ReadonlyArray<Worktree>, NotARepository>
   readonly repoOf: (worktree: string) => Effect.Effect<string>
   readonly commonDirOf: (worktree: string) => Effect.Effect<string>
   readonly headOf: (worktree: string) => Effect.Effect<string>
@@ -130,6 +130,7 @@ type Caches = {
   readonly resolved: Cache.Cache<string, boolean>
   readonly repos: Cache.Cache<string, string>
   readonly shared: Cache.Cache<string, string>
+  readonly fixed: Map<string, string>
 }
 
 const toWorktree = Effect.fn("Git.toWorktree")(function* (
@@ -206,11 +207,14 @@ const seenAs = Effect.fn("Git.seenAs")(function* (
   return yield* toWorktree(caches, entry, base, path === opened)
 })
 
-const listWorktrees = Effect.fn("Git.worktrees")(function* (caches: Caches, repo: string) {
+const isAt = (only: string | undefined) => (entry: Entry) =>
+  only === undefined ? Effect.succeed(true) : Effect.map(settled(entry.path), (path) => path === only)
+
+const listWorktrees = Effect.fn("Git.worktrees")(function* (caches: Caches, repo: string, only?: string) {
   const porcelain = yield* gitOrEmpty(repo, ["worktree", "list", "--porcelain"])
   if (porcelain.trim().length === 0) return yield* new NotARepository({ path: repo })
   const base = yield* Cache.get(caches.baseName, repo)
-  const entries = readEntries(porcelain)
+  const entries = yield* Effect.filter(readEntries(porcelain), isAt(only), { concurrency: AT_ONCE })
   const opened = yield* settled(repo)
   const read = (entry: Entry) => seenAs(caches, entry, base, opened)
   return yield* Effect.forEach(entries, read, { concurrency: AT_ONCE })
@@ -435,11 +439,39 @@ const makeCaches = Effect.fn("Git.caches")(function* () {
   })
   const shared = yield* Cache.make({ capacity: CACHE_SIZE, timeToLive: FRESH_TTL, lookup: sharedCommit })
   const repos = yield* Cache.make({ capacity: CACHE_SIZE, timeToLive: NAME_TTL, lookup: askRepo })
-  return { baseName, mergeBase, parent, resolved, shared, repos } satisfies Caches
+  return { baseName, mergeBase, parent, resolved, shared, repos, fixed: new Map<string, string>() } satisfies Caches
 })
 
+const FULL_OBJECT = /^[0-9a-f]{40}$/
+
+const FIXED_KEPT = 50_000
+
+const remembered = (
+  fixed: Map<string, string>,
+  key: string,
+  find: Effect.Effect<Option.Option<string>>,
+): Effect.Effect<Option.Option<string>> => {
+  const known = fixed.get(key)
+  if (known !== undefined) return Effect.succeed(Option.some(known))
+  return Effect.tap(find, (found) =>
+    Effect.sync(() => {
+      if (Option.isSome(found) && fixed.size < FIXED_KEPT) fixed.set(key, found.value)
+    }),
+  )
+}
+
+const keptOnce = (caches: Caches) => (worktree: Worktree, blob: string) =>
+  FULL_OBJECT.test(blob)
+    ? remembered(caches.fixed, `blob${SPLIT}${worktree.path}${SPLIT}${blob}`, findKept(worktree, blob))
+    : findKept(worktree, blob)
+
+const commitOnce = (caches: Caches) => (path: string, ref: string) =>
+  FULL_OBJECT.test(ref)
+    ? remembered(caches.fixed, `commit${SPLIT}${path}${SPLIT}${ref}`, findCommit(path, ref))
+    : findCommit(path, ref)
+
 const shapeWith = (caches: Caches): Shape => ({
-  worktrees: (repo: string) => listWorktrees(caches, repo),
+  worktrees: (repo: string, only?: string) => listWorktrees(caches, repo, only),
   repoOf: (worktree: string) => Cache.get(caches.repos, worktree),
   commonDirOf: findCommonDir,
   realPathOf: settled,
@@ -449,7 +481,7 @@ const shapeWith = (caches: Caches): Shape => ({
   source: readSource,
   blob: readBlob,
   keep: keepContent,
-  kept: findKept,
+  kept: keptOnce(caches),
   between: readBetween,
   betweenUnpaired: readBetweenUnpaired,
   grep: readGrep,
@@ -464,7 +496,7 @@ const shapeWith = (caches: Caches): Shape => ({
   refs: readRefs,
   commits: (repo: string, branch: string, most: number) => readCommits(repo, branch, most),
   resolves: (repo: string, ref: string) => Cache.get(caches.resolved, `${repo}${SPLIT}${ref}`),
-  commitOf: findCommit,
+  commitOf: commitOnce(caches),
   fileAt: readFileAt,
   sharedWith: (repo: string, branch: string, ref: string) =>
     Cache.get(caches.shared, `${repo}${SPLIT}${branch}${SPLIT}${ref}`),
