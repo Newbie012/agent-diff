@@ -67,20 +67,27 @@ const FileOver = ({
   block: RenderedReview
   state: ReviewState
   file: RenderedReviewFile
-  getSince: (path: string) => SinceReview | undefined
+  getSince: (path: string, layer?: number | null) => SinceReview | undefined
   view: SinceView
 }) => {
   const ranged = getRangedLayer({ block, state }, file.path)
 
-  return ranged === undefined ? (
+  const since = (
     <FileSince
       cursor={state.isLayered ? state.cursor : null}
       getSince={getSince}
       path={file.path}
       view={view}
     />
+  )
+
+  return ranged === undefined ? (
+    since
   ) : (
-    <RangeBar layer={ranged} moved={block.moved.find((one) => one.address === ranged.address)} />
+    <>
+      <RangeBar layer={ranged} moved={block.moved.find((one) => one.address === ranged.address)} />
+      {since}
+    </>
   )
 }
 

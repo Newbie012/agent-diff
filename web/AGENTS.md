@@ -573,7 +573,10 @@ read; the page keeps them as `since` entries of that layer (`toLayerSince` in `s
 and asks `patch since --layer <address>` for their rows. Each entry's `changes` counts the places
 that only change imports, the names renamed one for one, and the rest; when every place is imports
 or renames, the mark's tooltip and the bar say so ("Only imports and renames: invite → invitation"),
-and marking the file reads it.
+and marking the file reads it. Over such a file the since bar sits under the layer's range bar, with
+its "Since review / Full diff" switch and `r`. A file the layer's `partly` also lists opens on its
+full diff, where its read blocks draw faint, since that is the diff its "N new" counts; the switch
+turns it to the change since the version read (`opensFull` in `use-since-files.ts`).
 
 ## Comments while an agent works
 

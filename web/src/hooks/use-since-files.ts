@@ -16,6 +16,8 @@ interface SinceInput {
   layer: number | null
   /** The selected file as the branch shows it, once its rows are in. */
   current: RenderedReviewFile | undefined
+  /** Files that open on their full diff until the reader picks: a stack's partly read files. */
+  opensFull?: (path: string) => boolean
 }
 
 type SinceMode = 'since' | 'full'
@@ -47,12 +49,24 @@ const canShow = (since: SinceReview | undefined, layer: number | null): since is
  * A file marked reviewed that changed since opens on that change: its rows from the reviewed
  * version to now. "Full diff" shows it against the base again; the choice is kept per file.
  */
-const useSinceFiles = ({ place, branch, since, selected, layer, current }: SinceInput) => {
-  const [full, setFull] = useState<ReadonlySet<string>>(new Set())
+const useSinceFiles = ({
+  place,
+  branch,
+  since,
+  selected,
+  layer,
+  current,
+  opensFull = () => false,
+}: SinceInput) => {
+  const [picked, setPicked] = useState<ReadonlyMap<string, SinceMode>>(new Map())
   const [loaded, setLoaded] = useState<ReadonlyMap<string, RenderedReviewFile | null>>(new Map())
   const asked = useRef(new Set<string>())
+
+  const isFull = (path: string) =>
+    (picked.get(path) ?? (opensFull(path) ? 'full' : 'since')) === 'full'
+
   const entry = since.find((one) => one.path === selected)
-  const isWanted = canShow(entry, layer) && current !== undefined && !full.has(selected)
+  const isWanted = canShow(entry, layer) && current !== undefined && !isFull(selected)
 
   useEffect(() => {
     if (!isWanted || asked.current.has(keyOf(entry, current.blob))) {
@@ -108,15 +122,13 @@ const useSinceFiles = ({ place, branch, since, selected, layer, current }: Since
       return null
     }
 
-    return full.has(path) ? 'full' : 'since'
+    return isFull(path) ? 'full' : 'since'
   }
 
   return {
     modeOf,
     setMode: (path: string, mode: SinceMode) => {
-      setFull(
-        (all) => new Set(mode === 'full' ? [...all, path] : [...all].filter((one) => one !== path)),
-      )
+      setPicked((all) => new Map([...all, [path, mode]]))
     },
     /** The rows to draw for a file: since review when that is its mode and they are in. */
     swap: (file: RenderedReviewFile) =>
@@ -214,6 +226,7 @@ export const useShownFiles = (
     selected,
     layer,
     current: isRanged ? stacked.fileFor(selected) : branchPicked,
+    opensFull: (path) => isRanged && open.partly.some((one) => one.path === path),
   })
 
   const branchFiles = outline.files.map((file) =>
