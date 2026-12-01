@@ -21,6 +21,7 @@ export type StackedCommit = {
   readonly message?: string
   readonly branch?: string
   readonly files: ReadonlyArray<StackedFile>
+  readonly removes?: ReadonlyArray<string>
 }
 
 export type ForcePush = {
@@ -116,6 +117,7 @@ export class BranchTestDriver {
     const commits: Array<string> = []
     await series([...pulls.entries()], async ([at, pull]) => {
       await series(pull.files, (file) => this.write(stack.worktree, file.path, file.lines))
+      await series(pull.removes ?? [], (path) => rm(join(stack.worktree, path), { force: true }))
       await this.commit(stack, `${pull.message ?? `pull request ${at + 1}`}, rebuilt`)
       commits.push(await this.getHead(stack))
       if (pull.branch !== undefined) await this.state.git(stack.worktree, ["branch", "-f", pull.branch])

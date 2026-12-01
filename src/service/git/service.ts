@@ -47,6 +47,12 @@ type Shape = {
     to: string,
     context: number,
   ) => Effect.Effect<string>
+  readonly betweenUnpaired: (
+    worktree: Worktree,
+    from: string,
+    to: string,
+    context: number,
+  ) => Effect.Effect<string>
   readonly defaultBranch: (repo: string) => Effect.Effect<string>
   readonly stackParent: (repo: string, branch: string) => Effect.Effect<string>
   readonly refs: (repo: string) => Effect.Effect<ReadonlyArray<string>>
@@ -261,6 +267,15 @@ const readBetween = Effect.fn("Git.between")(function* (
   return yield* gitOrEmpty(worktree.path, [...PLAIN_PATHS, "diff", `-U${context}`, from, to])
 })
 
+const readBetweenUnpaired = Effect.fn("Git.betweenUnpaired")(function* (
+  worktree: Worktree,
+  from: string,
+  to: string,
+  context: number,
+) {
+  return yield* gitOrEmpty(worktree.path, [...PLAIN_PATHS, "diff", "--no-renames", `-U${context}`, from, to])
+})
+
 const readGrep = Effect.fn("Git.grep")(function* (worktree: Worktree, term: string) {
   return yield* gitOrEmpty(worktree.path, [
     "grep",
@@ -436,6 +451,7 @@ const shapeWith = (caches: Caches): Shape => ({
   keep: keepContent,
   kept: findKept,
   between: readBetween,
+  betweenUnpaired: readBetweenUnpaired,
   grep: readGrep,
   generated: readGenerated,
   defaultBranch: (repo: string) => Cache.get(caches.baseName, repo),
