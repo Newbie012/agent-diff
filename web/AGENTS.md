@@ -463,7 +463,10 @@ places every thread at the head, so the diff of a ranged layer draws only the th
 (`layerAt` is the layer's `at`) and draws them at `layerLines`, the lines they were written on,
 with their gutter marks there; files mode draws them where adiff places them. A mark always names
 the layer (`file review --layer`) with the blob on screen, the file at the layer's ref, and reads
-only that layer's `read`, never a mark made in files mode. On somebody else's pull request a note
+only that layer's `read`, never a mark made in files mode. A file the layer's `partly` lists has
+blocks the reviewer already read, maybe before a rebuild or under another path: its rail row says
+"3 new" in place of its size, and its rows on the `lines` adiff names draw faint
+(`withReadBlocks` in `src/lib/read-blocks.ts`). On somebody else's pull request a note
 written there is held with `draft add --layer`, and only that layer's gutter marks it, at the
 `layerLines` `draft list` gives (`getLayerDrafts`). In the layers rail of a stack the header's "N of
 M reviewed" draws `review progress`'s `stack`: M is its `total`, a file once per layer that changes

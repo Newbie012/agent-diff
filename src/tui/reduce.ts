@@ -1,5 +1,6 @@
 import { Option } from "effect"
 import { anchorFor, type Patch, type Row } from "../domain/patch/index.ts"
+import type { StackReading } from "../review/index.ts"
 import { type Action } from "./command.ts"
 import { gapNumbered, gapRowSet, shownOf } from "./gaps.ts"
 import { searchCommands, searchGlossary } from "./match.ts"
@@ -887,7 +888,7 @@ type LayersTold = {
   readonly stale: boolean
   readonly summary?: string
   readonly stack?: TuiState["stack"]
-  readonly rangeRead?: TuiState["rangeRead"]
+  readonly rangeRead?: StackReading
   readonly moved?: TuiState["moved"]
   readonly stackEnd?: TuiState["stackEnd"]
 }
@@ -895,9 +896,12 @@ type LayersTold = {
 const ticketsKept = (state: TuiState, told: LayersTold): ReadonlyArray<number> =>
   state.shutTickets.filter((number) => (told.tickets ?? []).some((one) => one.number === number))
 
-const stackTold = (told: LayersTold): Pick<TuiState, "stack" | "rangeRead" | "moved" | "stackEnd"> => ({
+const stackTold = (
+  told: LayersTold,
+): Pick<TuiState, "stack" | "rangeRead" | "rangePartly" | "moved" | "stackEnd"> => ({
   stack: told.stack ?? [],
-  rangeRead: told.rangeRead ?? [],
+  rangeRead: told.rangeRead?.read ?? [],
+  rangePartly: told.rangeRead?.partly ?? [],
   moved: told.moved ?? [],
   stackEnd: told.stackEnd,
 })
@@ -1099,7 +1103,8 @@ export const withNotice = (state: TuiState, notice: string): TuiState => ({
   notice,
 })
 
-export const withRangeRead = (state: TuiState, rangeRead: TuiState["rangeRead"]): TuiState => ({
+export const withRangeRead = (state: TuiState, reading: StackReading): TuiState => ({
   ...state,
-  rangeRead,
+  rangeRead: reading.read,
+  rangePartly: reading.partly,
 })

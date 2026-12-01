@@ -173,7 +173,9 @@ base on the command surface, the terminal and the page.
   only the threads written in it, at their `layerLines`, sends a new comment with `--layer`, and
   marks a file with `file review --layer` at the blob on screen, the file's blob at the layer's
   `ref`. On somebody else's pull request a note written there is held with `draft add --layer`, and
-  that layer's gutter marks it at its `layerLines`; no other layer's diff marks it.
+  that layer's gutter marks it at its `layerLines`; no other layer's diff marks it. Each `partly`
+  entry also names the `lines` of its blocks already read, `new` and `old`, in that layer's diff;
+  the page draws those rows faint and the rail names the file's new blocks, `3 new`.
 - **Files mode is the branch's diff.** In a stacked review the file tree and its comments work on
   the branch's base-to-head diff exactly as they do without layers: `patch show` without `--layer`
   answers that diff with no row tagged with a layer.
@@ -215,6 +217,10 @@ base on the command surface, the terminal and the page.
   held for the agent with the `hold` preference keeps its layer the same way, and is sent with it.
 - **`m` marks the file read in the ranged layer that is open,** as `file review --layer` does, and
   the rail marks it read there and nowhere else.
+- **A partly read file says how much of it is new.** The rail follows its name with `3 new`, the
+  blocks of that layer's diff of it not yet read, and its diff draws the blocks already read as
+  [quiet lines](CONTEXT.md#quiet-line): in place, in faint ink with no wash, so the new blocks stand
+  out and the read ones still give them their place in the file. `m` reads the rest.
 
 ### Deferred decisions
 
@@ -251,6 +257,8 @@ base on the command surface, the terminal and the page.
   sublayer; a file whose rebuild changed one of its two blocks is listed in `partly` with one of
   two read, and marking it reads it whole; unmarking a file read by its blocks takes it out.
 - A mark written by an older adiff reads the moved file as read once the stack is rebuilt.
+- A partly read file is followed by its count of new blocks in the terminal's rail, its read block
+  draws without the colours of code there, and `layers show` names that block's lines.
 - A stack of branches gets the stack's bottom as its base, and a base set with `adiff base set`
   wins.
 - Each refusal (`MixedLayers`, `StackGap`, a `ref` that does not resolve) names the layer.

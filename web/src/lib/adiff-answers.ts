@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 
+import { partlySchema } from './read-blocks.ts'
 import type { LayerFields, ReviewLayer, ReviewThread, ReviewTicket } from './view-types.ts'
 
 const standSchema = v.picklist(['filed', 'waiting', 'answered', 'asked', 'settled', 'gone'])
@@ -31,6 +32,8 @@ const layerSchema = v.object({
     [],
   ),
   read: v.optional(v.array(v.string()), []),
+  /** In a stack, a file some of whose blocks are read, with the lines of those blocks. */
+  partly: v.optional(v.array(partlySchema), []),
   vanished: v.optional(v.array(v.string()), []),
   /** The added and removed lines inside the layer's own spans, as adiff counts them. */
   added: v.number(),

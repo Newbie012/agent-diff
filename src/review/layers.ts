@@ -117,6 +117,11 @@ export type ReportedLayer = {
   readonly stand?: ThreadStand
 }
 
+export type StackReading = {
+  readonly read: ReadonlyArray<ReadonlyArray<string>>
+  readonly partly: ReadonlyArray<ReadonlyArray<PartlyRead>>
+}
+
 export type StackProgress = {
   readonly read: number
   readonly total: number
@@ -923,7 +928,7 @@ export const readInRanges = Effect.fn("Review.Layers.readInRanges")(function* (
   const store = yield* Store
   const current = yield* store.state(reading.worktree.path)
   const found = yield* rangesRead(reading.worktree, layers, current.rangeMarks, undefined)
-  return found.map((one) => one.read)
+  return { read: found.map((one) => one.read), partly: found.map((one) => one.partly) } satisfies StackReading
 })
 
 export const stackProgress = Effect.fn("Review.Layers.stackProgress")(function* (reading: BranchReading) {

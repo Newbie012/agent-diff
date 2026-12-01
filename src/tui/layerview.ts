@@ -61,13 +61,19 @@ const shortDir = (dir: string, room: number): string => {
   return `${clip(last, Math.max(1, room - 1))}/`
 }
 
+const newBlocks = (state: TuiState, layerIndex: number, path: string): string => {
+  const partly = (state.rangePartly[layerIndex] ?? []).find((one) => one.path === path)
+  return partly === undefined ? "" : ` ${partly.total - partly.read} new`
+}
+
 const fileRow = (state: TuiState, layerIndex: number, at: number, room: number): LayerRow => {
   const path = state.patches[at]?.path ?? ""
   const name = path.split("/").at(-1) ?? path
+  const fresh = newBlocks(state, layerIndex, path)
   return {
     index: layerIndex,
     kind: "file",
-    text: clip(name, room),
+    text: `${clip(name, Math.max(1, room - fresh.length))}${fresh}`,
     lead: false,
     fileIndex: at,
     reviewed: readIn(state, layerIndex, at),

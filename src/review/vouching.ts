@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect"
-import { parsePatches, type Patch } from "../domain/patch/index.ts"
+import { lineOn, parsePatches, type Patch, type Row, type Side } from "../domain/patch/index.ts"
 import { holdsRow, placedPatch, sideOf, type Placed, type Span } from "../domain/layers/index.ts"
-import { blocksOf, isVouched, partOf, sameBlob, vouch, type Vouches } from "../domain/review/index.ts"
+import { blocksOf, rowsRead, isVouched, partOf, sameBlob, vouch, type Vouches } from "../domain/review/index.ts"
 import { AT_ONCE, Git, NO_CONTENT, type Worktree } from "../service/git/index.ts"
 import { Store, type BranchState } from "../service/store/index.ts"
 import { NotVouched, UnknownFile, VouchedVersionGone } from "./error.ts"
@@ -142,10 +142,16 @@ export type MarkedRange = {
   readonly files: ReadonlyArray<string>
 }
 
+export type ReadLines = {
+  readonly new: ReadonlyArray<number>
+  readonly old: ReadonlyArray<number>
+}
+
 export type PartlyRead = {
   readonly path: string
   readonly read: number
   readonly total: number
+  readonly lines: ReadLines
 }
 
 export type RangeRead = {
@@ -312,12 +318,24 @@ export const toggleInRange = Effect.fn("Review.Vouch.toggleInRange")(function* (
   } satisfies VouchReport
 })
 
+const linesOn = (rows: ReadonlyArray<Row>, side: Side): ReadonlyArray<number> =>
+  rows.flatMap((row) => Option.toArray(lineOn(row, side)))
+
+const readLinesIn = (patch: Patch, blocks: Blocks): ReadLines => {
+  const read = [...rowsRead(patch.hunks, (key) => Object.hasOwn(blocks, key))]
+  return {
+    new: linesOn(read.filter((row) => row.kind === "added"), "new"),
+    old: linesOn(read.filter((row) => row.kind === "removed"), "old"),
+  }
+}
+
 const countedBlocks = (patches: ReadonlyArray<Patch>, paths: ReadonlyArray<string>, blocks: Blocks) =>
-  paths.flatMap((path) => {
+  paths.flatMap((path): ReadonlyArray<PartlyRead> => {
     const patch = patches.find((one) => one.path === path)
     if (patch === undefined) return []
     const own = blocksOf(patch)
-    return [{ path, read: own.filter((block) => Object.hasOwn(blocks, block)).length, total: own.length }]
+    const read = own.filter((block) => Object.hasOwn(blocks, block)).length
+    return [{ path, read, total: own.length, lines: readLinesIn(patch, blocks) }]
   })
 
 const isWhole = (counted: PartlyRead): boolean => counted.total > 0 && counted.read === counted.total

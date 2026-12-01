@@ -4,6 +4,7 @@ import type {
   BranchSummary,
   Match,
   Moved,
+  PartlyRead,
   ReportedLayer,
   ReportedRemark,
   ReportedTicket,
@@ -157,6 +158,7 @@ export type TuiState = {
   readonly branchPatches: ReadonlyArray<Patch>
   readonly stack: ReadonlyArray<ReadonlyArray<Patch>>
   readonly rangeRead: ReadonlyArray<ReadonlyArray<string>>
+  readonly rangePartly: ReadonlyArray<ReadonlyArray<PartlyRead>>
   readonly moved: ReadonlyArray<Moved>
   readonly stackEnd: StackEnd | undefined
   readonly patchIndex: number
@@ -293,6 +295,7 @@ const noLayers = {
   layersStale: false,
   stack: [] as ReadonlyArray<ReadonlyArray<Patch>>,
   rangeRead: [] as ReadonlyArray<ReadonlyArray<string>>,
+  rangePartly: [] as ReadonlyArray<ReadonlyArray<PartlyRead>>,
   moved: [] as ReadonlyArray<Moved>,
   stackEnd: undefined as StackEnd | undefined,
   summary: "",

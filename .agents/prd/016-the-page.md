@@ -163,7 +163,10 @@ everything it tells an agent to run is an adiff command.
   layer's blob. A note held for the author there is `draft add --layer`, marked at its `layerLines`
   from `draft list`. In the layers rail of a stack the header's "N of M reviewed" draws
   `review progress`'s `stack`, `read` of `total`; files mode draws `reviewed` of `total`. Files
-  mode asks `patch show` without `--layer` as before.
+  mode asks `patch show` without `--layer` as before. A file a layer's `partly` lists is partly
+  read: its row in the rail says how many of its blocks are new, `total` less `read`, and its
+  rows on the `lines` `partly` names draw faint, as quiet lines do. `layers show` is read again
+  after every mark, so the cached diff never has to change for them.
   `moved` and `stackEnd` from `layers show` reach the reviewer as the rail's notice
   ([PRD 017](017-a-stack-in-one-review.md)).
 - **A request the browser closes is not a server error.** The page answers it with nothing and
