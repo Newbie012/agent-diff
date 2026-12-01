@@ -22,12 +22,12 @@ const FileSince = ({
 }: {
   path: string
   view: SinceView
-  getSince: (path: string) => SinceReview | undefined
+  getSince: (path: string, layer?: number | null) => SinceReview | undefined
   /** The cursor in the layers rail, else null. */
   cursor: string | null
 }) => {
   const layer = cursor === null ? null : getLayerAt(cursor)
-  const told = getSince(path)
+  const told = getSince(path, layer)
   // Only the layers whose part changed read the file as changed since review.
   const since = told !== undefined && isChangedIn(told, layer) ? told : undefined
 

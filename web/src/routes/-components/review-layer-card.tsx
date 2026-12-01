@@ -8,7 +8,7 @@ import type { RenderedReview, RenderedReviewFile, ReviewLayer } from '@/lib/view
 
 import { NoteGlyph } from './layer-note'
 import { shortCount } from './line-counts'
-import { SinceMark, StatusMark } from './review-tree-marks'
+import { getFileNews, NewBlocks, SinceMark, StatusMark } from './review-tree-marks'
 import { OpenMark, StandMark } from './stand-mark'
 
 type LayerPart = ReviewLayer['parts'][number]
@@ -205,8 +205,7 @@ const FileRow = ({ path, props }: { path: string; props: FilesProps }) => {
   const layer = props.block.layers[props.group.index]
   const threads = getPartMark(layer, path)
   const file = props.files.get(path)
-  const since = isRead ? undefined : props.block.since.find((one) => one.path === path)
-  const partly = isRead ? undefined : layer?.partly.find((one) => one.path === path)
+  const { since, partly } = getFileNews({ block: props.block, layer, path, isRead })
   const hasNote = layer !== undefined && getFileNotes(layer, path).length > 0
   const isCursor = props.cursor === key
 
@@ -240,14 +239,7 @@ const FileRow = ({ path, props }: { path: string; props: FilesProps }) => {
           <Check aria-hidden className='size-3 shrink-0 text-success' strokeWidth={3} />
         ) : null}
         {since === undefined ? null : <SinceMark since={since} />}
-        {partly === undefined ? null : (
-          <span
-            className='shrink-0 text-subtle tabular-nums'
-            title={`${String(partly.read)} of ${String(partly.total)} blocks already read`}
-          >
-            {`${String(partly.total - partly.read)} new`}
-          </span>
-        )}
+        <NewBlocks partly={partly} />
         {isRead || since !== undefined || partly !== undefined ? null : (
           <RowSize file={file} part={layer?.parts.find((one) => one.path === path)} />
         )}

@@ -106,6 +106,8 @@ export const reviewSinceSchema = v.object({
   /** The version marked reviewed, and the version now: together they name the diff. */
   reviewed: v.string(),
   blob: v.string(),
+  /** In a stack, the layer the file was read in. */
+  layer: v.optional(v.string()),
 })
 
 export const reviewActSchema = v.object({

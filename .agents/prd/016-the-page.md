@@ -166,7 +166,9 @@ everything it tells an agent to run is an adiff command.
   mode asks `patch show` without `--layer` as before. A file a layer's `partly` lists is partly
   read: its row in the rail says how many of its blocks are new, `total` less `read`, and its
   rows on the `lines` `partly` names draw faint, as quiet lines do. `layers show` is read again
-  after every mark, so the cached diff never has to change for them.
+  after every mark, so the cached diff never has to change for them. A layer's `since` lists its
+  files read before, which open on `patch since --layer` as a branch's file opens on `patch since`,
+  and whose tooltip says when their `changes` are only imports and renames.
   `moved` and `stackEnd` from `layers show` reach the reviewer as the rail's notice
   ([PRD 017](017-a-stack-in-one-review.md)).
 - **A request the browser closes is not a server error.** The page answers it with nothing and

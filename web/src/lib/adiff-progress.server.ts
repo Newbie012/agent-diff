@@ -30,7 +30,7 @@ const progressSchema = v.object({
 const NO_SINCE = new Set(['NotVouched', 'VouchedVersionGone'])
 
 /** One file's diff from the version marked reviewed, or null when adiff has no such version. */
-const getSince = async (address: Address, file: string) => {
+const getSince = async (address: Address, file: string, layer?: string) => {
   try {
     const answer = await runAdiff([
       'patch',
@@ -40,6 +40,7 @@ const getSince = async (address: Address, file: string) => {
       file,
       '--context',
       'all',
+      ...(layer === undefined ? [] : ['--layer', layer]),
     ])
 
     return v.parse(v.object({ file: patchFileSchema }), answer).file

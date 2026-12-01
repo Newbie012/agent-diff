@@ -147,6 +147,17 @@ base on the command surface, the terminal and the page.
   by its mark. Marks written by an older adiff are turned into blocks once, the first time a
   review reads them: each from the diff of its own commit, against that layer's start when the
   layer is still in the document, else against the commit's first parent.
+- **A file read before says what changed since, in a stack too.** A file of a ranged layer that is
+  not read but was read before, by a mark at another blob or by some of its blocks, has a version
+  read: its own lapsed mark's blob, else the blob most of its read blocks were read in, which may
+  be the file under another path or commit. The layer's `since` lists it with `reviewed`, that
+  blob, `added`, `removed`, `places` and `kept`, as `review progress` does for the branch, and
+  `changes`: how many of those places only change imports (`imports`), the names swapped one for
+  one where a place only renames (`renamed`, each `from` and `to`), and how many places are neither
+  (`other`). `patch since --file <path> --layer <address>` answers the diff from that version to
+  the file in the layer, as `patch since` does for the branch. A file whose changes are only
+  imports and renames is one key from read: the terminal's rail says `renamed` or `imports` in
+  place of `3 new`, the page's mark says which names changed, and `m` reads it.
 - **Progress counts a stack per layer.** In a stacked review `review progress` adds `stack`: its
   `total` is one entry per file per ranged layer, summed over the layers, and its `read` is how many
   of those entries are marked read now. `reviewed`, `changed` and `total` stay the branch's files in
@@ -257,6 +268,9 @@ base on the command surface, the terminal and the page.
   sublayer; a file whose rebuild changed one of its two blocks is listed in `partly` with one of
   two read, and marking it reads it whole; unmarking a file read by its blocks takes it out.
 - A mark written by an older adiff reads the moved file as read once the stack is rebuilt.
+- A file read before and rebuilt with a new import path and one renamed name is listed in its
+  sublayer's `since` with one place of imports and that rename, `patch since --layer` answers the
+  diff from the version read, and the terminal's rail says `imports, renamed` beside it.
 - A partly read file is followed by its count of new blocks in the terminal's rail, its read block
   draws without the colours of code there, and `layers show` names that block's lines.
 - A stack of branches gets the stack's bottom as its base, and a base set with `adiff base set`

@@ -1,5 +1,5 @@
 import type { ProseAnchor } from "../domain/layers/index.ts"
-import type { ReportedTicket } from "../review/index.ts"
+import type { ReportedTicket, StackSince } from "../review/index.ts"
 import { CONTEXT_STEPS, isReviewed, layerFiles, layerHolds, readIn } from "./files.ts"
 import { treeWidth } from "./layout.ts"
 import { standMark } from "./marks.ts"
@@ -61,7 +61,18 @@ const shortDir = (dir: string, room: number): string => {
   return `${clip(last, Math.max(1, room - 1))}/`
 }
 
+const onlyMechanical = (since: StackSince | undefined): string => {
+  if (since === undefined || since.changes.other > 0) return ""
+  const said = [
+    ...(since.changes.imports > 0 ? ["imports"] : []),
+    ...(since.changes.renamed.length > 0 ? ["renamed"] : []),
+  ]
+  return said.length === 0 ? "" : ` ${said.join(", ")}`
+}
+
 const newBlocks = (state: TuiState, layerIndex: number, path: string): string => {
+  const mechanical = onlyMechanical((state.rangeSince[layerIndex] ?? []).find((one) => one.path === path))
+  if (mechanical.length > 0) return mechanical
   const partly = (state.rangePartly[layerIndex] ?? []).find((one) => one.path === path)
   return partly === undefined ? "" : ` ${partly.total - partly.read} new`
 }

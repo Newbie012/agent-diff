@@ -217,16 +217,21 @@ const getReviewFile = async (
 /** One file from the version marked reviewed to now, drawn as the branch's files are. */
 const getSinceFile = async (
   address: Address,
-  { path: file, reviewed, blob }: { path: string; reviewed: string; blob: string },
+  {
+    path: file,
+    reviewed,
+    blob,
+    layer,
+  }: { path: string; reviewed: string; blob: string; layer?: string | undefined },
 ) => {
-  const key = `${address.repo}|${address.branch}|${file}|since|${reviewed}|${blob}`
+  const key = `${address.repo}|${address.branch}|${file}|since|${reviewed}|${blob}|${layer ?? ''}`
   const kept = rendered.get(key)
 
   if (kept !== undefined) {
     return kept
   }
 
-  const found = await getSince(address, file)
+  const found = await getSince(address, file, layer)
   const shas = { head: keptPatch(address)?.head ?? '', mergeBase: reviewed }
 
   return found === null

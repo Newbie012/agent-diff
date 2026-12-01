@@ -21,7 +21,7 @@ export type {
   ThreadTurn,
 } from "./threads.ts"
 export type { AcceptRequest, Remark as ReportedRemark, RemarkState } from "./remarks.ts"
-export type { Marking, PartlyRead, ProgressReport, SinceReview, VouchReport } from "./vouching.ts"
+export type { Marking, PartlyRead, ProgressReport, SinceReview, StackSince, VouchReport } from "./vouching.ts"
 export type { LayersReport, ReportedLayer, StackProgress, StackReading } from "./layers.ts"
 export type { Moved, StackEnd } from "./stack.ts"
 export type { ReportedTicket } from "./tickets.ts"

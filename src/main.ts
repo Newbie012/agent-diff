@@ -460,9 +460,13 @@ const patchShow = Effect.fn("Main.patchShow")(function* (options: Options) {
 
 const patchSince = Effect.fn("Main.patchSince")(function* (options: Options) {
   const based = yield* Branch.basedAt(yield* required(options, "worktree"), options["base"])
-  const shown = yield* Vouch.since(based, yield* required(options, "file"), {
-    context: yield* around(options, "context"),
-  })
+  const showing: Pick<Showing, "context"> = { context: yield* around(options, "context") }
+  const layer = options["layer"]
+  if (layer !== undefined) {
+    yield* answer(options, { file: yield* Layers.sinceAt(based, layer, yield* required(options, "file"), showing) })
+    return
+  }
+  const shown = yield* Vouch.since(based, yield* required(options, "file"), showing)
   const file = yield* Layers.tagSince(based.worktree, shown)
   yield* answer(options, { file })
 })

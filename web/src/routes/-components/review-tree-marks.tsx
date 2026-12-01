@@ -2,7 +2,7 @@ import { ArrowRight, Copy, Minus, Plus } from 'lucide-react'
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import type { RenderedReviewFile } from '@/lib/view-types'
+import type { LayerPartly, RenderedReview, RenderedReviewFile, ReviewLayer } from '@/lib/view-types'
 
 const STATUS_MARKS = {
   added: { Icon: Plus, label: () => 'New file', tone: 'text-sign-add' },
@@ -49,5 +49,36 @@ const KindMarks = ({ file }: { file: RenderedReviewFile }) =>
     </Tooltip>
   ))
 
+/** What a file not read yet in this layer has to say: changed since review, or partly read. */
+const getFileNews = ({
+  block,
+  layer,
+  path,
+  isRead,
+}: {
+  block: RenderedReview
+  layer: ReviewLayer | undefined
+  path: string
+  isRead: boolean
+}) => {
+  const sinces = layer?.range ? layer.since : block.since
+
+  return {
+    since: isRead ? undefined : sinces.find((one) => one.path === path),
+    partly: isRead ? undefined : layer?.partly.find((one) => one.path === path),
+  }
+}
+
+/** A partly read file's new blocks, "3 new", with how many of them are read in its tooltip. */
+const NewBlocks = ({ partly }: { partly: LayerPartly | undefined }) =>
+  partly === undefined ? null : (
+    <span
+      className='shrink-0 text-subtle tabular-nums'
+      title={`${String(partly.read)} of ${String(partly.total)} blocks already read`}
+    >
+      {`${String(partly.total - partly.read)} new`}
+    </span>
+  )
+
 export { SinceMark } from './since-mark'
-export { KindMarks, StatusMark }
+export { getFileNews, KindMarks, NewBlocks, StatusMark }

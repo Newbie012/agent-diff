@@ -3,7 +3,7 @@ import { useNow } from '@/hooks/use-now'
 import { cn } from '@/lib/utils'
 import type { SinceReview } from '@/lib/view-types'
 
-import { getSinceSaid, SinceGlyph } from './since-mark'
+import { getMechanicalSaid, getSinceSaid, SinceGlyph } from './since-mark'
 
 type SinceMode = 'since' | 'full'
 
@@ -58,7 +58,7 @@ const SinceBar = ({
         <SinceGlyph />
         <span className='font-medium whitespace-nowrap text-foreground'>Changed since review</span>
         <span className='truncate max-md:basis-full max-md:ps-4.5 max-md:whitespace-normal'>
-          {getSinceSaid(since, now)}
+          {[getSinceSaid(since, now), getMechanicalSaid(since)].filter(Boolean).join(' · ')}
         </span>
       </span>
       {mode === null ? null : <ModeSwitch mode={mode} onMode={onMode} />}

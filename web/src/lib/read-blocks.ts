@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-import type { LayerPartly, RenderedReviewFile, RenderedRow } from './view-types.ts'
+import type { LayerPartly, RenderedReviewFile, RenderedRow, SinceReview } from './view-types.ts'
 
 /** A partly read file in `layers show`: its blocks read and in all, and the lines read ones hold. */
 const partlySchema = v.object({
@@ -8,6 +8,35 @@ const partlySchema = v.object({
   read: v.number(),
   total: v.number(),
   lines: v.object({ new: v.array(v.number()), old: v.array(v.number()) }),
+})
+
+/** A file of a stack read before, as `layers show` names it under the layer's `since`. */
+const stackSinceSchema = v.object({
+  path: v.string(),
+  reviewed: v.string(),
+  added: v.number(),
+  removed: v.number(),
+  places: v.number(),
+  kept: v.boolean(),
+  changes: v.object({
+    imports: v.number(),
+    renamed: v.array(v.object({ from: v.string(), to: v.string() })),
+    other: v.number(),
+  }),
+})
+
+type StackSince = v.InferOutput<typeof stackSinceSchema>
+
+/** A stacked layer's address, and its since entries as the page keeps every since entry. */
+const toLayerSince = (since: StackSince[], layer: { address: string; index: number }) => ({
+  address: layer.address,
+  since: since.map((one): SinceReview => ({
+    ...one,
+    at: '',
+    deleted: false,
+    layers: [layer.index + 1],
+    layer: layer.address,
+  })),
 })
 
 const isReadRow = (row: RenderedRow, lines: LayerPartly['lines']) =>
@@ -41,4 +70,4 @@ const withReadBlocks = (file: RenderedReviewFile, partly: LayerPartly | undefine
   return marked
 }
 
-export { partlySchema, withReadBlocks }
+export { partlySchema, stackSinceSchema, toLayerSince, withReadBlocks }

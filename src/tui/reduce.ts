@@ -896,15 +896,21 @@ type LayersTold = {
 const ticketsKept = (state: TuiState, told: LayersTold): ReadonlyArray<number> =>
   state.shutTickets.filter((number) => (told.tickets ?? []).some((one) => one.number === number))
 
+const NOTHING_READ: StackReading = { read: [], partly: [], since: [] }
+
 const stackTold = (
   told: LayersTold,
-): Pick<TuiState, "stack" | "rangeRead" | "rangePartly" | "moved" | "stackEnd"> => ({
-  stack: told.stack ?? [],
-  rangeRead: told.rangeRead?.read ?? [],
-  rangePartly: told.rangeRead?.partly ?? [],
-  moved: told.moved ?? [],
-  stackEnd: told.stackEnd,
-})
+): Pick<TuiState, "stack" | "rangeRead" | "rangePartly" | "rangeSince" | "moved" | "stackEnd"> => {
+  const reading = told.rangeRead ?? NOTHING_READ
+  return {
+    stack: told.stack ?? [],
+    rangeRead: reading.read,
+    rangePartly: reading.partly,
+    rangeSince: reading.since,
+    moved: told.moved ?? [],
+    stackEnd: told.stackEnd,
+  }
+}
 
 const laidOver = (state: TuiState, told: LayersTold, anew: boolean): TuiState => ({
   ...state,
@@ -1107,4 +1113,5 @@ export const withRangeRead = (state: TuiState, reading: StackReading): TuiState 
   ...state,
   rangeRead: reading.read,
   rangePartly: reading.partly,
+  rangeSince: reading.since,
 })
