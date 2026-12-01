@@ -138,7 +138,8 @@ base on the command surface, the terminal and the page.
   and may change one test of forty. A mark keyed by commit, path and blob lapsed on all three: a
   reviewer who had read 104 of 231 entries came back to 25 of 216 after a refactor that changed no
   behavior. So marking a file in a ranged layer also records every block of that layer's diff of
-  the file, by its text and the line above it, and unmarking it forgets them. A file in a ranged
+  the file, by its text and the line above it, with the blob it was read in, and unmarking it
+  forgets them. A file in a ranged
   layer reads as read while its blob mark holds, or when every block of its diff in that layer has
   been read, in any layer, file or commit. When some blocks are read and others are not, the layer's
   `partly` lists the file with `read` and `total` blocks, so a client can say `3 of 12 blocks new`,

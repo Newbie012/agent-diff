@@ -221,6 +221,11 @@ const blocksMarked = Effect.fn("Review.Vouch.blocksMarked")(function* (
   })
 })
 
+const readAt =
+  (blob: string) =>
+  (blocks: ReadonlyArray<string>): ReadonlyArray<readonly [string, string]> =>
+    blocks.map((block) => [block, blob] as const)
+
 const blocksFromMarks = Effect.fn("Review.Vouch.blocksFromMarks")(function* (
   worktree: Worktree,
   marks: Readonly<Record<string, string>>,
@@ -232,7 +237,8 @@ const blocksFromMarks = Effect.fn("Review.Vouch.blocksFromMarks")(function* (
   const starts = new Map(yield* Effect.forEach(refs, startOf, { concurrency: AT_ONCE }))
   const blocksOfOne = ([key, blob]: readonly [string, string]) => {
     const { ref, path } = markedPath(key)
-    return blocksMarked(worktree, { path, blob, start: starts.get(ref) ?? Option.none() }, empty)
+    const found = blocksMarked(worktree, { path, blob, start: starts.get(ref) ?? Option.none() }, empty)
+    return Effect.map(found, readAt(blob))
   }
   return (yield* Effect.forEach(Object.entries(marks), blocksOfOne, { concurrency: AT_ONCE })).flat()
 })
@@ -245,9 +251,7 @@ export const blocksRead = Effect.fn("Review.Vouch.blocksRead")(function* (
   const state = yield* store.state(worktree.path)
   if (state.readBlocks !== undefined) return state.readBlocks
   if (Object.keys(state.rangeMarks).length === 0) return {}
-  const at = yield* now
-  const found = yield* blocksFromMarks(worktree, state.rangeMarks, stack)
-  const turned: Blocks = Object.fromEntries(found.map((block) => [block, at]))
+  const turned: Blocks = Object.fromEntries(yield* blocksFromMarks(worktree, state.rangeMarks, stack))
   yield* store.changeState(worktree.path, (was) => (was.readBlocks === undefined ? { ...was, readBlocks: turned } : was))
   return turned
 })
@@ -259,13 +263,12 @@ type Remembering = {
   readonly key: string
   readonly blob: string
   readonly own: ReadonlyArray<string>
-  readonly at: string
 }
 
 const remembered = (was: BranchState, mark: Remembering): BranchState => ({
   ...was,
   rangeMarks: { ...was.rangeMarks, [mark.key]: mark.blob },
-  readBlocks: { ...was.readBlocks, ...Object.fromEntries(mark.own.map((block) => [block, mark.at])) },
+  readBlocks: { ...was.readBlocks, ...Object.fromEntries(mark.own.map((block) => [block, mark.blob])) },
 })
 
 const forgotten = (was: BranchState, key: string, own: ReadonlyArray<string>): BranchState => {
@@ -297,9 +300,8 @@ export const toggleInRange = Effect.fn("Review.Vouch.toggleInRange")(function* (
   const key = rangeMark(range.ref, file)
   const before = yield* store.state(worktree.path)
   const readNow = sameBlob(before.rangeMarks[key], blob) || isReadByBlocks(own, blocks)
-  const at = yield* now
   yield* store.changeState(worktree.path, (was) =>
-    readNow ? forgotten(was, key, own) : remembered(was, { key, blob, own, at }),
+    readNow ? forgotten(was, key, own) : remembered(was, { key, blob, own }),
   )
   const current = yield* store.state(worktree.path)
   const files = reading.patches.map((one) => ({ path: one.path, blob: one.blob }))
