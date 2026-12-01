@@ -90,6 +90,7 @@ export class BranchTestDriver {
     const commits: Array<string> = []
     await series([...pulls.entries()], async ([at, pull]) => {
       await series(pull.files, (file) => this.write(branch.worktree, file.path, file.lines))
+      await series(pull.removes ?? [], (path) => rm(join(branch.worktree, path), { force: true }))
       await this.commit(branch, pull.message ?? `pull request ${at + 1}`)
       commits.push(await this.getHead(branch))
       if (pull.branch !== undefined) await this.state.git(branch.worktree, ["branch", pull.branch])

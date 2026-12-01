@@ -118,12 +118,10 @@ export const basedAt = Effect.fn("Review.Branch.basedAt")(function* (
 ) {
   const git = yield* Git
   const asked = yield* git.realPathOf(worktreePath)
-  const worktrees = yield* git.worktrees(asked)
-  const paths = yield* Effect.forEach(worktrees, (entry) => git.realPathOf(entry.path))
-  const at = paths.indexOf(asked)
-  const found = worktrees[at]
+  const [found] = yield* git.worktrees(asked, asked)
   if (found === undefined) {
-    return yield* new UnknownWorktree({ worktree: asked, known: worktrees.map((entry) => entry.path) })
+    const known = yield* git.worktrees(asked)
+    return yield* new UnknownWorktree({ worktree: asked, known: known.map((entry) => entry.path) })
   }
   const repo = yield* git.repoOf(found.path)
   return yield* basedOn(repo, found, base)
