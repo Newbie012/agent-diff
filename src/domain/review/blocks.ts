@@ -1,46 +1,74 @@
 import { createHash } from "node:crypto"
-import type { Hunk, Patch, Row } from "../patch/index.ts"
+import type { Patch } from "../patch/index.ts"
+
+export type BlockRow = { readonly kind: string; readonly text: string }
+
+export type BlockHunk = { readonly rows: ReadonlyArray<BlockRow> }
+
+export type Block = { readonly key: string; readonly rows: ReadonlyArray<BlockRow> }
 
 type Changed = "added" | "removed"
 
-type Open = { readonly side: Changed; readonly above: string; readonly lines: Array<string> }
+type Open = { readonly side: Changed; readonly above: string; readonly lines: Array<string>; readonly rows: Array<BlockRow> }
 
-type Walk = { above: { added: string; removed: string }; open: Open | undefined; found: Array<string> }
+type Walk = { above: { added: Array<string>; removed: Array<string> }; open: Open | undefined; found: Array<Block> }
+
+const LOOK_UP = 3
 
 const plain = (text: string): string => text.trim().replace(/\s+/g, " ")
 
-const fingerprint = (block: Open): string =>
+const keyOf = (block: Open): string =>
   createHash("sha1")
     .update([block.side, block.above, ...block.lines].join("\n"))
     .digest("hex")
     .slice(0, 20)
 
 const close = (walk: Walk): void => {
-  if (walk.open !== undefined) walk.found.push(fingerprint(walk.open))
+  if (walk.open !== undefined) walk.found.push({ key: keyOf(walk.open), rows: walk.open.rows })
   walk.open = undefined
 }
 
-const changedSide = (row: Row): Changed | undefined => (row.kind === "context" ? undefined : row.kind)
-
-const step = (walk: Walk, row: Row): void => {
-  const text = plain(row.text)
-  const side = changedSide(row)
-  if (side === undefined || text === "" || walk.open?.side !== side) close(walk)
-  if (text === "") return
-  if (side === undefined) {
-    walk.above = { added: text, removed: text }
-    return
-  }
-  walk.open ??= { side, above: walk.above[side], lines: [] }
-  walk.open.lines.push(text)
-  walk.above = { ...walk.above, [side]: text }
+const changedSide = (row: BlockRow): Changed | undefined => {
+  if (row.kind === "added") return "added"
+  if (row.kind === "removed") return "removed"
+  return undefined
 }
 
-const blocksIn = (hunk: Hunk): ReadonlyArray<string> => {
-  const walk: Walk = { above: { added: "", removed: "" }, open: undefined, found: [] }
+const nearest = (lines: ReadonlyArray<string>): string => lines.findLast((line) => line !== "") ?? ""
+
+const seen = (lines: ReadonlyArray<string>, text: string): Array<string> => [...lines, text].slice(-LOOK_UP)
+
+const holdContext = (walk: Walk, text: string): void => {
+  close(walk)
+  walk.above = { added: seen(walk.above.added, text), removed: seen(walk.above.removed, text) }
+}
+
+const holdChanged = (walk: Walk, row: BlockRow, side: Changed, text: string): void => {
+  if (text === "" || walk.open?.side !== side) close(walk)
+  if (text !== "") {
+    walk.open ??= { side, above: nearest(walk.above[side]), lines: [], rows: [] }
+    walk.open.lines.push(text)
+    walk.open.rows.push(row)
+  }
+  walk.above = { ...walk.above, [side]: seen(walk.above[side], text) }
+}
+
+const step = (walk: Walk, row: BlockRow): void => {
+  const side = changedSide(row)
+  if (side !== undefined) holdChanged(walk, row, side, plain(row.text))
+  else if (row.kind === "context") holdContext(walk, plain(row.text))
+}
+
+const blocksInHunk = (hunk: BlockHunk): ReadonlyArray<Block> => {
+  const walk: Walk = { above: { added: [], removed: [] }, open: undefined, found: [] }
   for (const row of hunk.rows) step(walk, row)
   close(walk)
   return walk.found
 }
 
-export const blocksOf = (patch: Patch): ReadonlyArray<string> => patch.hunks.flatMap(blocksIn)
+export const blocksIn = (hunks: ReadonlyArray<BlockHunk>): ReadonlyArray<Block> => hunks.flatMap(blocksInHunk)
+
+export const blocksOf = (patch: Patch): ReadonlyArray<string> => blocksIn(patch.hunks).map((block) => block.key)
+
+export const rowsRead = (hunks: ReadonlyArray<BlockHunk>, read: (key: string) => boolean): ReadonlySet<BlockRow> =>
+  new Set(blocksIn(hunks).flatMap((block) => (read(block.key) ? block.rows : [])))
