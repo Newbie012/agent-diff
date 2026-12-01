@@ -639,6 +639,10 @@
   dir: ""
   intents:
     - a-stack-file-says-what-changed-since-it-was-read
+"@eliya-oss/agent-diff@0.1.0-alpha.229":
+  dir: ""
+  intents:
+    - a-file-git-pairs-after-a-rebuild-stays-read
 "@eliya-oss/agent-diff@0.1.0-alpha.23":
   dir: ""
   intents:
