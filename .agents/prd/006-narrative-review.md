@@ -372,7 +372,7 @@ commit the branch is on, and says a new revision is needed. Writing one supersed
 Covered at the two boundaries ([ADR-003](../adr/ADR-003-blackbox-testdriver.md)): the command
 surface in `src/testing/layers.test.ts` and `src/testing/a-ticket-read-as-sublayers.test.ts`, the
 terminal in `src/testing/layers-rail.test.ts` and
-`src/testing/a-ticket-in-the-rail.test.ts`.
+`src/testing/a-ticket-in-the-rail/`.
 
 - An agent writes a layers and a reviewer reads back the same layers in the same order.
 - A layers that claims one of two changed files reports the other as uncovered, on writing and on
