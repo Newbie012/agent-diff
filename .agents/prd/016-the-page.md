@@ -168,7 +168,9 @@ everything it tells an agent to run is an adiff command.
   rows on the `lines` `partly` names draw faint, as quiet lines do. `layers show` is read again
   after every mark, so the cached diff never has to change for them. A layer's `since` lists its
   files read before, which open on `patch since --layer` as a branch's file opens on `patch since`,
-  and whose tooltip says when their `changes` are only imports and renames.
+  and whose tooltip says when their `changes` are only imports and renames. Over such a file the
+  since bar and its switch sit under the layer's range bar; a file `partly` also lists opens on its
+  full diff, which its new-block count is about, and the switch turns it to the change since.
   `moved` and `stackEnd` from `layers show` reach the reviewer as the rail's notice
   ([PRD 017](017-a-stack-in-one-review.md)).
 - **A request the browser closes is not a server error.** The page answers it with nothing and

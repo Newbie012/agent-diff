@@ -68,7 +68,7 @@ pnpm typecheck && pnpm lint && pnpm build
 ```
 
 Typecheck, lint and style rules locally. **The tests run in CI, never the whole suite locally**: the
-`check` workflow shards them eight ways on every pull request, so open or push the pull request and
+`check` workflow shards them sixteen ways on every pull request, so open or push the pull request and
 read its checks. Locally, run only the test being written, to watch it fail for the right reason and
 then pass. A change is done when CI is green. Report what actually happened: if a check fails, say
 so with the output; if part of the slice was skipped, say which part and why.
