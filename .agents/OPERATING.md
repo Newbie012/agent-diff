@@ -69,6 +69,10 @@ pnpm typecheck && pnpm lint && pnpm build
 
 Typecheck, lint and style rules locally. **The tests run in CI, never the whole suite locally**: the
 `check` workflow shards them sixteen ways on every pull request, so open or push the pull request and
-read its checks. Locally, run only the test being written, to watch it fail for the right reason and
+read its checks. Shards are balanced by how long each test file took (`scripts/test-timings.json`,
+read by `scripts/balanced-shards.ts`); a file with no timing counts as the median. Each check run
+keeps its shards' reports as `timings-*` artifacts, and
+`gh run download <run> -p 'timings-*' -D <folder> && pnpm test-timings <folder>` refreshes the
+file when shards drift apart. Locally, run only the test being written, to watch it fail for the right reason and
 then pass. A change is done when CI is green. Report what actually happened: if a check fails, say
 so with the output; if part of the slice was skipped, say which part and why.
