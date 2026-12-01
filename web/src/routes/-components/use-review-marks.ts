@@ -45,13 +45,23 @@ const useReviewMarks = ({ place, block, refresh, onLayers }: ReviewMarksInput) =
   const isReviewed = (path: string) =>
     flips.get(flipKey(null, path)) ?? block.reviewed.includes(path)
 
-  /** A file marked reviewed whose content changed after the mark, unless it was marked again. */
-  const getSince = (path: string) =>
-    isReviewed(path) ? undefined : block.since.find((since) => since.path === path)
-
   /** A stacked layer reads its own diff, so a file in it is marked there and only there. */
-  const isStacked = (layer: number | null) =>
+  const isStacked = (layer: number | null): layer is number =>
     layer !== null && (block.layers[layer]?.range ?? null) !== null
+
+  /**
+   * A file marked reviewed whose content changed after the mark, unless it was marked again. In a
+   * stacked layer, a file of that layer read before, as the layer's `since` names it.
+   */
+  const getSince = (path: string, layer: number | null = null) => {
+    if (isStacked(layer)) {
+      return isReadIn(layer, path)
+        ? undefined
+        : block.layers[layer]?.since.find((since) => since.path === path)
+    }
+
+    return isReviewed(path) ? undefined : block.since.find((since) => since.path === path)
+  }
 
   const isReadIn = (layer: number, path: string) => {
     if (isStacked(layer)) {

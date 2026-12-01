@@ -239,6 +239,13 @@ const commands: ReadonlyArray<Written> = [
         value: "lines|all",
         about: "Unchanged lines around each change. Defaults to 3; `all` answers the whole file",
       },
+      {
+        name: "layer",
+        required: false,
+        value: "address",
+        about:
+          "In a stack, answer the diff from the version read before, by a mark or by its blocks, to the file in this layer's own diff",
+      },
     ],
     dataKey: "file",
     example: "adiff patch since --worktree . --file src/api.ts",

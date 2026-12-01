@@ -113,6 +113,12 @@ export interface StackEnd {
   head: string
 }
 
+export interface SinceChanges {
+  imports: number
+  renamed: { from: string; to: string }[]
+  other: number
+}
+
 /** A file of a stacked layer some of whose blocks are read: how many, and the lines they hold. */
 export interface LayerPartly {
   path: string
@@ -139,6 +145,8 @@ export interface ReviewLayer extends CommentMark {
   read: string[]
   /** In a stack, the files adiff reads as partly read, with their new blocks still to read. */
   partly: LayerPartly[]
+  /** In a stack, the files read before that changed since, each from the version read. */
+  since: SinceReview[]
   vanished: string[]
   /** The lines inside the layer's own spans, so a file several layers share counts its part. */
   added: number
@@ -273,6 +281,10 @@ export interface SinceReview {
   deleted: boolean
   /** The layers whose lines changed since review, from 1. */
   layers: number[]
+  /** In a stack, the address of the layer it is read in, so `patch since --layer` reads it. */
+  layer?: string
+  /** In a stack, how many places only change imports, the names renamed, and the other places. */
+  changes?: SinceChanges
 }
 
 export type ReviewOutline = RenderedReview

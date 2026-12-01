@@ -19,6 +19,24 @@ const getSinceSaid = (since: SinceReview, now: number) => {
     : `Changed since you reviewed it${ago}`
 }
 
+/** "Only imports and renames: invite → invitation", when every change since is one of those. */
+const getMechanicalSaid = (since: SinceReview) => {
+  const { changes } = since
+
+  if (
+    changes === undefined ||
+    changes.other > 0 ||
+    changes.imports + changes.renamed.length === 0
+  ) {
+    return null
+  }
+
+  const renamed = changes.renamed.map((one) => `${one.from} → ${one.to}`).join(', ')
+  const kinds = [changes.imports > 0 ? 'imports' : null, renamed === '' ? null : 'renames']
+
+  return `Only ${kinds.filter((kind) => kind !== null).join(' and ')}${renamed === '' ? '' : `: ${renamed}`}`
+}
+
 /** A check inside a turning arrow: read before, look again. */
 const SinceGlyph = () => (
   <svg aria-hidden className='size-3' fill='none' viewBox='0 0 12 12'>
@@ -59,10 +77,11 @@ const SinceMark = ({ since }: { since: SinceReview }) => {
         <span className='grid gap-0.5'>
           <span className='font-medium'>Changed since review</span>
           <span>{getSinceSaid(since, now)}</span>
+          {getMechanicalSaid(since) === null ? null : <span>{getMechanicalSaid(since)}</span>}
         </span>
       </TooltipContent>
     </Tooltip>
   )
 }
 
-export { getSinceSaid, SinceGlyph, SinceMark }
+export { getMechanicalSaid, getSinceSaid, SinceGlyph, SinceMark }

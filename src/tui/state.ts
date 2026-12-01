@@ -9,6 +9,7 @@ import type {
   ReportedRemark,
   ReportedTicket,
   StackEnd,
+  StackSince,
 } from "../review/index.ts"
 
 export type Focus = "tree" | "diff" | "review"
@@ -159,6 +160,7 @@ export type TuiState = {
   readonly stack: ReadonlyArray<ReadonlyArray<Patch>>
   readonly rangeRead: ReadonlyArray<ReadonlyArray<string>>
   readonly rangePartly: ReadonlyArray<ReadonlyArray<PartlyRead>>
+  readonly rangeSince: ReadonlyArray<ReadonlyArray<StackSince>>
   readonly moved: ReadonlyArray<Moved>
   readonly stackEnd: StackEnd | undefined
   readonly patchIndex: number
@@ -296,6 +298,7 @@ const noLayers = {
   stack: [] as ReadonlyArray<ReadonlyArray<Patch>>,
   rangeRead: [] as ReadonlyArray<ReadonlyArray<string>>,
   rangePartly: [] as ReadonlyArray<ReadonlyArray<PartlyRead>>,
+  rangeSince: [] as ReadonlyArray<ReadonlyArray<StackSince>>,
   moved: [] as ReadonlyArray<Moved>,
   stackEnd: undefined as StackEnd | undefined,
   summary: "",

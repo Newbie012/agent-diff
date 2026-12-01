@@ -63,7 +63,13 @@ const useSinceFiles = ({ place, branch, since, selected, layer, current }: Since
 
     asked.current.add(key)
 
-    const ask = { place, branch, path: entry.path, reviewed: entry.reviewed }
+    const ask = {
+      place,
+      branch,
+      path: entry.path,
+      reviewed: entry.reviewed,
+      layer: entry.layer,
+    }
 
     const load = async () => {
       // Null when the reviewed version is gone after all: the file shows against the base.
@@ -165,6 +171,11 @@ const useStackedFiles = (
     files: (metas ?? []).map((file) =>
       withReadBlocks(own.fileFor(file) ?? file, partlyOf(file.path)),
     ),
+    fileFor: (path: string) => {
+      const meta = metas?.find((candidate) => candidate.path === path)
+
+      return meta === undefined ? undefined : own.fileFor(meta)
+    },
     isLoaded: (path: string) => {
       const meta = metas?.find((candidate) => candidate.path === path)
 
@@ -194,23 +205,31 @@ export const useShownFiles = (
   })
 
   const picked = outline.files.find((file) => file.path === selected)
+  const branchPicked = picked === undefined ? undefined : files.fileFor(picked)
 
   const since = useSinceFiles({
     place,
     branch,
-    since: isRanged ? [] : outline.since,
+    since: isRanged ? open.since : outline.since,
     selected,
     layer,
-    current: picked === undefined ? undefined : files.fileFor(picked),
+    current: isRanged ? stacked.fileFor(selected) : branchPicked,
   })
 
-  const branchFiles = outline.files.map((file) => since.swap(files.fileFor(file) ?? file))
+  const branchFiles = outline.files.map((file) =>
+    isRanged ? (files.fileFor(file) ?? file) : since.swap(files.fileFor(file) ?? file),
+  )
 
   return {
-    files: isRanged ? withLayerFiles(branchFiles, stacked.files) : branchFiles,
+    files: isRanged
+      ? withLayerFiles(
+          branchFiles,
+          stacked.files.map((file) => since.swap(file)),
+        )
+      : branchFiles,
     isFileLoaded: (path: string) => {
       if (isRanged && open.files.includes(path)) {
-        return stacked.isLoaded(path)
+        return stacked.isLoaded(path) && !since.isWaiting(path)
       }
 
       const file = outline.files.find((candidate) => candidate.path === path)

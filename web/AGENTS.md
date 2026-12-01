@@ -567,6 +567,14 @@ there, sent as `new:N`: its old lines are the reviewed version's, which adiff ca
 an agent writes to while it is read stays changed since review. Without a kept version the file
 opens on the full diff.
 
+In a stack the same holds per layer. A layer's `since` in `layers show` lists its files read before,
+by a mark or by their blocks, maybe under another path or before a rebuild, each from the version
+read; the page keeps them as `since` entries of that layer (`toLayerSince` in `src/lib/read-blocks.ts`)
+and asks `patch since --layer <address>` for their rows. Each entry's `changes` counts the places
+that only change imports, the names renamed one for one, and the rest; when every place is imports
+or renames, the mark's tooltip and the bar say so ("Only imports and renames: invite → invitation"),
+and marking the file reads it.
+
 ## Comments while an agent works
 
 An agent may change the branch while the reviewer writes, and the diff redraws under them. What is

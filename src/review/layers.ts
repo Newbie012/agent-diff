@@ -47,7 +47,7 @@ import {
   vouchPart as vouchedPart,
   type ThreadStand,
 } from "../domain/review/index.ts"
-import { LayerIsTicket, NoLayers, UnknownFile, UnknownLayer } from "./error.ts"
+import { LayerIsTicket, NoLayers, NotVouched, UnknownFile, UnknownLayer } from "./error.ts"
 import { reply, submit } from "./comments.ts"
 import { readLayers, type LayersDocument } from "./document.ts"
 import { diffsOf, endOf, isStacked, movedIn, stacked, type Moved, type StackEnd } from "./stack.ts"
@@ -60,6 +60,7 @@ import {
   keepMarked,
   blocksRead,
   readInRange,
+  sinceInRange,
   readParts,
   restamped,
   stillRead,
@@ -69,6 +70,7 @@ import {
   type Marking,
   type PartlyRead,
   type RangeRead,
+  type StackSince,
   type VouchReport,
 } from "./vouching.ts"
 
@@ -112,6 +114,7 @@ export type ReportedLayer = {
   readonly from?: string
   readonly read?: ReadonlyArray<string>
   readonly partly?: ReadonlyArray<PartlyRead>
+  readonly since?: ReadonlyArray<StackSince>
   readonly done?: boolean
   readonly open?: number
   readonly stand?: ThreadStand
@@ -120,6 +123,7 @@ export type ReportedLayer = {
 export type StackReading = {
   readonly read: ReadonlyArray<ReadonlyArray<string>>
   readonly partly: ReadonlyArray<ReadonlyArray<PartlyRead>>
+  readonly since: ReadonlyArray<ReadonlyArray<StackSince>>
 }
 
 export type StackProgress = {
@@ -449,8 +453,8 @@ type Reading = {
 const readInLayer = (layer: ReportedLayer, reading: Reading, at: number): ReadonlyArray<string> =>
   layer.at === undefined ? readInSlice(layer, reading) : (reading.ranged[at]?.read ?? [])
 
-const partlyInLayer = (layer: ReportedLayer, reading: Reading, at: number): Pick<ReportedLayer, "partly"> =>
-  layer.at === undefined ? {} : { partly: reading.ranged[at]?.partly ?? [] }
+const partlyInLayer = (layer: ReportedLayer, reading: Reading, at: number): Pick<ReportedLayer, "partly" | "since"> =>
+  layer.at === undefined ? {} : { partly: reading.ranged[at]?.partly ?? [], since: reading.ranged[at]?.since ?? [] }
 
 const readInSlice = (layer: ReportedLayer, reading: Reading): ReadonlyArray<string> =>
   layer.files.filter((path) => {
@@ -553,7 +557,7 @@ const rangesRead = Effect.fn("Review.Layers.rangesRead")(function* (
   const blocks = yield* blocksRead(worktree, layers)
   const readOne = (layer: ReportedLayer, at: number) =>
     Option.match(markedRange(layer), {
-      onNone: () => Effect.succeed<RangeRead>({ read: [], partly: [] }),
+      onNone: () => Effect.succeed<RangeRead>({ read: [], partly: [], since: [] }),
       onSome: (range) => readInRange(worktree, range, { marks, blocks }, diffs?.[at]),
     })
   return yield* Effect.forEach(layers, readOne, { concurrency: AT_ONCE })
@@ -928,7 +932,11 @@ export const readInRanges = Effect.fn("Review.Layers.readInRanges")(function* (
   const store = yield* Store
   const current = yield* store.state(reading.worktree.path)
   const found = yield* rangesRead(reading.worktree, layers, current.rangeMarks, undefined)
-  return { read: found.map((one) => one.read), partly: found.map((one) => one.partly) } satisfies StackReading
+  return {
+    read: found.map((one) => one.read),
+    partly: found.map((one) => one.partly),
+    since: found.map((one) => one.since),
+  } satisfies StackReading
 })
 
 export const stackProgress = Effect.fn("Review.Layers.stackProgress")(function* (reading: BranchReading) {
@@ -970,4 +978,20 @@ export const patchOf = Effect.fn("Review.Layers.patchOf")(function* (
     return narrowed(yield* tagRows(worktree, yield* showPatch(based, showing)), layer)
   }
   return yield* between(based, { parent: layer.parent ?? "", from: layer.from, at: layer.at }, showing)
+})
+
+export const sinceAt = Effect.fn("Review.Layers.sinceAt")(function* (
+  based: Based,
+  address: string,
+  file: string,
+  showing: Pick<Showing, "context">,
+) {
+  const worktree = based.worktree
+  const found = yield* view({ worktree, patches: yield* patchesIn(worktree) })
+  if (Option.isNone(found)) return yield* new NoLayers({ worktree: worktree.path })
+  const layer = found.value.layers.find((one) => one.address === address)
+  const range = Option.flatMap(Option.fromNullishOr(layer), markedRange)
+  const since = layer?.since?.find((one) => one.path === file)
+  if (Option.isNone(range) || since === undefined) return yield* new NotVouched({ file })
+  return yield* sinceInRange(worktree, range.value, since, showing)
 })

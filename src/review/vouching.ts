@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect"
 import { lineOn, parsePatches, type Patch, type Row, type Side } from "../domain/patch/index.ts"
 import { holdsRow, placedPatch, sideOf, type Placed, type Span } from "../domain/layers/index.ts"
-import { blocksOf, rowsRead, isVouched, partOf, sameBlob, vouch, type Vouches } from "../domain/review/index.ts"
+import { blocksOf, mechanicalIn, rowsRead, isVouched, type Mechanical, partOf, sameBlob, vouch, type Vouches } from "../domain/review/index.ts"
 import { AT_ONCE, Git, NO_CONTENT, type Worktree } from "../service/git/index.ts"
 import { Store, type BranchState } from "../service/store/index.ts"
 import { NotVouched, UnknownFile, VouchedVersionGone } from "./error.ts"
@@ -154,9 +154,20 @@ export type PartlyRead = {
   readonly lines: ReadLines
 }
 
+export type StackSince = {
+  readonly path: string
+  readonly reviewed: string
+  readonly added: number
+  readonly removed: number
+  readonly places: number
+  readonly kept: boolean
+  readonly changes: Mechanical
+}
+
 export type RangeRead = {
   readonly read: ReadonlyArray<string>
   readonly partly: ReadonlyArray<PartlyRead>
+  readonly since: ReadonlyArray<StackSince>
 }
 
 export type StackStart = { readonly ref?: string | undefined; readonly from?: string | undefined }
@@ -338,6 +349,84 @@ const countedBlocks = (patches: ReadonlyArray<Patch>, paths: ReadonlyArray<strin
     return [{ path, read, total: own.length, lines: readLinesIn(patch, blocks) }]
   })
 
+const versionRead = ({
+  path,
+  patches,
+  marks,
+}: {
+  readonly path: string
+  readonly patches: ReadonlyArray<Patch>
+  readonly marks: { readonly own: string | undefined; readonly blocks: Blocks }
+}): ReadonlyArray<{ readonly path: string; readonly reviewed: string }> => {
+  const found = marks.own ?? mostReadIn(patches.find((patch) => patch.path === path), marks.blocks)
+  return found === undefined ? [] : [{ path, reviewed: found }]
+}
+
+const mostReadIn = (patch: Patch | undefined, blocks: Blocks): string | undefined => {
+  if (patch === undefined) return undefined
+  const tally = new Map<string, number>()
+  for (const block of blocksOf(patch)) {
+    const blob = blocks[block]
+    if (blob !== undefined && blob.length > 0) tally.set(blob, (tally.get(blob) ?? 0) + 1)
+  }
+  return [...tally.entries()].toSorted((one, two) => two[1] - one[1])[0]?.[0]
+}
+
+const sinceDiff = Effect.fn("Review.Vouch.sinceDiff")(function* (
+  worktree: Worktree,
+  marked: { readonly reviewed: string; readonly now: string },
+  context: number,
+) {
+  const git = yield* Git
+  const kept = yield* git.kept(worktree, marked.reviewed)
+  if (Option.isNone(kept)) return Option.none<Option.Option<Patch>>()
+  const after = marked.now.length > 0 ? marked.now : yield* emptyBlob(worktree)
+  const raw = yield* git.between(worktree, kept.value, after, context)
+  return Option.some(Option.fromNullishOr(parsePatches(raw)[0]))
+})
+
+const NOTHING_CHANGED: Mechanical = { imports: 0, renamed: [], other: 0 }
+
+const sinceOf = Effect.fn("Review.Vouch.sinceOf")(function* (
+  worktree: Worktree,
+  file: { readonly path: string; readonly reviewed: string; readonly commit: string },
+) {
+  const inLayer = yield* blobAt(worktree, file.commit, file.path)
+  const told = { path: file.path, reviewed: file.reviewed }
+  const found = yield* sinceDiff(worktree, { reviewed: file.reviewed, now: inLayer }, 0)
+  if (Option.isNone(found)) {
+    return { ...told, added: 0, removed: 0, places: 0, kept: false, changes: NOTHING_CHANGED } satisfies StackSince
+  }
+  return {
+    ...told,
+    ...counted(found.value),
+    kept: true,
+    changes: Option.match(found.value, { onNone: () => NOTHING_CHANGED, onSome: mechanicalIn }),
+  } satisfies StackSince
+})
+
+export const sinceInRange = Effect.fn("Review.Vouch.sinceInRange")(function* (
+  worktree: Worktree,
+  range: MarkedRange,
+  file: { readonly path: string; readonly reviewed: string },
+  showing: Pick<Showing, "context">,
+) {
+  const git = yield* Git
+  const commit = yield* commitNow(worktree, range)
+  const inLayer = yield* blobAt(worktree, commit, file.path)
+  const found = yield* sinceDiff(worktree, { reviewed: file.reviewed, now: inLayer }, linesAround(showing.context))
+  if (Option.isNone(found)) return yield* new VouchedVersionGone({ file: file.path, blob: file.reviewed })
+  const lines = yield* git.fileAt(worktree, commit, file.path)
+  const patch: Patch = {
+    ...Option.getOrElse(found.value, () => unchanged(file.path)),
+    path: file.path,
+    previousPath: file.path,
+    blob: inLayer,
+    status: Option.isNone(lines) ? "deleted" : "changed",
+  }
+  return shownAs(patch, Option.getOrElse(lines, (): ReadonlyArray<string> => [])) satisfies ShownFile
+})
+
 const isWhole = (counted: PartlyRead): boolean => counted.total > 0 && counted.read === counted.total
 
 const isPartly = (counted: PartlyRead): boolean => counted.read > 0 && counted.read < counted.total
@@ -354,13 +443,21 @@ export const readInRange = Effect.fn("Review.Vouch.readInRange")(function* (
     Effect.map(blobAt(worktree, commit, path), (blob) => sameBlob(marks[rangeMark(range.ref, path)], blob))
   const byMark = new Set(yield* Effect.filter(marked, stillMarked, { concurrency: 8 }))
   const rest = range.files.filter((path) => !byMark.has(path))
-  if (rest.length === 0 || Object.keys(blocks).length === 0) return { read: [...byMark], partly: [] } satisfies RangeRead
+  const lapsed = rest.filter((path) => Object.hasOwn(marks, rangeMark(range.ref, path)))
+  if (rest.length === 0 || (Object.keys(blocks).length === 0 && lapsed.length === 0)) {
+    return { read: [...byMark], partly: [], since: [] } satisfies RangeRead
+  }
   const patches = commit === range.at && recorded !== undefined ? recorded : yield* diffNow(worktree, range, commit)
   const counted = countedBlocks(patches, rest, blocks)
   const whole = new Set(counted.filter(isWhole).map((one) => one.path))
+  const unread = rest.filter((path) => !whole.has(path))
+  const reviewed = unread.flatMap((path) => versionRead({ path, patches, marks: { own: marks[rangeMark(range.ref, path)], blocks } }))
+  const sinceOne = (one: { readonly path: string; readonly reviewed: string }) =>
+    sinceOf(worktree, { ...one, commit })
   return {
     read: range.files.filter((path) => byMark.has(path) || whole.has(path)),
     partly: counted.filter(isPartly),
+    since: yield* Effect.forEach(reviewed, sinceOne, { concurrency: AT_ONCE }),
   } satisfies RangeRead
 })
 

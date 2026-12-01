@@ -240,3 +240,107 @@ describe("when layers show answers a sublayer whose rebuild left a test file par
     expect(layer?.partly).toEqual([{ path: TESTS, read: 1, total: 2, lines: { new: [1, 2, 3], old: [] } }])
   })
 })
+
+const IMPORTED_TESTS = ['import { invite } from "./invite"', "", ...FIRST_TEST, "", ...SECOND_TEST]
+const MOVED_IMPORT_TESTS = [
+  'import { invite } from "./common/invite"',
+  "",
+  ...FIRST_TEST,
+  "",
+  SECOND_TEST[0] ?? "",
+  '  expect(invitation("A@b.c").email).toBe("A@b.c")',
+  SECOND_TEST[2] ?? "",
+]
+
+type Since = {
+  readonly path: string
+  readonly reviewed: string
+  readonly kept: boolean
+  readonly changes: {
+    readonly imports: number
+    readonly renamed: ReadonlyArray<{ readonly from: string; readonly to: string }>
+    readonly other: number
+  }
+}
+
+const testsWith = (lines: ReadonlyArray<string>): ReadonlyArray<StackedCommit> => [
+  {
+    message: "Invitation model",
+    branch: MODEL_BRANCH,
+    files: [
+      { path: MODEL_FILE, lines: MODEL },
+      { path: TESTS, lines },
+    ],
+  },
+  { message: "Send the email", files: [{ path: "src/mail.ts", lines: MAIL }] },
+]
+
+const readThenRenamed = async (driver: TestDriver): Promise<{ stack: CreatedStack; reviewed: string }> => {
+  const stack = await driver.branch.createStack({ name: "team-invitations", commits: testsWith(IMPORTED_TESTS) })
+  await driver.app.runLayersSet(stack.worktree, stackOf(stack))
+  const reviewed = await blobIn(driver, stack, TESTS)
+  await markRead(driver, stack, TESTS)
+  const again = await driver.branch.rebuildStack(stack, testsWith(MOVED_IMPORT_TESTS))
+  await driver.app.runLayersSet(again.worktree, stackOf(again))
+  return { stack: again, reviewed }
+}
+
+const sinceIn = async (driver: TestDriver, stack: CreatedStack): Promise<ReadonlyArray<Since>> => {
+  const shown = (await driver.app.runLayersShow(stack.worktree)).envelope as {
+    layers: { layers: ReadonlyArray<{ readonly address: string; readonly since?: ReadonlyArray<Since> }> }
+  }
+  return shown.layers.layers.find((layer) => layer.address === "1")?.since ?? []
+}
+
+describe("when the agent rebuilds a stack moving an import and renaming a name in a test file the reviewer read", () => {
+  test("then layers show lists the test file since review with one place of imports and the rename", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+
+    // ACT
+    const { stack, reviewed } = await readThenRenamed(driver)
+
+    // ASSERT
+    expect(await sinceIn(driver, stack)).toEqual([
+      expect.objectContaining({
+        path: TESTS,
+        reviewed: expect.stringMatching(new RegExp(`^${reviewed}`)),
+        kept: true,
+        changes: { imports: 1, renamed: [{ from: "invite", to: "invitation" }], other: 0 },
+      }),
+    ])
+  })
+
+  test("then patch since answers the test file's diff from the version the reviewer read", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const { stack } = await readThenRenamed(driver)
+
+    // ACT
+    const shown = await driver.app.run(["patch", "since", "--worktree", stack.worktree, "--file", TESTS, "--layer", "1"])
+
+    // ASSERT
+    const file = (shown.envelope as { file: { hunks: ReadonlyArray<{ rows: ReadonlyArray<{ kind: string; text: string }> }> } })
+      .file
+    const changed = file.hunks.flatMap((hunk) => hunk.rows).filter((row) => row.kind !== "context")
+    expect(changed.map((row) => `${row.kind} ${row.text}`)).toEqual([
+      'removed import { invite } from "./invite"',
+      'added import { invite } from "./common/invite"',
+      'removed   expect(invite("A@b.c").email).toBe("A@b.c")',
+      'added   expect(invitation("A@b.c").email).toBe("A@b.c")',
+    ])
+  })
+
+  test("then the terminal's layers rail says imports, renamed beside the test file", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    await readThenRenamed(driver)
+
+    // ACT
+    await driver.screen.open(WIDE)
+
+    // ASSERT
+    const rail = railRows(await driver.screen.getFrame())
+    expect(rail.find((row) => row.includes("invite.test.ts"))).toContain("invite.test.ts imports, renamed")
+  })
+})
