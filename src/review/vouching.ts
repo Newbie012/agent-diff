@@ -255,17 +255,29 @@ const startOfRef = Effect.fn("Review.Vouch.startOfRef")(function* (
   return [ref, yield* startOfMark(worktree, ref, stack)] as const
 })
 
+const versionDeleted = Effect.fn("Review.Vouch.versionDeleted")(function* (
+  worktree: Worktree,
+  marked: { readonly path: string; readonly ref: string },
+) {
+  const git = yield* Git
+  const deletedIn = yield* git.lastChange(worktree, marked.ref, marked.path)
+  if (Option.isNone(deletedIn)) return Option.none<string>()
+  return yield* git.kept(worktree, `${deletedIn.value}^:${marked.path}`)
+})
+
 const blocksMarked = Effect.fn("Review.Vouch.blocksMarked")(function* (
   worktree: Worktree,
-  marked: { readonly path: string; readonly blob: string; readonly start: Option.Option<string> },
+  marked: { readonly path: string; readonly ref: string; readonly blob: string; readonly start: Option.Option<string> },
   empty: string,
 ) {
   const git = yield* Git
   const before = Option.isNone(marked.start)
     ? Option.none<string>()
     : yield* git.kept(worktree, `${marked.start.value}:${marked.path}`)
-  const after = isNoBlob(marked.blob) ? empty : marked.blob
-  const raw = yield* git.between(worktree, Option.getOrElse(before, () => empty), after, CONTEXT)
+  const deleted = isNoBlob(marked.blob)
+  const read = deleted && Option.isNone(before) ? yield* versionDeleted(worktree, marked) : before
+  const after = deleted ? empty : marked.blob
+  const raw = yield* git.between(worktree, Option.getOrElse(read, () => empty), after, CONTEXT)
   return Option.match(Option.fromNullishOr(parsePatches(raw)[0]), {
     onNone: (): ReadonlyArray<string> => [],
     onSome: linesOf,
@@ -288,7 +300,7 @@ const blocksFromMarks = Effect.fn("Review.Vouch.blocksFromMarks")(function* (
   const starts = new Map(yield* Effect.forEach(refs, startOf, { concurrency: AT_ONCE }))
   const blocksOfOne = ([key, blob]: readonly [string, string]) => {
     const { ref, path } = markedPath(key)
-    const found = blocksMarked(worktree, { path, blob, start: starts.get(ref) ?? Option.none() }, empty)
+    const found = blocksMarked(worktree, { path, ref, blob, start: starts.get(ref) ?? Option.none() }, empty)
     return Effect.map(found, readAt(blob))
   }
   return (yield* Effect.forEach(Object.entries(marks), blocksOfOne, { concurrency: AT_ONCE })).flat()
@@ -301,11 +313,17 @@ export const blocksRead = Effect.fn("Review.Vouch.blocksRead")(function* (
   const store = yield* Store
   const state = yield* store.state(worktree.path)
   const blocks = state.readBlocks ?? {}
-  if (state.readLines !== undefined) return { lines: state.readLines, blocks } satisfies Blocks
-  if (Object.keys(state.rangeMarks).length === 0) return { lines: {}, blocks } satisfies Blocks
-  const turned = Object.fromEntries(yield* blocksFromMarks(worktree, state.rangeMarks, stack))
-  yield* store.changeState(worktree.path, (was) => (was.readLines === undefined ? { ...was, readLines: turned } : was))
-  return { lines: turned, blocks } satisfies Blocks
+  const lines = state.readLines ?? {}
+  const done = state.linesFrom ?? {}
+  const waiting = Object.fromEntries(Object.entries(state.rangeMarks).filter(([key, blob]) => done[key] !== blob))
+  if (Object.keys(waiting).length === 0) return { lines, blocks } satisfies Blocks
+  const turned = Object.fromEntries(yield* blocksFromMarks(worktree, waiting, stack))
+  yield* store.changeState(worktree.path, (was) => ({
+    ...was,
+    readLines: { ...was.readLines, ...turned },
+    linesFrom: { ...was.linesFrom, ...waiting },
+  }))
+  return { lines: { ...lines, ...turned }, blocks } satisfies Blocks
 })
 
 const isReadWhole = (views: ReadonlyArray<ReadonlyArray<Block>>, read: Blocks): boolean =>
@@ -323,6 +341,7 @@ const without = (stamps: Readonly<Record<string, string>> | undefined, gone: Rea
 const remembered = (was: BranchState, mark: Remembering): BranchState => ({
   ...was,
   rangeMarks: { ...was.rangeMarks, [mark.key]: mark.blob },
+  linesFrom: { ...was.linesFrom, [mark.key]: mark.blob },
   readLines: {
     ...was.readLines,
     ...Object.fromEntries(mark.own.flatMap((block) => block.lines).map((line) => [line, mark.blob])),
@@ -333,7 +352,13 @@ const forgotten = (was: BranchState, key: string, own: ReadonlyArray<Block>): Br
   const { [key]: _cleared, ...rangeMarks } = was.rangeMarks
   const lines = new Set(own.flatMap((block) => block.lines))
   const blocks = new Set(own.map((block) => block.key))
-  return { ...was, rangeMarks, readLines: without(was.readLines, lines), readBlocks: without(was.readBlocks, blocks) }
+  return {
+    ...was,
+    rangeMarks,
+    linesFrom: without(was.linesFrom, new Set([key])),
+    readLines: without(was.readLines, lines),
+    readBlocks: without(was.readBlocks, blocks),
+  }
 }
 
 export type InStack = {

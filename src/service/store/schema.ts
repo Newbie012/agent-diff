@@ -77,6 +77,7 @@ export const BranchState = Schema.Struct({
   rangeMarks: Stamps.pipe(noStamps),
   readBlocks: Schema.optionalKey(Stamps),
   readLines: Schema.optionalKey(Stamps),
+  linesFrom: Schema.optionalKey(Stamps),
 })
 
 const StoredSaid = Schema.Struct({

@@ -457,3 +457,51 @@ describe("when the agent rebuilds a stack whose sublayer deletes a file the revi
     expect((await layerOf(driver, again, "2"))?.read).toContain(LEGACY)
   })
 })
+
+describe("when a mark reaches the store after adiff already turned the older marks into lines", () => {
+  test("then layers show lists the file that mark covers read once the stack is rebuilt with the file moved", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await stacked(driver)
+    const blob = await blobIn(driver, stack, MODEL_FILE)
+    const written = JSON.stringify({ rangeMarks: { [`${MODEL_BRANCH}:${MODEL_FILE}`]: blob }, readLines: {} })
+    await driver.agent.setStoreFile(stack.worktree, "state.json", written)
+
+    // ACT
+    const again = await rebuilt(driver, stack, MOVED_MODEL_FILE, SECOND_TEST)
+
+    // ASSERT
+    expect((await layerOf(driver, again, "1"))?.read).toEqual([MOVED_MODEL_FILE])
+  })
+})
+
+const deletedEarlyInItsSection = (): ReadonlyArray<StackedCommit> => [
+  ...deletingStack(),
+  { message: "Mail the invitation", files: [{ path: "src/mail.ts", lines: [...MAIL, "export const sent = 1"] }] },
+]
+
+const sectionOfTwoCommits = (stack: CreatedStack): LayersInput => ({
+  summary: "Team invitations as two pull requests.",
+  layers: [
+    { title: "Invitation model", ref: stack.commits[0] ?? "" },
+    { title: "Drop the old model and mail it", ref: stack.commits[2] ?? "" },
+  ],
+})
+
+describe("when a mark an older adiff wrote with no blob covers a file deleted by the first of two commits in its sublayer", () => {
+  test("then layers show lists the deleted file read in the rebuilt sublayer", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await driver.branch.createStack({ name: "team-invitations", commits: deletedEarlyInItsSection() })
+    await driver.app.runLayersSet(stack.worktree, sectionOfTwoCommits(stack))
+    const deletedMark = JSON.stringify({ rangeMarks: { [`${stack.commits[2] ?? ""}:${LEGACY}`]: "0000000000" } })
+    await driver.agent.setStoreFile(stack.worktree, "state.json", deletedMark)
+
+    // ACT
+    const again = await driver.branch.rebuildStack(stack, deletedEarlyInItsSection())
+    await driver.app.runLayersSet(again.worktree, sectionOfTwoCommits(again))
+
+    // ASSERT
+    expect((await layerOf(driver, again, "2"))?.read).toContain(LEGACY)
+  })
+})

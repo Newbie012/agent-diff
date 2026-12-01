@@ -63,6 +63,7 @@ type Shape = {
   ) => Effect.Effect<ReadonlyArray<Commit>>
   readonly resolves: (repo: string, ref: string) => Effect.Effect<boolean>
   readonly commitOf: (path: string, ref: string) => Effect.Effect<Option.Option<string>>
+  readonly lastChange: (worktree: Worktree, ref: string, path: string) => Effect.Effect<Option.Option<string>>
   readonly fileAt: (
     worktree: Worktree,
     commit: string,
@@ -406,6 +407,12 @@ const findCommit = Effect.fn("Git.commitOf")(function* (path: string, ref: strin
   return found.length === 0 ? Option.none<string>() : Option.some(found)
 })
 
+const findLastChange = Effect.fn("Git.lastChange")(function* (worktree: Worktree, ref: string, path: string) {
+  if (ref.length === 0 || ref.startsWith("-")) return Option.none<string>()
+  const found = (yield* gitOrEmpty(worktree.path, ["log", "-1", "--format=%H", ref, "--", path])).trim()
+  return found.length === 0 ? Option.none<string>() : Option.some(found)
+})
+
 const readFileAt = Effect.fn("Git.fileAt")(function* (worktree: Worktree, commit: string, path: string) {
   const raw = yield* gitOrEmpty(worktree.path, ["show", `${commit}:${path}`])
   return raw.length === 0 ? Option.none<ReadonlyArray<string>>() : Option.some(splitLines(raw))
@@ -497,6 +504,7 @@ const shapeWith = (caches: Caches): Shape => ({
   commits: (repo: string, branch: string, most: number) => readCommits(repo, branch, most),
   resolves: (repo: string, ref: string) => Cache.get(caches.resolved, `${repo}${SPLIT}${ref}`),
   commitOf: commitOnce(caches),
+  lastChange: findLastChange,
   fileAt: readFileAt,
   sharedWith: (repo: string, branch: string, ref: string) =>
     Cache.get(caches.shared, `${repo}${SPLIT}${branch}${SPLIT}${ref}`),
