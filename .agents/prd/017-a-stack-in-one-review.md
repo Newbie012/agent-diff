@@ -147,10 +147,13 @@ base on the command surface, the terminal and the page.
   reviewer who read the file whole, added in one stack, is not asked again because a rebuilt stack
   shows it as renamed. When some blocks are read and others are not, the layer's `partly` lists the
   file with `read` and `total` blocks, so a client can say `3 of 12 blocks new`, and marking it
-  records the rest. A file with no blocks, such as a pure rename, reads as read only by its mark.
-  Marks written by an older adiff are turned into blocks once, the first time a review reads them:
-  each from the diff of its own commit, against that layer's start when the layer is still in the
-  document, else against the commit's first parent.
+  records the rest. A file with no blocks, such as a pure rename, reads as read only by its mark. A
+  mark that reaches the store without its lines, written by an older adiff or by a script, is turned
+  into lines the next time a review reads the marks, once per mark and blob: from the diff of its
+  own commit, against that layer's start when the layer is still in the document, else against the
+  commit's first parent, and for a deleted file from the version the commit that deleted it removed.
+  Turning them only the first time missed every mark written after that, and a section of several
+  commits whose first commit deleted the file left nothing to read.
 - **A file a layer deletes is read by its removed lines.** Its blob in the layer's diff is git's
   zero blob, `0000000`, which `patch show --layer` gives and a mark records, so a mark on it holds
   while the layer still deletes the file. Marking it records the lines it removes, so a rebuilt
@@ -287,6 +290,8 @@ base on the command surface, the terminal and the page.
 - A mark written by an older adiff reads the moved file as read once the stack is rebuilt.
 - A file a sublayer deletes, marked on the page, reads as read in that sublayer and in it again
   after the stack is rebuilt, and a mark an older adiff wrote with the zero blob reads it too.
+- A mark written into the store after the older marks were turned into lines reads its file after
+  a rebuild, and a zero-blob mark on a section whose first commit deleted the file reads it too.
 - A file read in one sublayer that a rebuilt stack shows as renamed from a file the same sublayer
   removes, with lines of a read block changed, reads as read in its new sublayer.
 - A file read before and rebuilt with a new import path and one renamed name is listed in its
