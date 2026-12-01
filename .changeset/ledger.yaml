@@ -647,6 +647,11 @@
   dir: ""
   intents:
     - thick-moose-buy
+"@eliya-oss/agent-diff@0.1.0-alpha.230":
+  dir: ""
+  intents:
+    - a-file-a-stack-deletes-stays-read
+    - a-stack-file-shows-its-since-switch
 "@eliya-oss/agent-diff@0.1.0-alpha.24":
   dir: ""
   intents:
