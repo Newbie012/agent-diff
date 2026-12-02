@@ -696,6 +696,10 @@
   dir: ""
   intents:
     - back-on-a-phone-steps-back-inside-the-review
+"@eliya-oss/agent-diff@0.1.0-alpha.241":
+  dir: ""
+  intents:
+    - the-page-needs-alpha-237
 "@eliya-oss/agent-diff@0.1.0-alpha.25":
   dir: ""
   intents:
