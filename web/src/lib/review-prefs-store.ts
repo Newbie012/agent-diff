@@ -16,6 +16,8 @@ const prefsSchema = v.object({
   isNoted: v.optional(v.boolean(), true),
   /** Every other layer's lines in place, quiet, rather than folded. */
   isOthersShown: v.optional(v.boolean(), false),
+  /** In a stack, the blocks already read drawn at lower opacity; off, the diff reads as on a forge. */
+  isReadDimmed: v.optional(v.boolean(), true),
   /** The layer intros the reader folded with Got it, by branch and title, newest last. */
   introsFolded: v.optional(v.array(v.string()), []),
 })
@@ -29,6 +31,7 @@ const DEFAULT_PREFS: ReviewPrefs = {
   codeSize: CODE_SIZES.start,
   isNoted: true,
   isOthersShown: false,
+  isReadDimmed: true,
   introsFolded: [],
 }
 
@@ -80,6 +83,10 @@ const toggleOthersShown = () => {
   setReviewPrefs({ isOthersShown: !getReviewPrefs().isOthersShown })
 }
 
+const toggleReadDimmed = () => {
+  setReviewPrefs({ isReadDimmed: !getReviewPrefs().isReadDimmed })
+}
+
 /** Folds a layer's intro to one line, or opens it again. */
 const setIntroFolded = (key: string, isFolded: boolean) => {
   const rest = getReviewPrefs().introsFolded.filter((one) => one !== key)
@@ -107,6 +114,7 @@ export {
   subscribeReviewPrefs,
   toggleNoted,
   toggleOthersShown,
+  toggleReadDimmed,
   toggleScoped,
 }
 

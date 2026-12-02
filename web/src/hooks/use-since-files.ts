@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { getLayerAsk, useLayerFiles } from '@/hooks/use-layer-files'
 import { getLastRead, useReviewFiles } from '@/hooks/use-review-files'
+import { useReviewPrefs } from '@/hooks/use-review-prefs'
 import { withReadBlocks } from '@/lib/read-blocks'
 import { loadSinceFile } from '@/lib/review-read.functions'
 import { isChangedIn } from '@/lib/since-review'
@@ -177,7 +178,10 @@ const useStackedFiles = (
     layer: ask,
   })
 
-  const partlyOf = (path: string) => open?.partly.find((one) => one.path === path)
+  const { isReadDimmed } = useReviewPrefs()
+
+  const partlyOf = (path: string) =>
+    isReadDimmed ? open?.partly.find((one) => one.path === path) : undefined
 
   return {
     files: (metas ?? []).map((file) =>

@@ -2,7 +2,7 @@ import { Check, SquareArrowOutUpRight } from 'lucide-react'
 
 import { IconButton, KeyTip } from '@/components/icon-button'
 import { useReviewPrefs } from '@/hooks/use-review-prefs'
-import { toggleNoted, toggleOthersShown } from '@/lib/review-prefs-store'
+import { toggleNoted, toggleOthersShown, toggleReadDimmed } from '@/lib/review-prefs-store'
 import { cn } from '@/lib/utils'
 
 const EDITOR_KEY = { key: 'e', keys: ['e'] }
@@ -45,7 +45,7 @@ const PrefSwitch = ({
  * layer reads its own diff, which holds no other layer's lines, so it has only the notes.
  */
 const LayerSwitches = ({ hasOthers }: { hasOthers: boolean }) => {
-  const { isNoted, isOthersShown } = useReviewPrefs()
+  const { isNoted, isOthersShown, isReadDimmed } = useReviewPrefs()
 
   return (
     <>
@@ -64,7 +64,15 @@ const LayerSwitches = ({ hasOthers }: { hasOthers: boolean }) => {
           said="Other layers' lines in place, quiet, rather than folded"
           shortcutKey='O'
         />
-      ) : null}
+      ) : (
+        <PrefSwitch
+          isOn={isReadDimmed}
+          label='Read blocks'
+          onToggle={toggleReadDimmed}
+          said='Blocks already read drawn quieter, in their colours'
+          shortcutKey='Q'
+        />
+      )}
     </>
   )
 }

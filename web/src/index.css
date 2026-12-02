@@ -277,6 +277,15 @@
     background: var(--line-add);
   }
 
+  &[data-read] {
+    opacity: 0.55;
+    transition: opacity 120ms ease-out;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
   &[data-quiet] {
     --row-bg: var(--background);
     background: var(--row-bg);

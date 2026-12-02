@@ -465,8 +465,11 @@ with their gutter marks there; files mode draws them where adiff places them. A 
 the layer (`file review --layer`) with the blob on screen, the file at the layer's ref, and reads
 only that layer's `read`, never a mark made in files mode. A file the layer's `partly` lists has
 blocks the reviewer already read, maybe before a rebuild or under another path: its rail row says
-"3 new" in place of its size, and its rows on the `lines` adiff names draw faint
-(`withReadBlocks` in `src/lib/read-blocks.ts`). On somebody else's pull request a note
+"3 new" in place of its size, and its rows on the `lines` adiff names draw quieter
+(`withReadBlocks` in `src/lib/read-blocks.ts`, `data-read`): the whole row at lower opacity, full
+again under the pointer, with its syntax colours and its wash, so a moved block still reads as
+code. The file header's "Read blocks" switch, `Q`, or the phone's ⋯ sheet turn that off
+(`isReadDimmed`, kept per viewer), and the diff then reads as a forge's would. On somebody else's pull request a note
 written there is held with `draft add --layer`, and only that layer's gutter marks it, at the
 `layerLines` `draft list` gives (`getLayerDrafts`). In the layers rail of a stack the header's "N of
 M reviewed" draws `review progress`'s `stack`: M is its `total`, a file once per layer that changes
@@ -575,7 +578,7 @@ that only change imports, the names renamed one for one, and the rest; when ever
 or renames, the mark's tooltip and the bar say so ("Only imports and renames: invite → invitation"),
 and marking the file reads it. Over such a file the since bar sits under the layer's range bar, with
 its "Since review / Full diff" switch and `r`. A file the layer's `partly` also lists opens on its
-full diff, where its read blocks draw faint, since that is the diff its "N new" counts; the switch
+full diff, where its read blocks draw quieter, since that is the diff its "N new" counts; the switch
 turns it to the change since the version read (`opensFull` in `use-since-files.ts`).
 
 ## Comments while an agent works

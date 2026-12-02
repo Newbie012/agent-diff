@@ -60,7 +60,8 @@ const LineRow = ({
     <div
       className={cn('group/row diff-row', isCursor && 'review-cursor')}
       data-op={row.op}
-      data-quiet={row.quiet === undefined && row.read !== true ? undefined : true}
+      data-quiet={row.quiet === undefined ? undefined : true}
+      data-read={row.read === true ? true : undefined}
       data-review-row={index}
       data-selected={isSelected}
       onMouseEnter={() => {

@@ -11,6 +11,7 @@ import {
   FileText,
   GitCompare,
   GitPullRequest,
+  Highlighter,
   Keyboard,
   Layers,
   Layers2,
@@ -41,6 +42,7 @@ interface GroupInput {
   isScoped: boolean
   isNoted: boolean
   isOthersShown: boolean
+  isReadDimmed: boolean
 }
 
 const isDiff = (props: PhoneProps) => props.state.focus === 'diff' && props.file !== undefined
@@ -119,7 +121,13 @@ const getMoveGroup = ({ key, props }: GroupInput): MoreAction[] => [
 ]
 
 /** Layer notes and other layers' lines matter only while the files read by layers. */
-const getLayerRows = ({ key, props, isNoted, isOthersShown }: GroupInput): MoreAction[] =>
+const getLayerRows = ({
+  key,
+  props,
+  isNoted,
+  isOthersShown,
+  isReadDimmed,
+}: GroupInput): MoreAction[] =>
   props.state.isLayered
     ? [
         key('I', {
@@ -134,6 +142,13 @@ const getLayerRows = ({ key, props, isNoted, isOthersShown }: GroupInput): MoreA
           note: "Other layers' lines in place, quiet, rather than folded",
           isOn: isOthersShown,
           isShown: !isStackedOpen(props.block, props.state),
+        }),
+        key('Q', {
+          icon: Highlighter,
+          label: 'Read blocks',
+          note: 'Blocks already read drawn quieter, in their colours',
+          isOn: isReadDimmed,
+          isShown: isStackedOpen(props.block, props.state),
         }),
       ]
     : []
@@ -181,7 +196,7 @@ const MoreActions = ({
   onPress: (key: string) => void
   footer?: ReactNode
 }) => {
-  const { isScoped, isNoted, isOthersShown } = useReviewPrefs()
+  const { isScoped, isNoted, isOthersShown, isReadDimmed } = useReviewPrefs()
   const agent = useAgentActions(props)
 
   const input: GroupInput = {
@@ -189,6 +204,7 @@ const MoreActions = ({
     isScoped,
     isNoted,
     isOthersShown,
+    isReadDimmed,
     key: (id, rest) => ({
       id,
       ...rest,
