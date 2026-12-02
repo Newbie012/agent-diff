@@ -6,6 +6,7 @@ import type { RenderedReview, ReviewOutline } from '@/lib/view-types'
 
 import { ReviewPane } from './review-pane'
 import { useKeptReview } from './use-kept-review'
+import { usePhoneSteps } from './use-phone-steps'
 
 interface ReviewPageProps {
   place: string
@@ -29,7 +30,8 @@ const ReviewSkeleton = ({ branch }: { branch: string }) => (
 const LoadedReview = ({ outline, refresh, extras, ...props }: LoadedProps) => {
   const kept = useKeptReview({ place: props.place, branch: props.branch }, outline)
 
-  const { state, setState } = kept
+  const { state } = kept
+  const steps = usePhoneSteps(state, kept.setState)
   const answered = useAnsweredLayers(outline)
 
   const shown = useShownFiles(
@@ -53,7 +55,8 @@ const LoadedReview = ({ outline, refresh, extras, ...props }: LoadedProps) => {
     ...props,
     block,
     state,
-    setState,
+    setState: steps.setState,
+    steps: { turn: steps.turn, entry: steps.entry },
     refresh,
     onLayers: answered.handleLayers,
     extras: extras.extras,

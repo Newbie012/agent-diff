@@ -57,6 +57,7 @@ const ReviewPane = (props: ReviewPaneProps) => {
       />
       <div
         className={`relative min-h-0 flex-1 ${state.isPanelOpen ? 'review-columns-panel' : 'review-columns'}`}
+        data-phone-step={props.steps.turn}
         data-phone-view={view}
         onTouchEnd={swipe.handleTouchEnd}
         onTouchStart={swipe.handleTouchStart}

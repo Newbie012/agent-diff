@@ -350,7 +350,19 @@ to the next or previous file when the code is already scrolled to that edge (or 
 from the screen's edge are left to Safari. In the home-screen app, which has no Safari around it,
 a swipe from the left edge goes back a screen as iOS apps do (`use-edge-back.ts`): the screen
 follows the finger over the one it goes back to, and goes back past a third of the width or on a
-flick. Tapping a screen's title scrolls it to the top, as the status bar does for a page. Marking a
+flick. Each step on a phone is a history entry (`use-phone-steps.ts`): a file opened, the Files
+and Review tabs, and each sheet the review state opens (`dialog`). Browser back and forward,
+Android's back gesture and Safari's edge swipe walk those steps: back closes the sheet, or returns
+from the diff to the screen it was opened from, and forward opens it again. Every entry keeps the
+review's link and the router's own fields, and names its screen and sheet (`adiffStep`), so a
+reload keeps walking them. The header's back button and the home-screen edge swipe go back through
+history too, to the screen history holds behind, and the button names it ("Back to the review").
+A sheet's entry gives way to where the sheet led, so back never reopens a sheet that was used, and
+back with nothing behind takes the entry's place, so the next back leaves the review. The screen
+pushes in from the right on a step forward and slides in from the left on a step back
+(`data-phone-step`); it stays still on the first draw and when the browser drew the move
+(`hasUAVisualTransition`). A wider window adds no entries. The thread sheet and the settled threads'
+sheet keep their own state and are not steps. Tapping a screen's title scrolls it to the top, as the status bar does for a page. Marking a
 file, a swipe to another file and going back tick the haptic engine (`tapHaptic`: Safari has no
 vibration API, but a tapped `<input type=checkbox switch>` ticks). Taps have no grey flash or
 double-tap delay, controls give no callout or selection on a long press, the page never bounces
