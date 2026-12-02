@@ -660,6 +660,10 @@
   dir: ""
   intents:
     - read-blocks-keep-their-colours
+"@eliya-oss/agent-diff@0.1.0-alpha.233":
+  dir: ""
+  intents:
+    - one-sheet-holds-the-settings-and-the-keys
 "@eliya-oss/agent-diff@0.1.0-alpha.24":
   dir: ""
   intents:

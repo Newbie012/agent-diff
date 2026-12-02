@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.233
+
+### Added
+
+- **Page** — `,` opens the review's settings, and `?` its keys, in one sheet with a search over both.
+
 ## 0.1.0-alpha.232
 
 ### Fixed
