@@ -653,11 +653,6 @@
     text-indent: -2ch;
   }
 
-  /* Touch has no lasting selection in the file list: the diff covers it once a file is open. */
-  [data-review-rail] li > button[aria-current='true'] {
-    background: transparent;
-  }
-
   /* Narrower line numbers leave the code more of a narrow screen. */
   [data-review-diff] {
     --num-w: 2.75em;
@@ -726,8 +721,13 @@
   overscroll-behavior: contain;
 }
 
+/* The diff's key cursor. A phone has no keys to move it, so there it shows nothing. */
 @utility review-cursor {
   box-shadow: inset 2px 0 0 var(--accent);
+
+  @media (max-width: 767px) {
+    box-shadow: none;
+  }
 }
 
 /* A tree row steps in 0.75rem a level, with a hairline guide down each level it sits in. */
@@ -880,6 +880,17 @@
   }
 }
 
+/* Where the new-version notice sits: under the top bar on a wide screen; on a phone above the
+   floating bar, where a toast rises, so it never covers the header's counts. */
+@utility build-spot {
+  top: 4.5rem;
+
+  @media (max-width: 767px) {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 4.75rem);
+  }
+}
+
 /* A toast rises 8px into place and sinks back out. */
 @utility pop-toast {
   transition:
@@ -991,6 +1002,37 @@
 
   [data-phone-view='files'] > [data-review-rail] {
     animation: back-in 360ms var(--e-drawer);
+  }
+}
+
+/* A phone's header comes in with its screen: it fades in from the side the screen slides from,
+   moving a short way, as an iOS title does. */
+@keyframes head-push {
+  from {
+    translate: 2rem 0;
+    opacity: 0;
+  }
+}
+
+@keyframes head-back {
+  from {
+    translate: -2rem 0;
+    opacity: 0;
+  }
+}
+
+@utility phone-head {
+  animation: head-push 360ms var(--e-drawer);
+
+  &[data-back] {
+    animation-name: head-back;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &[data-back] {
+      animation: enter-fade 150ms ease;
+    }
   }
 }
 
@@ -1427,8 +1469,9 @@
 
   @media (max-width: 767px) {
     top: auto;
-    left: 0.5rem;
-    right: 0.5rem;
+    /* Clear of a landscape phone's notch and rounded corners, each side by its own inset. */
+    left: calc(env(safe-area-inset-left) + 0.5rem);
+    right: calc(env(safe-area-inset-right) + 0.5rem);
     /* Above the keyboard while one is up (`--kb`, from useKeyboardInset), else above Safari's bar. */
     bottom: max(calc(var(--kb, 0px) + 0.5rem), calc(env(safe-area-inset-bottom) + 0.75rem));
     translate: 0 0;
@@ -1540,7 +1583,8 @@
    down or a sheet is open, and back when they scroll up. */
 @utility phone-bar {
   position: fixed;
-  inset-inline: max(1rem, calc(env(safe-area-inset-left) + 0.5rem));
+  inset-inline: max(1rem, calc(env(safe-area-inset-left) + 0.5rem))
+    max(1rem, calc(env(safe-area-inset-right) + 0.5rem));
   /* Over the home indicator's band, as iOS's own floating bars sit, never on the indicator. */
   bottom: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.5rem));
   z-index: 20;
@@ -1650,6 +1694,28 @@
   }
 }
 
+/* The diff bar's capsule: two tabs with a little less room around their words than the Files and
+   Review tabs, so both fit an iPhone 15. Where they do not fit, as on an iPhone SE or with larger
+   text, the tabs keep their icons and the words stay for a screen reader. */
+@utility bar-capsule {
+  container-type: inline-size;
+
+  & > .phone-tab {
+    padding-inline: 0.625rem;
+  }
+}
+
+@utility bar-word {
+  @container (width < 14.5rem) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* The phone's Files and Review tabs share one lit pill that slides to the tab shown (240ms). */
 @utility tab-pill {
   position: relative;
@@ -1684,8 +1750,9 @@
   }
 }
 
+/* A pinned folder is a band of the list it pins over, in the list's own colour. */
 @utility tree-pin {
-  background: var(--background);
+  background: var(--wash);
   transition: color 150ms ease-out;
 
   &[data-tree-pin-last] {

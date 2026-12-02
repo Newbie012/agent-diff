@@ -41,7 +41,21 @@ const countFiles = (block: RenderedReview, layer: ReviewLayer) =>
 interface Facts {
   count: number
   added: number
+  removed: number
   detail: string
+}
+
+/** How many of a layer's files have a note, in words that fit the counts. */
+const getNotedSaid = (noted: number, count: number) => {
+  if (noted === 0) {
+    return count === 1 ? 'The file has no note' : 'No file has a note'
+  }
+
+  if (noted === count) {
+    return count === 1 ? 'The file has a note' : 'Every file has a note'
+  }
+
+  return `${String(noted)} of ${String(count)} files ${noted === 1 ? 'has' : 'have'} a note`
 }
 
 const getLayerFacts = (block: RenderedReview, layer: ReviewLayer): Facts => {
@@ -51,7 +65,8 @@ const getLayerFacts = (block: RenderedReview, layer: ReviewLayer): Facts => {
   return {
     count: files.length,
     added: layer.added,
-    detail: `${String(noted)} of ${String(files.length)} files have a note`,
+    removed: layer.removed,
+    detail: getNotedSaid(noted, files.length),
   }
 }
 

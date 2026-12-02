@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils'
 import type { RenderedReview, RenderedReviewFile, ReviewLayer } from '@/lib/view-types'
 
 import { NoteGlyph } from './layer-note'
-import { shortCount } from './line-counts'
-import { getFileNews, NewBlocks, SinceMark, StatusMark } from './review-tree-marks'
+import { FilesSize, LineCounts } from './line-counts'
+import { CutName, getFileNews, NewBlocks, SinceMark, StatusMark } from './review-tree-marks'
 import { OpenMark, StandMark } from './stand-mark'
 
 type LayerPart = ReviewLayer['parts'][number]
@@ -20,8 +20,6 @@ interface LayerGroup {
   files: string[]
   all: string[]
 }
-
-const TAIL = 12
 
 interface LayerSize {
   count: number
@@ -48,16 +46,7 @@ const getLayerSize = (
 /** `21 files · +4.2k −74`, the change in green and red as the diff shows it. */
 const SizeSaid = ({ size }: { size: Pick<LayerSize, 'count' | 'added' | 'removed'> }) => (
   <span className='text-xs/4 text-subtle tabular-nums'>
-    {`${String(size.count)} ${size.count === 1 ? 'file' : 'files'}`}
-    {size.count === 0 ? null : (
-      <>
-        {' · '}
-        <span className='text-sign-add'>{`+${shortCount(size.added)}`}</span>
-        {size.removed === 0 ? null : (
-          <span className='text-sign-del'>{` −${shortCount(size.removed)}`}</span>
-        )}
-      </>
-    )}
+    <FilesSize added={size.added} count={size.count} removed={size.removed} />
   </span>
 )
 
@@ -171,17 +160,6 @@ interface FilesProps {
   register: (key: string) => (node: HTMLElement | null) => void
 }
 
-/** A name that cuts in the middle, so the end that tells siblings apart stays. */
-const FileName = ({ name }: { name: string }) =>
-  name.length <= TAIL ? (
-    <span className='name-fit'>{name}</span>
-  ) : (
-    <span className='name-fit'>
-      <span className='name-head'>{name.slice(0, -TAIL)}</span>
-      <span className='shrink-0'>{name.slice(-TAIL)}</span>
-    </span>
-  )
-
 /**
  * What a file adds to read in this layer: its part's lines. A part with no changes adds nothing to
  * read, so it shows what kind of file it is (a move, say) rather than "+0".
@@ -196,7 +174,7 @@ const RowSize = ({
   file !== undefined && (part?.added ?? 0) === 0 && (part?.removed ?? 0) === 0 ? (
     <StatusMark file={file} />
   ) : (
-    <span className='shrink-0 text-sign-add tabular-nums'>{`+${shortCount(part?.added ?? 0)}`}</span>
+    <LineCounts added={part?.added ?? 0} removed={part?.removed ?? 0} />
   )
 
 const FileRow = ({ path, props }: { path: string; props: FilesProps }) => {
@@ -217,7 +195,8 @@ const FileRow = ({ path, props }: { path: string; props: FilesProps }) => {
         className={cn(
           'relative flex h-6 w-full min-w-0 items-center gap-1.5 rounded-md ps-7 pe-2 text-start font-mono text-xs hover:bg-row-hover max-md:h-11 max-md:text-sm',
           isRead ? 'text-muted-foreground' : 'text-foreground',
-          isCursor && 'bg-secondary transition-none hover:bg-secondary',
+          // Touch has no lasting selection: on a phone the diff covers the list once a file is open.
+          isCursor && 'transition-none md:bg-secondary md:hover:bg-secondary',
           // In a ticket's part the cursor is the wash alone, as in the part's own row.
           isCursor && (layer?.ticket ?? null) === null && 'tree-cursor',
         )}
@@ -233,7 +212,7 @@ const FileRow = ({ path, props }: { path: string; props: FilesProps }) => {
             <StandMark said={getMarkSaid(threads)} stand={threads.stand} />
           </span>
         ) : null}
-        <FileName name={getName(path)} />
+        <CutName name={getName(path)} />
         {hasNote ? <NoteGlyph className='size-3.5 shrink-0 text-subtle' /> : null}
         {isRead ? (
           <Check aria-hidden className='size-3 shrink-0 text-success' strokeWidth={3} />

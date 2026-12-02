@@ -124,7 +124,7 @@ const DiffBar = ({ props }: { props: PhoneProps }) => {
       >
         <ChevronLeft className='size-5.5' />
       </CircleButton>
-      <div className='flex h-12 min-w-0 flex-1 items-center justify-center gap-0.5 rounded-full px-1 glass'>
+      <div className='bar-capsule flex h-12 min-w-0 flex-1 items-center justify-center gap-0.5 rounded-full px-1 glass'>
         <button
           aria-pressed={props.isReviewed}
           className='phone-tab press aria-pressed:text-foreground'
@@ -143,7 +143,7 @@ const DiffBar = ({ props }: { props: PhoneProps }) => {
               data-off={props.isReviewed ? undefined : ''}
             />
           </span>
-          Reviewed
+          <span className='bar-word'>Reviewed</span>
         </button>
         <span aria-hidden className='h-5 w-px shrink-0 bg-foreground/12' />
         {/* Always lit: with no line picked it says how to pick one, instead of looking broken. */}
@@ -159,7 +159,7 @@ const DiffBar = ({ props }: { props: PhoneProps }) => {
           type='button'
         >
           <MessageSquarePlus className='size-5 shrink-0' />
-          Comment
+          <span className='bar-word'>Comment</span>
         </button>
       </div>
       <CircleButton

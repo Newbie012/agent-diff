@@ -36,7 +36,9 @@ host, so keep links relative.
 
 A review opens from a link: `/review?worktree=<path>`, or `/review?repo=<path>&branch=<branch>`,
 each with an optional `&base=<ref>`; `/` with the same query redirects there, and `/` alone says how
-to open one. Any agent can hand over `<the page's address>/review?worktree=$PWD`, then collect what
+to open one. A link that names no path (`?worktree=`) is `/` alone. A path that is missing, outside
+git or on no branch says which in words, with Try again; a branch that changes nothing against its
+base says so in the file list, with a way to compare it against another base. Any agent can hand over `<the page's address>/review?worktree=$PWD`, then collect what
 the reviewer writes with `adiff comment take --worktree . --wait 6900` in the background, as it
 would from the terminal (`skills/adiff-web/SKILL.md`). Every review call carries the review's place
 and branch: the place is `repo=…&base=…` (`src/lib/review-place.ts`), and
@@ -141,7 +143,10 @@ as a row of code.
 A file's header shows the lines its diff on screen adds and removes (`+12 −3`), as adiff counts
 them: `patch since`'s for the change since review, the open layer's part (`parts` in `layers
 show`) in the layers rail, else `patch show`'s for the file; the phone's line over the code says
-the same. The file tree keeps its width for names.
+the same, then what kind of change it is (a binary or generated file says so). A side with no lines
+is left out, so a deleted file reads `−40`, and a layer's file row or size does the same. The file
+tree keeps its width for names, and cuts a long one in the middle so the end that tells siblings
+apart stays.
 
 A layer's numbers come from `adiff layers show`, never from the page: its `+added −removed` (on its
 row, on the next-layer card and in its intro) are the changed lines inside that layer's own spans,
@@ -160,7 +165,8 @@ index, as its row may not be drawn.
 The folders the top of the tree sits in stay pinned above it (`review-tree-pins.tsx`), as the diff
 pins its scope: an overlay the rows scroll under, chosen slot by slot from the tree's rows (slot k
 holds the k-th open folder around the row under it), at most 5 deep. When a pinned folder's last row
-reaches the bottom of the stack, the folder slides up under the one above it. Clicking one scrolls
+reaches the bottom of the stack, the folder slides up under the one above it, just ahead of that
+row, so a pinned folder always holds the first row that shows under the pins. Clicking one scrolls
 the tree to that folder, and the cursor kept in view stays clear of the folders it would sit under.
 
 Unchanged lines the context leaves out fold into one row each, at the top and bottom of the file
@@ -313,7 +319,10 @@ What the page does that the terminal does (`has`), does differently (`partial`),
 
 On a phone (767px wide or less) the review shows one screen at a time: the file list, the diff or
 the review panel (`data-phone-view`, from `focus` and `isPanelOpen`), each filling the pane, with a
-back button in its own header. Opening a file from the list, search or the panel shows the diff,
+back button in its own header, which comes in with its screen. Every control a finger taps is at
+least 44px each way. The sheet and the floating bar keep clear of a landscape phone's notch, each
+side by its own safe-area inset. The new-version notice sits above the bar and can be dismissed.
+Opening a file from the list, search or the panel shows the diff,
 and a search match closes the sheet and centres its line. Back on the file list, the list scrolls
 to the file that was open, clear of the floating bar, since a phone does not mark the selected row
 (`isShown` in `useRowWindow` and `useKeepInView`: a hidden list is laid out at another size, so

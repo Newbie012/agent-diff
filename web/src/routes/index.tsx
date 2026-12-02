@@ -1,11 +1,11 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { reviewLinkSchema } from '@/lib/review-link.functions'
+import { isNamed, reviewLinkSchema } from '@/lib/review-link.functions'
 
 export const Route = createFileRoute('/')({
   validateSearch: reviewLinkSchema,
   beforeLoad: ({ search }) => {
-    if (search.repo !== undefined || search.worktree !== undefined) {
+    if (isNamed(search)) {
       throw redirect({ to: '/review', search })
     }
   },

@@ -7,11 +7,11 @@ import type { TreeRow } from '@/lib/review-tree'
 import { cn } from '@/lib/utils'
 
 /**
- * A tree row's height in rem (`h-6`, `h-10` on a phone, for a finger): the tree draws only the
+ * A tree row's height in rem (`h-6`, `h-11` on a phone, for a finger): the tree draws only the
  * rows in view, placed by this height, and pins its folders at it.
  */
 const ROW_REM = 1.5
-const PHONE_ROW_REM = 2.5
+const PHONE_ROW_REM = 2.75
 
 const useTreeRowRem = () => (useIsPhone() ? PHONE_ROW_REM : ROW_REM)
 
@@ -100,8 +100,9 @@ const stackPins = (shape: TreeShape, scrolled: number, rowPx: number) => {
 }
 
 /**
- * When the row after the innermost pinned folder's last row reaches the bottom of the stack, that
- * folder slides up under the one above it.
+ * When the innermost pinned folder's last row reaches the bottom of the stack, that folder slides
+ * up under the one above it, just ahead of the row: the folder a pin names always holds the first
+ * row that shows under the pins.
  */
 const findPins = (container: HTMLElement, shape: TreeShape, rowRem: number): Pins => {
   const rowPx = getRowPx(rowRem)
@@ -113,9 +114,9 @@ const findPins = (container: HTMLElement, shape: TreeShape, rowRem: number): Pin
     return NO_PINS
   }
 
-  const nextTop = ((shape.end[last] ?? last) + 1) * rowPx - scrolled
+  const lastTop = (shape.end[last] ?? last) * rowPx - scrolled
 
-  return { rows: pins, push: Math.max(0, pins.length * rowPx - nextTop) }
+  return { rows: pins, push: Math.max(0, pins.length * rowPx - lastTop) }
 }
 
 /** How far down the view the pinned folders reach, in px, as they are drawn now. */
@@ -175,7 +176,7 @@ const TreePins = ({
 
         return (
           <button
-            className='absolute inset-x-2 flex h-6 w-full min-w-0 items-center gap-1.5 review-indent py-0.5 pe-2 text-start font-mono text-xs/5 text-subtle tree-pin hover:text-foreground max-md:h-10 max-md:text-sm'
+            className='absolute inset-x-0 flex h-6 min-w-0 items-center gap-1.5 review-indent py-0.5 pe-2 text-start font-mono text-xs/5 text-subtle tree-pin hover:text-foreground max-md:h-11 max-md:text-sm'
             data-tree-pin
             data-tree-pin-last={isLast ? '' : undefined}
             key={row.key}

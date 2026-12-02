@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, sep } from 'node:path'
 
@@ -43,16 +43,38 @@ const readGit = (dir: string, args: string[]) =>
     .toString()
     .trim()
 
+/** Runs git for the link, and says what is wrong with the place in words, never git's. */
+const readLinked = (dir: string, args: string[], failed: string) => {
+  try {
+    return readGit(dir, args)
+  } catch {
+    throw new Error(existsSync(dir) ? failed : `No folder at ${dir}.`)
+  }
+}
+
 const resolveReview = (link: ReviewLink) => {
-  const dir = link.worktree ?? link.repo
+  const dir = [link.worktree, link.repo].find((each) => each !== undefined && each.trim() !== '')
 
   if (dir === undefined) {
     throw new Error('The link names neither a repo nor a worktree')
   }
 
   const opened = expandHome(dir)
-  const common = readGit(opened, ['rev-parse', '--path-format=absolute', '--git-common-dir'])
-  const branch = link.branch ?? readGit(opened, ['symbolic-ref', '--short', 'HEAD'])
+
+  const common = readLinked(
+    opened,
+    ['rev-parse', '--path-format=absolute', '--git-common-dir'],
+    `${opened} is not in a git repository.`,
+  )
+
+  const branch =
+    link.branch ??
+    readLinked(
+      opened,
+      ['symbolic-ref', '--short', 'HEAD'],
+      `${opened} is on no branch. Check one out, or add &branch=<name> to the link.`,
+    )
+
   const place = toPlace({ repo: dirname(common), base: link.base })
 
   findReviewAddress({ place, branch })

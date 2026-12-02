@@ -6,6 +6,7 @@ import { fileKey } from '@/lib/review-tree'
 import { cn } from '@/lib/utils'
 import type { RenderedReview } from '@/lib/view-types'
 
+import { shortBase } from './review-chrome'
 import { SizeSaid } from './review-layer-card'
 import type { LayerSize } from './review-layer-card'
 
@@ -37,14 +38,14 @@ const Stale = ({
       <span className='text-xs text-muted-foreground'>{isAsked ? whileAsked : said}</span>
     </span>
     {isAsked ? (
-      <span className='inline-flex h-6 shrink-0 items-center gap-1.5 px-2 text-xs font-medium text-success'>
+      <span className='inline-flex h-6 shrink-0 items-center gap-1.5 px-2 text-xs font-medium text-success max-md:h-11 max-md:text-sm'>
         <Check aria-hidden className='size-3' strokeWidth={3} />
         Asked
       </span>
     ) : (
       <KeyTip keys={['L']}>
         <button
-          className='inline-flex h-6 shrink-0 press items-center gap-1.5 rounded-md bg-foreground/9 px-2 text-xs font-medium'
+          className='inline-flex h-6 shrink-0 press items-center gap-1.5 rounded-md bg-foreground/9 px-2 text-xs font-medium max-md:h-11 max-md:rounded-xl max-md:px-4 max-md:text-sm'
           onClick={onReorder}
           type='button'
         >
@@ -228,4 +229,22 @@ const NextLayer = ({
   </div>
 )
 
-export { NextLayer, NoLayers, OrderNotice, QuestionFirst }
+/** A branch with nothing against its base: what that means, and the way to another base. */
+const NoChanges = ({ block, onBase }: { block: RenderedReview; onBase: () => void }) => (
+  <div className='grid content-start justify-items-start gap-3 p-4' data-review-rail>
+    <p className='m-0 text-sm text-muted-foreground'>
+      <code className='font-mono text-foreground'>{block.branch}</code>
+      {' changes no file against '}
+      <code className='font-mono text-foreground'>{shortBase(block.base.label)}</code>.
+    </p>
+    <button
+      className='inline-flex h-8 press items-center rounded-md bg-foreground/9 px-3 text-ui font-medium hover:bg-foreground/14 max-md:h-11 max-md:rounded-xl max-md:px-4'
+      onClick={onBase}
+      type='button'
+    >
+      Compare against another base
+    </button>
+  </div>
+)
+
+export { NextLayer, NoChanges, NoLayers, OrderNotice, QuestionFirst }

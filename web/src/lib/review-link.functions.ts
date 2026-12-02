@@ -11,6 +11,10 @@ const reviewLinkSchema = v.object({
   base: v.optional(v.string()),
 })
 
+/** A link names a review only when it names a place: `?worktree=` with no path names none. */
+const isNamed = (link: v.InferOutput<typeof reviewLinkSchema>) =>
+  [link.repo, link.worktree].some((dir) => dir !== undefined && dir.trim() !== '')
+
 /** How long a link's answer stands: a page that loads it again in this time gets the same one. */
 const RESOLVED_MS = 30_000
 
@@ -45,4 +49,4 @@ const resolveReviewLink = createServerFn({ method: 'GET' })
     }
   })
 
-export { reviewLinkSchema, resolveReviewLink }
+export { isNamed, reviewLinkSchema, resolveReviewLink }

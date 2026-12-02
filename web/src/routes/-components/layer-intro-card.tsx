@@ -7,7 +7,7 @@ import type { LayerProse, RenderedReview, ReviewTicket } from '@/lib/view-types'
 import { countFiles, NUMBERED } from './layer-intro-rules'
 import type { Facts } from './layer-intro-rules'
 import { NoteGlyph, Words } from './layer-note'
-import { shortCount } from './line-counts'
+import { FilesSize } from './line-counts'
 
 const Points = ({ points }: { points: string[] }) =>
   points.length === 0 ? null : (
@@ -40,8 +40,11 @@ const Parts = ({ block, ticket }: { block: RenderedReview; ticket: ReviewTicket 
           <span className='w-7.5 shrink-0 font-mono text-xs/5.5 text-subtle'>{layer.address}</span>
           <span className='min-w-0 flex-1 wrap-anywhere'>{layer.title}</span>
           <span className='shrink-0 text-xs whitespace-nowrap text-subtle tabular-nums'>
-            {`${String(countFiles(block, layer).length)} files · `}
-            <span className='text-sign-add'>{`+${shortCount(layer.added)}`}</span>
+            <FilesSize
+              added={layer.added}
+              count={countFiles(block, layer).length}
+              removed={layer.removed}
+            />
           </span>
         </li>
       )
@@ -72,8 +75,7 @@ const IntroSide = ({
     )}
     <p className='m-0 grid gap-0.75 text-xs text-muted-foreground tabular-nums'>
       <span>
-        {`${String(facts.count)} files · `}
-        <span className='text-sign-add'>{`+${shortCount(facts.added)}`}</span>
+        <FilesSize added={facts.added} count={facts.count} removed={facts.removed} />
       </span>
       <span>{facts.detail}</span>
     </p>
