@@ -95,12 +95,17 @@ const EntryActions = ({ entry, acts }: { entry: PanelEntry; acts: Acts }) => {
           onCancel={() => {
             setIsWriting(false)
           }}
+          initialText={entry.kind === 'draft' ? entry.draft.body : undefined}
           onSubmit={async (body) => {
-            setIsWriting(false)
-
-            await (entry.kind === 'remark'
+            const isDone = await (entry.kind === 'remark'
               ? acts.remark(entry.remark, 'reply', body)
               : acts.draft(entry.draft, body))
+
+            if (isDone) {
+              setIsWriting(false)
+            }
+
+            return isDone
           }}
           placeholder={entry.kind === 'draft' ? 'Reword the note' : 'Write back to the remark'}
           submitLabel={entry.kind === 'draft' ? 'Save' : 'Reply'}

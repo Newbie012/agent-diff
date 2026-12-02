@@ -315,10 +315,18 @@ and Comment) stands in for the keys, and "⋯" opens a sheet with every key's ac
 plus starting or taking over an agent and the theme; both run the key through the same code
 (`press` from `useReviewKeys`), so they never differ from the keyboard. The bar hides while the
 reader scrolls a list down (only scrolls that follow a touch or the wheel count), and while a sheet
-or the comment box is open. A new comment's box floats just above the keyboard (`NewComment`,
-placed from the visual viewport). A tap on a line number selects the line, a tap on another grows the selection, a tap on
-the one selected line clears it, and Comment writes on it. A line that settled threads sit on is
-picked the same way; the `✓` before its number opens them as a sheet. A quick sideways swipe on the diff moves
+or the comment box is open. A new comment's box floats just above the keyboard (`PhoneComment`,
+placed from the visual viewport), and the picked lines are scrolled into the gap above it whenever
+the keyboard or the card changes height; the diff gets room under its last line as tall as the card
+and the keyboard, so the end of a file can rise above them (`usePickedAboveCard`). On a phone Return
+breaks a line and the send button sends; a wide screen sends on Enter. A tap on a line number
+selects the line, a tap on another grows the selection, a tap on the one selected line clears it,
+and Comment writes on it. A line that settled threads sit on is
+picked the same way; the `✓` before its number opens them as a sheet. A tap past a fold, a gap between hunks or another layer's folded lines
+selects the tapped line alone, and a toast says to open the folded lines first, so a selection
+never takes in lines the reader has not seen (`tap-rows.ts`). What adiff turns down (a comment, a
+reply, sending the held notes) shows as a toast that stays until dismissed, on whichever screen is
+open (`usePhoneFailures`); a wide screen says it over the diff. A quick sideways swipe on the diff moves
 to the next or previous file when the code is already scrolled to that edge (or wrapped); swipes
 from the screen's edge are left to Safari. In the home-screen app, which has no Safari around it,
 a swipe from the left edge goes back a screen as iOS apps do (`use-edge-back.ts`): the screen
@@ -563,7 +571,11 @@ On a phone an open thread is one tap target (`phone-thread.tsx`): its state, the
 newest message cut to three lines, then "Reply…". A tap opens the whole thread as a sheet, with
 Settle beside the reply box; "Reply…" opens it ready to type. Safari raises the keyboard only for a
 focus inside the tap, so a hidden field in the card takes it first and the sheet's box takes it
-over. Every phone sheet sits above the keyboard (`--kb`).
+over. Every phone sheet sits above the keyboard (`--kb`, set by the dialog's sheet itself), and
+scrolls the box being typed in back into view when the keyboard makes it shorter. A thread's sheet
+opens at its newest message, so a question and its answers are in view, and comes back to the end
+when a message is added. A reply shows in the sheet's head at once as adiff will read it: picked up
+when the agent took the thread before, else not picked up, and with no Settle.
 
 A layer's note is read where it applies, not in the rail (`layer-intro.tsx`, `src/lib/layer-prose.ts`).
 adiff's `layers show` gives each layer's note in pieces (`prose`), each placed at a file and line,
@@ -613,14 +625,20 @@ turns it to the change since the version read (`opensFull` in `use-since-files.t
 
 An agent may change the branch while the reviewer writes, and the diff redraws under them. What is
 typed is kept outside the comment box (`src/lib/draft-store.ts`, also in `sessionStorage`): per file
-for a new comment, per thread for a reply, per entry in the review panel, so a box drawn again comes
-back with its text and the focus. The picked lines follow their rows by line (`new:12`, or `old:40`
+and lines for a new comment, per thread for a reply, per entry in the review panel, so a box drawn
+again comes back with its text and the focus. Cancelling a new comment drops its text. Sending keeps
+the text in the box and in the kept draft until adiff has the comment, so a send that fails leaves
+it there to send again; the box stays open while it sends, its send button off. Reword on a held
+note starts from the note's text. The picked lines follow their rows by line (`new:12`, or `old:40`
 for a row with no new line; `use-line-selection.ts`), so rows added above them never move the pick
 or the comment it makes. A new comment sends the first and last picked rows (`comment send --from
 --to`) and adiff picks the side and lines as the terminal does; it shows at the last picked row
 until adiff's answer places it. A held draft is sent the same way (`draft add --from --to`).
 On a phone the new comment is a card above the keyboard: a "Line 5" chip, the file, a round close
-button, the text and a round send button (`look='phone'` on `CommentForm`).
+button, the text and a round send button (`look='phone'` on `CommentForm`). Closed, it slides away
+over 220ms (`useLeaving`) and takes taps until it is gone, so the second tap of a double tap on
+Send never picks a line under it. On a wide screen the box makes room and comes in, and leaves the
+same way. A comment or an answer keeps its single line breaks when drawn (`remark-breaks`).
 
 ## Pasting text
 

@@ -16,7 +16,8 @@ import { Doing, Middle, splitMessages, ThreadMessage } from './thread-parts'
 interface ThreadActions {
   isNew: (comment: Comment) => boolean
   markKnown: (entered: Comment[]) => void
-  handleReply: (root: Comment, body: string) => Promise<void>
+  /** True once adiff has the reply. */
+  handleReply: (root: Comment, body: string) => Promise<boolean>
   handleResolve: (root: Comment, resolved: boolean) => Promise<void>
 }
 

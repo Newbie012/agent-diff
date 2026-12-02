@@ -4,7 +4,7 @@ import { ReviewDialogs } from './review-dialogs'
 import { ListenedHeader } from './review-listener'
 import { LeadSwitch, ReviewMiddle } from './review-middle'
 import { PanelFor } from './review-panel'
-import { PhoneBar, usePhone } from './review-phone'
+import { PhoneBar, usePhone, usePhoneFailures } from './review-phone'
 import { ReviewRail } from './review-rail'
 import type { ReviewPaneProps } from './use-review-model'
 import { useReviewPane } from './use-review-pane'
@@ -18,6 +18,9 @@ const ReviewPane = (props: ReviewPaneProps) => {
   const handleTurn = lead.turn
 
   const { phone, view, swipe, backRef, handleBarScroll } = usePhone(props, pane)
+
+  // A wide screen says what did not happen over the diff; a phone says it on any screen.
+  usePhoneFailures([pane.comments, pane.model.marks, pane.acts])
 
   return (
     <section

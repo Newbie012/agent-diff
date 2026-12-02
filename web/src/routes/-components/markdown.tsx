@@ -1,5 +1,6 @@
 import ReactMarkdown from 'react-markdown'
 import type { Components } from 'react-markdown'
+import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 
 import { cn } from '@/lib/utils'
@@ -50,6 +51,9 @@ const COMPONENTS: Components = {
   td: MarkdownCell,
 }
 
+/** A comment or an answer keeps its single line breaks, as the box it was typed in showed them. */
+const PLUGINS = [remarkGfm, remarkBreaks]
+
 const Markdown = ({ text, className }: { text: string; className?: string }) => (
   <div
     className={cn(
@@ -57,7 +61,7 @@ const Markdown = ({ text, className }: { text: string; className?: string }) => 
       className,
     )}
   >
-    <ReactMarkdown components={COMPONENTS} remarkPlugins={[remarkGfm]}>
+    <ReactMarkdown components={COMPONENTS} remarkPlugins={PLUGINS}>
       {text}
     </ReactMarkdown>
   </div>

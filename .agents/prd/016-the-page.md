@@ -156,7 +156,10 @@ everything it tells an agent to run is an adiff command.
 - **Every write is optimistic.** A comment, a reply, a mark or a settle shows at once, then the
   page replaces it with adiff's answer. When adiff refuses a write, the page takes it back and
   says why in a reviewer's words, not in the advice adiff gives an agent: a file that left the
-  diff, lines no longer in it, a base adiff cannot find, a comment that is gone.
+  diff, lines no longer in it, a base adiff cannot find, a comment that is gone. The box a
+  comment or a reply was typed in keeps its text until `comment send` or `comment reply` answers,
+  and keeps it when adiff turns the write down, so nothing typed is lost. On a phone, what adiff
+  turned down shows on whichever screen is open.
 - **The page names a layer by its address.** A mark in one layer sends `file review --layer` the
   layer's `address` from `layers show` (`3`, or `2.2` for a sublayer), never its place in the list.
   Every layer number the page shows is an address too, read as `layers[n - 1].address` where an

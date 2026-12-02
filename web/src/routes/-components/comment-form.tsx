@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 
 import { IconButton } from '@/components/icon-button'
+import { isPhone, useIsPhone } from '@/hooks/use-is-phone'
 import { SHORTCUTS } from '@/lib/shortcuts'
 
 import { useComposer } from './use-composer'
@@ -11,10 +12,13 @@ interface CommentFormProps {
   placeholder: string
   submitLabel: string
   isFocused?: boolean
-  onSubmit: (body: string) => Promise<void>
+  /** True once adiff has what was sent; the box keeps its text until then, and when it fails. */
+  onSubmit: (body: string) => Promise<boolean>
   onCancel?: () => void
   /** Keeps what is typed across redraws (`draft-store`): the diff redraws as an agent works. */
   draftKey?: string
+  /** What the box starts with when nothing is kept under `draftKey`: the note being reworded. */
+  initialText?: string | undefined
   /** `phone`: the text and a round send button on one row; the card around it closes it. */
   look?: 'card' | 'phone'
 }
@@ -76,9 +80,10 @@ const attachText =
     }
   }
 
+/** On a phone Return breaks a line and the send button sends, as in Messages; elsewhere Enter sends. */
 const isSendKey = (event: KeyboardEvent<HTMLTextAreaElement>) =>
   ((event.ctrlKey || event.metaKey) && event.key === 's') ||
-  (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing)
+  (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !isPhone())
 
 const answerKey =
   ({ submit, cancel }: { submit: () => Promise<void>; cancel: (() => void) | undefined }) =>
@@ -100,11 +105,16 @@ const CommentForm = ({
   onSubmit: handleSubmit,
   onCancel: handleCancel,
   draftKey,
+  initialText,
   look = 'card',
 }: CommentFormProps) => {
-  const { text, setText, canSend, submit, paste } = useComposer(handleSubmit, draftKey)
+  const { text, setText, canSend, submit, paste } = useComposer(handleSubmit, {
+    draftKey,
+    initialText,
+  })
 
-  const isPhone = look === 'phone'
+  const isPhoneLook = look === 'phone'
+  const isOnPhone = useIsPhone()
 
   const textRef = useRef<HTMLTextAreaElement | null>(null)
   const actionsRef = useRef<HTMLDivElement | null>(null)
@@ -128,6 +138,7 @@ const CommentForm = ({
       <textarea
         aria-label={placeholder}
         className={LOOKS[look].text}
+        enterKeyHint={isOnPhone ? 'enter' : 'send'}
         onChange={(event) => {
           setText(event.target.value)
           fitHeight(event.target)
@@ -139,8 +150,11 @@ const CommentForm = ({
         rows={1}
         value={text}
       />
-      {isPhone ? <PhoneSend isDisabled={!canSend} label={submitLabel} /> : null}
-      <div className={isPhone ? 'hidden' : 'flex items-center justify-end gap-2'} ref={actionsRef}>
+      {isPhoneLook ? <PhoneSend isDisabled={!canSend} label={submitLabel} /> : null}
+      <div
+        className={isPhoneLook ? 'hidden' : 'flex items-center justify-end gap-2'}
+        ref={actionsRef}
+      >
         {handleCancel === undefined ? null : (
           <IconButton
             label='Cancel'

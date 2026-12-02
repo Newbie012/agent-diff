@@ -1,6 +1,5 @@
 import type { RefObject } from 'react'
 
-import { isPhone } from '@/hooks/use-is-phone'
 import { useWindowEvent } from '@/hooks/use-window-event'
 import { openEditorAt } from '@/lib/editor-link'
 import { PANEL_KEYS } from '@/lib/review-panel'
@@ -23,6 +22,7 @@ import {
   switchRail,
 } from './review-state'
 import type { ReviewState } from './review-state'
+import { useRowTaps } from './tap-rows'
 
 interface ReviewKeysInput {
   paneRef: RefObject<HTMLElement | null>
@@ -212,51 +212,6 @@ const answer = (event: Press, input: ReviewKeysInput) => {
   effect?.()
 }
 
-/** The diff row a tap on a phone lands on, unless it lands on code, a link or a button. */
-const getTappedRow = (event: MouseEvent, paneRef: RefObject<HTMLElement | null>) => {
-  const { target } = event
-
-  if (!isPhone() || !(target instanceof Element) || paneRef.current?.contains(target) !== true) {
-    return null
-  }
-
-  // A line number is a link to the editor, which a phone cannot open: there it selects the line.
-  if (target.closest('[data-code], a:not([data-line-link]), button') !== null) {
-    return null
-  }
-
-  const at = target.closest<HTMLElement>('[data-review-diff] [data-review-row]')?.dataset[
-    'reviewRow'
-  ]
-
-  return at === undefined ? null : Number(at)
-}
-
-/**
- * Taps on a phone select lines as `v` and the arrows do: the first tap selects a line, the next
- * grows the selection to the tapped line, and a tap on the one selected line clears it. A comment
- * being written keeps its lines.
- */
-const tapRow = (row: number, { state, setState, diff }: ReviewKeysInput) => {
-  const { selection } = diff
-
-  if (selection?.composerAt !== null) {
-    return
-  }
-
-  const anchor = state.anchor ?? row
-
-  if (state.anchor === row && state.row === row) {
-    selection.handleCancel()
-    setState({ ...state, anchor: null, row })
-
-    return
-  }
-
-  selection.handleMark?.(Math.min(anchor, row), Math.max(anchor, row))
-  setState({ ...state, focus: 'diff', anchor, row })
-}
-
 const useReviewKeys = (input: ReviewKeysInput) => {
   useWindowEvent('keydown', (event) => {
     if (isForPane(event, input)) {
@@ -264,13 +219,7 @@ const useReviewKeys = (input: ReviewKeysInput) => {
     }
   })
 
-  useWindowEvent('click', (event) => {
-    const row = getTappedRow(event, input.paneRef)
-
-    if (row !== null) {
-      tapRow(row, input)
-    }
-  })
+  useRowTaps(input)
 
   /**
    * Does what the key does, for the buttons that stand for keys on a touch screen. A button in a
@@ -289,3 +238,4 @@ const useReviewKeys = (input: ReviewKeysInput) => {
 }
 
 export { THREADS_KEYS, useReviewKeys }
+export type { ReviewKeysInput }

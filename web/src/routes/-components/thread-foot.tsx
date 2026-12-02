@@ -58,8 +58,13 @@ const ThreadFoot = ({ props, canSettle }: { props: LineThreadProps; canSettle: b
               setIsReplying(false)
             }}
             onSubmit={async (body) => {
-              await props.actions.handleReply(root, body)
-              setIsReplying(false)
+              const isSent = await props.actions.handleReply(root, body)
+
+              if (isSent) {
+                setIsReplying(false)
+              }
+
+              return isSent
             }}
             {...REPLY_WORDS}
           />

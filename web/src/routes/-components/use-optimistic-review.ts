@@ -52,19 +52,31 @@ const claimKeys = (comments: Comment[], writings: Writing[]) => {
 const withSettled = (comments: Comment[], { id, resolved }: Settling) =>
   comments.map((comment) => (comment.id === id ? { ...comment, resolved } : comment))
 
+/**
+ * A thread as adiff reads it once your reply is in: open again, and back with the agent, which
+ * had picked it up if it ever answered.
+ */
+const asRepliedTo = (root: Comment): Comment =>
+  root.stand === undefined || root.stand === 'filed'
+    ? { ...root, resolved: false }
+    : { ...root, resolved: false, stand: 'waiting' }
+
 const withPending = (comments: Comment[], writings: Writing[], settlings: Settling[]) => {
   const claimed = claimKeys(comments, writings)
   const keys = new Set(claimed.values())
 
-  const copies = comments.map((comment) => {
-    const key = claimed.get(comment.id)
-
-    return key === undefined ? comment : { ...comment, key }
-  })
-
   const waiting = writings
     .filter((writing) => !writing.isSettled && !keys.has(writing.key))
     .map((writing) => writing.comment)
+
+  const repliedTo = new Set(waiting.map((comment) => comment.parent))
+
+  const copies = comments.map((comment) => {
+    const key = claimed.get(comment.id)
+    const shown = repliedTo.has(comment.id) ? asRepliedTo(comment) : comment
+
+    return key === undefined ? shown : { ...shown, key }
+  })
 
   return settlings.reduce(
     (shown, settling) => withSettled(shown, settling),
@@ -98,18 +110,37 @@ const useOptimisticReview = (refresh: () => Promise<void>) => {
     setWritings((all) => all.map((one) => (one.key === key ? { ...one, ...change } : one)))
   }
 
+  const drop = (writing: Writing, failed: string, error: unknown) => {
+    setWritings((all) => all.filter((one) => one.key !== writing.key))
+    setFailure(`${failed}: ${describeFailure(error)}`)
+  }
+
+  const readAfter = async (writing: Writing, failed: string) => {
+    try {
+      await refresh()
+      update(writing.key, { isSettled: true })
+    } catch (error) {
+      drop(writing, failed, error)
+    }
+  }
+
+  /**
+   * `isSent` once adiff has the comment, or did not take it; `read` once the review was read
+   * again after it, which the write does not wait for.
+   */
   const write = async (writing: Writing, call: () => Promise<string | null>, failed: string) => {
     setFailure(null)
     setWritings((all) => [...all, writing])
 
     try {
       update(writing.key, { id: await call() })
-      await refresh()
-      update(writing.key, { isSettled: true })
     } catch (error) {
-      setWritings((all) => all.filter((one) => one.key !== writing.key))
-      setFailure(`${failed}: ${describeFailure(error)}`)
+      drop(writing, failed, error)
+
+      return { isSent: false, read: Promise.resolve() }
     }
+
+    return { isSent: true, read: readAfter(writing, failed) }
   }
 
   const settle = async (

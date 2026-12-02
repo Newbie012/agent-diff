@@ -867,8 +867,9 @@
 @utility toast-spot {
   bottom: 1.5rem;
 
+  /* Above the keyboard too (`--kb`), so a failure said while typing is read. */
   @media (max-width: 767px) {
-    bottom: calc(env(safe-area-inset-bottom) + 4.75rem);
+    bottom: calc(max(var(--kb, 0px), env(safe-area-inset-bottom)) + 4.75rem);
     max-width: calc(100vw - 2rem);
 
     /* A sheet rises from the bottom, so while one is open its toasts sit at the top, clear of its text. */
@@ -1602,6 +1603,25 @@
   }
 
   transition-property: bottom, translate, opacity;
+
+  /* Closed, it slides back down and fades, as it came; reduced motion keeps only the fade. */
+  &[data-leaving] {
+    translate: 0 1rem;
+    opacity: 0;
+    transition-duration: 220ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    translate: none;
+
+    @starting-style {
+      translate: none;
+    }
+
+    &[data-leaving] {
+      translate: none;
+    }
+  }
 }
 
 /* JSDoc tags under a hovered name: the tag's name, then its text. */
