@@ -680,6 +680,10 @@
   dir: ""
   intents:
     - a-search-match-opens-at-its-line
+"@eliya-oss/agent-diff@0.1.0-alpha.238":
+  dir: ""
+  intents:
+    - a-phone-comment-keeps-its-lines-and-its-text
 "@eliya-oss/agent-diff@0.1.0-alpha.24":
   dir: ""
   intents:
