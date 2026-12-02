@@ -140,12 +140,15 @@ const isForPane = (event: KeyboardEvent, { state }: ReviewKeysInput) =>
   !event.ctrlKey &&
   !event.altKey
 
-/** Keeps the diff cursor in view. Another file opens where the reader left it, so it is left be. */
+/**
+ * Keeps the diff cursor in view. Another file opens where the reader left it, and wrapping keeps
+ * the line at the top of the diff where it was (`useKeptTopRow`), so both are left be.
+ */
 const keepRowInView = (
   paneRef: RefObject<HTMLElement | null>,
   { was, next }: { was: ReviewState; next: ReviewState },
 ) => {
-  if (next.focus !== 'diff' || next.selected !== was.selected) {
+  if (next.focus !== 'diff' || next.selected !== was.selected || next.isWrapped !== was.isWrapped) {
     return
   }
 

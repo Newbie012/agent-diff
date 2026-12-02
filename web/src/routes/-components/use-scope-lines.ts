@@ -7,18 +7,16 @@ import { useReviewPrefs } from '@/hooks/use-review-prefs'
 import type { ScopeLine } from '@/lib/scope-chain'
 import type { RenderedReviewFile } from '@/lib/view-types'
 
+import { getHeadHeight, getPinned } from './diff-row-boxes'
 import {
-  getHeadHeight,
   getStack,
   getStackTop,
+  isCovering,
   measureGeometry,
   NO_STACK,
   sameLines,
 } from './scope-place'
 import type { Geometry } from './scope-place'
-
-const PINNED = '[data-scope-line]'
-const LAST = '[data-scope-last]'
 
 interface Frame {
   container: HTMLElement
@@ -27,11 +25,9 @@ interface Frame {
 }
 
 const setPush = (container: HTMLElement, push: number) => {
-  const pinned = [...container.querySelectorAll<HTMLElement>(PINNED)]
-  const last = container.querySelector(LAST)
-
-  pinned.forEach((line) => {
-    const transform = line === last && push < 0 ? `translateY(${String(push)}px)` : ''
+  getPinned(container).forEach((line) => {
+    const transform =
+      line.dataset['scopeLast'] !== undefined && push < 0 ? `translateY(${String(push)}px)` : ''
 
     if (line.style.transform !== transform) {
       line.style.transform = transform
@@ -61,17 +57,22 @@ const useStack = (frame: Frame | null, isScoped: boolean) => {
       }
 
       const scopeFile = { rows: frame.file.rows, enclosedBy: frame.file.enclosedBy }
+      const top = getStackTop(frame.container, frame.grid)
 
-      if (dirty.current || geometry.current?.key !== frame.file.fingerprint) {
+      if (
+        dirty.current ||
+        geometry.current?.key !== frame.file.fingerprint ||
+        !isCovering(geometry.current.value, top)
+      ) {
         geometry.current = {
           key: frame.file.fingerprint,
-          value: measureGeometry({ container: frame.container, grid: frame.grid }, scopeFile),
+          value: measureGeometry({ container: frame.container, grid: frame.grid }, scopeFile, top),
         }
 
         dirty.current = false
       }
 
-      return getStack(geometry.current.value, scopeFile, getStackTop(frame.container, frame.grid))
+      return getStack(geometry.current.value, scopeFile, top)
     },
   }
 }

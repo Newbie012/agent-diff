@@ -260,7 +260,8 @@
   grid-template-columns: var(
     --row-columns,
     var(--gutter-lead, 0px) var(--old-w, var(--num-w, 3.5em))
-      calc(var(--new-w, var(--num-w, 3.5em)) + var(--mark-w, 0px)) var(--sign-w, 1.5em) max-content
+      calc(var(--new-w, var(--num-w, 3.5em)) + var(--mark-w, 0px)) var(--sign-w, 1.5em)
+      var(--code-w, max-content)
   );
   min-width: 100%;
   position: relative;
@@ -303,10 +304,30 @@
   }
 }
 
+/* Wrapped rows take the diff's width, and each line wraps in what the gutter leaves, a long word
+   anywhere. The one column keeps a chunk the browser skips from widening the rows to its last width. */
+@utility diff-wrapped {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  --code-w: minmax(0, 1fr);
+
+  [data-code] {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* A gutter cell pinned at the left while the code scrolls under it. Each cell sits at a fraction of
+   a device pixel and snaps on its own, so each paints one pixel past its right edge, over the seam
+   the code would show through; the sign's cell, last, stops at the code. */
 @utility diff-sticky {
   position: sticky;
   z-index: 1;
   background: var(--row-bg);
+  box-shadow: 1px 0 0 var(--row-bg);
+
+  &.diff-at-sign {
+    box-shadow: none;
+  }
 }
 
 @utility diff-at-old {
@@ -604,20 +625,18 @@
 /* A phone shows the review one screen at a time: the file list, the diff or the review panel, as
    `data-phone-view` says. The others stay laid out under it, hidden, so each keeps its scroll. */
 /* A new file has no old lines and a deleted one no new lines: the empty number column gives the
-   code its room, in the rows and in the scope pinned above them. A quiet run's layer number, at
-   the end of the new number, stays. */
-[data-new-file],
-[data-review-diff]:has([data-new-file]) [data-review-scope] {
+   code its room, in the rows and in the scope pinned above them, both inside the file's box. A
+   quiet run's layer number, at the end of the new number, stays. */
+[data-new-file] {
   --old-w: 0px;
 }
 
-[data-gone-file],
-[data-review-diff]:has([data-gone-file]) [data-review-scope] {
+[data-gone-file] {
   --new-w: 0px;
 }
 
-:is([data-new-file], [data-review-diff]:has([data-new-file]) [data-review-scope]) .diff-at-old,
-:is([data-gone-file], [data-review-diff]:has([data-gone-file]) [data-review-scope]) .diff-at-new {
+[data-new-file] .diff-at-old,
+[data-gone-file] .diff-at-new {
   visibility: hidden;
 }
 
@@ -1493,7 +1512,6 @@
       0 24px 64px -16px color-mix(in oklch, var(--scope-shadow) 80%, transparent);
     background: color-mix(in oklch, var(--wash) 86%, transparent);
     backdrop-filter: blur(22px) saturate(1.7);
-    -webkit-backdrop-filter: blur(22px) saturate(1.7);
     transition: translate 320ms var(--e-drawer);
 
     &[data-starting-style],
@@ -1581,7 +1599,6 @@
 @utility glass {
   background: color-mix(in oklch, var(--wash) 72%, transparent);
   backdrop-filter: blur(22px) saturate(1.7);
-  -webkit-backdrop-filter: blur(22px) saturate(1.7);
   border: 1px solid color-mix(in oklch, var(--foreground) 9%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in oklch, var(--foreground) 10%, transparent),

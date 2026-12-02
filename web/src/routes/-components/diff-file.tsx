@@ -86,7 +86,11 @@ const DiffFile = ({
   const shared = { live, actions }
 
   return (
-    <div className={getFileClass(file.rows)}>
+    <div
+      className={getFileClass(file.rows)}
+      data-gone-file={isGone(file.rows) ? '' : undefined}
+      data-new-file={file.isNew ? '' : undefined}
+    >
       <div className='diff-file-head' data-review-head>
         <FileHeader
           actions={headActions}
@@ -105,9 +109,7 @@ const DiffFile = ({
         }}
       >
         <div
-          className='grid w-max min-w-full'
-          data-gone-file={isGone(file.rows) ? '' : undefined}
-          data-new-file={file.isNew ? '' : undefined}
+          className={isWrapped ? 'grid diff-wrapped' : 'grid w-max min-w-full'}
           data-review-rows
           ref={rowsRef}
         >

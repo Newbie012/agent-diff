@@ -1,9 +1,10 @@
 import type { KeptLine, KeptReview, KeptScroll } from '@/lib/review-keep-store'
 import type { RenderedRow, ReviewOutline } from '@/lib/view-types'
 
+import { getRowIndex, getTopRow } from './diff-row-boxes'
 import { getAncestors, getInitialState } from './review-state'
 import type { ReviewState } from './review-state'
-import { getTopRow, placeRow } from './scope-place'
+import { placeRow } from './scope-place'
 import type { ScopeFile } from './scope-place'
 
 interface Restored {
@@ -100,14 +101,18 @@ const measureDiff = (
   container: HTMLElement,
   file: { path: string; fingerprint: string; rows: RenderedRow[] },
 ): KeptScroll => {
-  const { reviewRow = '' } = getTopRow(container)?.dataset ?? {}
-  const row = reviewRow === '' ? undefined : file.rows[Number(reviewRow)]
+  const shown = getTopRow(container)
+  const row = shown === null ? undefined : file.rows[getRowIndex(shown)]
 
   return {
     path: file.path,
     fingerprint: file.fingerprint,
     top: container.scrollTop,
     line: row === undefined ? null : { old: row.old, new: row.new },
+    offset:
+      shown === null || row === undefined
+        ? null
+        : shown.getBoundingClientRect().top - container.getBoundingClientRect().top,
   }
 }
 
@@ -143,34 +148,78 @@ const scrollToLine = (container: HTMLElement, file: ScopeFile, line: KeptLine | 
   placeRow(container, file, index)
 }
 
+/** Frames to wait for a chunk the browser skipped to be drawn, before the pixel is used instead. */
+const DRAW_FRAMES = 8
+
+/**
+ * A skipped chunk's rows answer with boxes that do not match the chunk, so the chunk is brought
+ * into view first and its row placed once it is drawn.
+ */
+const putRow = (
+  container: HTMLElement,
+  { index, offset, frames }: { index: number; offset: number; frames: number },
+) => {
+  const row = container.querySelector(`[data-review-row="${String(index)}"]`)
+
+  if (row === null) {
+    return false
+  }
+
+  const chunk = row.closest('.diff-chunk')
+
+  if (chunk !== null && frames > 0 && !row.checkVisibility({ contentVisibilityAuto: true })) {
+    container.scrollTop += chunk.getBoundingClientRect().top - container.getBoundingClientRect().top
+
+    requestAnimationFrame(() => {
+      putRow(container, { index, offset, frames: frames - 1 })
+    })
+
+    return true
+  }
+
+  container.scrollTop +=
+    row.getBoundingClientRect().top - container.getBoundingClientRect().top - offset
+
+  return true
+}
+
 const placeDiff = (
   container: HTMLElement,
   { scroll, file }: { scroll: KeptScroll; file: ScopeFile & { fingerprint: string } },
 ) => {
-  if (scroll.fingerprint === file.fingerprint) {
-    container.scrollTop = scroll.top
+  if (scroll.fingerprint !== file.fingerprint) {
+    scrollToLine(container, file, scroll.line)
 
     return
   }
 
-  scrollToLine(container, file, scroll.line)
+  const index = scroll.line === null ? -1 : getNearestRow(file.rows, scroll.line)
+
+  const isPut =
+    scroll.offset !== null &&
+    putRow(container, { index, offset: scroll.offset, frames: DRAW_FRAMES })
+
+  if (!isPut) {
+    container.scrollTop = scroll.top
+  }
 }
 
 /** How long a restored place is held while the page settles. */
 const HOLD_MS = 3000
 const LET_GO = ['touchstart', 'wheel', 'keydown', 'pointerdown'] as const
 
-/** The rows settle after the first placement, so the remembered line goes back on each resize. */
+/**
+ * The rows settle after the first placement, so the remembered line goes back on each resize. The
+ * rows above it are only guessed at until drawn, one line each, so the line, not the pixel, is kept.
+ */
 const watchRows = (container: HTMLElement, { scroll, file }: Parameters<typeof placeDiff>[1]) => {
   const state = { isFirst: true }
 
   const observer = new ResizeObserver(() => {
     if (state.isFirst) {
       state.isFirst = false
-    } else if (scroll.line === null) {
-      container.scrollTop = scroll.top
     } else {
-      scrollToLine(container, file, scroll.line)
+      placeDiff(container, { scroll, file })
     }
   })
 

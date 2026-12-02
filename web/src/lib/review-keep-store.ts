@@ -12,6 +12,8 @@ const scrollSchema = v.object({
   fingerprint: v.string(),
   top: v.number(),
   line: v.nullable(lineSchema),
+  /** How far below the diff's top the line's row sat, so the same rows come back to the pixel. */
+  offset: v.optional(v.nullable(v.number()), null),
 })
 
 const keptSchema = v.object({

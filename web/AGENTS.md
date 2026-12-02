@@ -101,7 +101,7 @@ two async gits), and when either differs from the outline's `head.sha` or `base.
 whole review again, as on `moved` (`use-review-stream.ts`). The server ends a stream once, on whichever comes first of the browser
 cancelling it and the request aborting: every timer, the file watch and adiff's watch stop, and
 nothing is written to it after (`src/routes/review/events.ts`). A file's rows are cached by its content and base, not the branch head, so
-a commit redraws only the files it touched; a file whose read fails is asked for again. A file whose content changes keeps its last rows on screen until the new ones are in (`getLastRead` in `use-review-files.ts`), so an agent's edit, as when it answers a comment, never tears the open diff down to "Reading …" and replays every thread's entrance. Rows of another version than the outline's never stay quietly: the header says "Reading the new version…" (`olderRows`), a read that fails or answers another version is asked again after 1, 2, 4 seconds and so on up to 30, and after three such reads the header says the new version did not read. The server keeps a file's rows only under the version they are of, so a read that races a move answers with its own version and is asked again. A page
+a commit redraws only the files it touched; a file whose read fails is asked for again. A file whose content changes keeps its last rows on screen until the new ones are in (`getLastRead` in `use-review-files.ts`), so an agent's edit, as when it answers a comment, never tears the open diff down to "Reading …" and replays every thread's entrance. When the rows change under the reader (an edit above the view, more context, a fold) or the lines wrap, the row at the top of the diff stays where it was on screen (`useKeptTopRow`): the page notes that row on every scroll frame by its code and the next three rows' (a worktree edit moves the new side's numbers, and a line like `}` repeats), finds it in the new rows, and scrolls by the difference before the browser paints. Safari keeps no scroll anchor, and rows drawn anew leave Chromium's nothing to hold. Rows of another version than the outline's never stay quietly: the header says "Reading the new version…" (`olderRows`), a read that fails or answers another version is asked again after 1, 2, 4 seconds and so on up to 30, and after three such reads the header says the new version did not read. The server keeps a file's rows only under the version they are of, so a read that races a move answers with its own version and is asked again. A page
 carries the outline the server holds only while nothing it was read from has moved since, and a
 failed read is never kept as that outline.
 
@@ -190,7 +190,9 @@ a copied link opens at the start of the review. The entry is read through a vali
 schema once the page has hydrated, so a corrupt or older entry is ignored. When the stored file is
 no longer in the diff, the review opens the first file of adiff's order whose path comes after it (the last one when none does),
 at the top. When the file is there but its rows changed, the diff opens at the line nearest the one
-that was at the top; when they did not, at the same pixel. The restored diff shows in place, without
+that was at the top; when they did not, at that line, the same distance below the diff's top (`offset`).
+A row in a chunk the browser has not drawn answers with a box of its own (WebKit's does not match
+the chunk), so the restore brings the chunk into view and places the row once it is drawn. The restored diff shows in place, without
 the slide-in a tap gives it on a phone, and for 3 seconds, or until the reader touches the page, it
 puts that line back whenever the rows change height (fonts, wrapped lines, a phone's thread cards).
 Until that place is back the review is hidden (`data-restoring`, set by a head script when a
@@ -220,8 +222,14 @@ sideways with the code. Clicking one scrolls the diff so that line is the first 
 that pin above it; a line folded away by the context first widens it to the whole file, and a line
 another layer's fold hides opens in place (`widenedTo`). `S` turns
 the scope on and off, kept per viewer in `localStorage` (`adiff-review-prefs`). Each animation
-frame reads the scroll once and moves the pushed line with a transform; the rows' offsets are
-measured once per file and again only when the rows resize. The diff's `scroll-padding-top` follows
+frame reads the scroll once and moves the pushed line with a transform. What each row's line opens
+and the first row inside each scope are worked out once per file's rows (`scope-plan.ts`); only the
+rows of the chunks on screen are measured (`measureGeometry`), again when the rows resize or the
+view scrolls past them. A chunk off screen is never measured: the browser skips its rows, and their
+boxes do not line up with the chunks around them. Nothing the stack does walks the whole diff:
+the pinned lines are looked up inside the file's header. A new or deleted file's empty number
+column is set on the file's own box, which holds the rows and the pinned lines, so no `:has()` rule
+restyles every row when the stack changes. The diff's `scroll-padding-top` follows
 the pinned height, so moving the cursor never leaves it under them, and a refresh that finds the
 rows changed puts the remembered line under the lines it pins.
 
@@ -368,7 +376,10 @@ file, a swipe to another file and going back tick the haptic engine (`tapHaptic`
 vibration API, but a tapped `<input type=checkbox switch>` ticks). Taps have no grey flash or
 double-tap delay, controls give no callout or selection on a long press, the page never bounces
 behind the review's own scrolling, and a text box is at least 16px so Safari does not zoom into it. A tap on a name shows its type, as Safari sends a tap
-as a mouse move first. A review opened on a phone for the first time wraps its lines. The ⋯ sheet's Diff group ends in a slider
+as a mouse move first. A review opened on a phone for the first time wraps its lines. Wrapped rows take the diff's width
+(`diff-wrapped`): the code column is what the gutter leaves and a word longer than the line breaks
+anywhere, so nothing scrolls sideways and a swipe always changes file; unwrapped rows are as wide as
+their widest line. Turning wrap on or off keeps the line at the top in place, not the diff cursor. The ⋯ sheet's Diff group ends in a slider
 for the code's size, 10 to 20px (14 by default), kept per viewer with the review's preferences
 (`codeSize`); it sets `--code-size` on the page, which the diff and its pinned scope read
 (`code-size`), and keeps the line at the top of the diff where it was.
