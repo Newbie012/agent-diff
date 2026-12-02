@@ -684,6 +684,10 @@
   dir: ""
   intents:
     - a-phone-comment-keeps-its-lines-and-its-text
+"@eliya-oss/agent-diff@0.1.0-alpha.239":
+  dir: ""
+  intents:
+    - the-phone-page-fits-a-finger
 "@eliya-oss/agent-diff@0.1.0-alpha.24":
   dir: ""
   intents:
