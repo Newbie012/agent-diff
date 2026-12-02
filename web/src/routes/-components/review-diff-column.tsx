@@ -20,7 +20,7 @@ const ReviewFailure = ({
 }) =>
   failure === null ? null : (
     <p
-      className='m-0 flex items-start justify-between gap-3 border-b border-border px-3 py-2 text-sm text-destructive'
+      className='m-0 flex items-start justify-between gap-3 border-b border-border px-3 py-2 text-sm text-destructive max-md:hidden'
       role='alert'
     >
       <span>{failure}</span>

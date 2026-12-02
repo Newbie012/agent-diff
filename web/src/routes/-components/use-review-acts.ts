@@ -84,6 +84,8 @@ const asRemoved = (thread: ReviewThread): ReviewThread => ({
   section: 'removed',
 })
 
+const SECTION_OF_STAND = { waiting: 'with', filed: 'filed' } as const
+
 /** A settled thread as it reads once reopened: back with the agent, or with you if it answered last. */
 const asReopened = (thread: ReviewThread): ReviewThread => {
   const stand = thread.turns.at(-1)?.voice === 'agent' ? 'answered' : 'filed'
@@ -96,15 +98,25 @@ const asReopened = (thread: ReviewThread): ReviewThread => {
   }
 }
 
-/** A thread as it reads once the reviewer replies: the reply is the newest turn, nothing unread. */
+/**
+ * A thread as it reads once the reviewer replies: the reply is the newest turn, nothing unread,
+ * and it is open again and back with the agent: picked up if it took the thread before.
+ */
 const asReplied =
   (body: string) =>
-  (thread: ReviewThread): ReviewThread => ({
-    ...thread,
-    unread: 0,
-    isSettleable: false,
-    turns: [...thread.turns, { voice: 'reviewer', body, at: new Date().toISOString() }],
-  })
+  (thread: ReviewThread): ReviewThread => {
+    const stand = thread.isTaken ? 'waiting' : 'filed'
+
+    return {
+      ...thread,
+      unread: 0,
+      isSettled: false,
+      isSettleable: false,
+      stand,
+      section: thread.isMovedPast ? 'movedOn' : SECTION_OF_STAND[stand],
+      turns: [...thread.turns, { voice: 'reviewer', body, at: new Date().toISOString() }],
+    }
+  }
 
 const settledRead: Change = (shown) => ({
   ...shown,
@@ -157,12 +169,18 @@ const echoesFor = (setPending: Dispatch<SetStateAction<Pending[]>>) => {
   }
 }
 
-const useReviewActs = (target: Target, refresh: () => Promise<void>) => {
-  const [pending, setPending] = useState<Pending[]>([])
-  const [failure, setFailure] = useState<string | null>(null)
-  const order = useOrderAsk()
-
-  const attempt = async (change: Change, call: () => Promise<unknown>, failed: string) => {
+/** Shows a change while its act is on its way; true once adiff took it and the review was read again. */
+const attemptFor =
+  ({
+    setPending,
+    setFailure,
+    refresh,
+  }: {
+    setPending: Dispatch<SetStateAction<Pending[]>>
+    setFailure: (failure: string | null) => void
+    refresh: () => Promise<void>
+  }) =>
+  async (change: Change, call: () => Promise<unknown>, failed: string) => {
     const key = Date.now() + Math.random()
 
     setFailure(null)
@@ -171,12 +189,23 @@ const useReviewActs = (target: Target, refresh: () => Promise<void>) => {
     try {
       await call()
       await refresh()
+
+      return true
     } catch (error) {
       setFailure(`${failed}: ${describeFailure(error)}`)
+
+      return false
     } finally {
       setPending((all) => all.filter((one) => one.key !== key))
     }
   }
+
+const useReviewActs = (target: Target, refresh: () => Promise<void>) => {
+  const [pending, setPending] = useState<Pending[]>([])
+  const [failure, setFailure] = useState<string | null>(null)
+  const order = useOrderAsk()
+
+  const attempt = attemptFor({ setPending, setFailure, refresh })
 
   const act = actFor(target)
 

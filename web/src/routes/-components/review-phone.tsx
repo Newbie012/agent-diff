@@ -233,4 +233,5 @@ const PhoneBar = (props: PhoneProps) => (
 
 export { PhoneBar }
 export { usePhone } from './use-phone'
+export { usePhoneFailures } from '@/hooks/use-failure-toasts'
 export type { PhoneProps }

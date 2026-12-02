@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 
 import { Dialog, DialogBody, DialogContent } from '@/components/ui/dialog'
-import { useKeyboardInset } from '@/hooks/use-keyboard-inset'
+import { useNewestInView } from '@/hooks/use-newest-in-view'
 import { cn } from '@/lib/utils'
 
 import type { LineThreadProps } from './line-thread'
@@ -26,7 +26,8 @@ const ThreadSheet = ({
   const all = [root, ...replies]
   const stand = getCardStand(root, replies)
 
-  useKeyboardInset(isOpen)
+  // The sheet opens at the newest message, and comes back to it when one is added, yours too.
+  const toNewest = useNewestInView(`${root.id}:${String(all.length)}`)
 
   return (
     <Dialog
@@ -40,7 +41,7 @@ const ThreadSheet = ({
       <DialogContent variant='sheet'>
         <SheetHead isNextFilled={canSettle === false} onNext={onNext} props={props} tools={tools} />
         <DialogBody>
-          <div className='grid gap-4 px-5 pt-1 pb-3'>
+          <div className='grid gap-4 px-5 pt-1 pb-3' ref={toNewest}>
             {all.map((comment) => (
               <ThreadMessage
                 comment={comment}

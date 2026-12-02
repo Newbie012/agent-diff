@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { useCallback } from 'react'
 
 import { Kbd } from '@/components/ui/kbd'
+import { attachKeyboardInset } from '@/hooks/use-keyboard-inset'
 import { useLatest } from '@/hooks/use-latest'
 import { attachSheetDrag } from '@/hooks/use-sheet-drag'
 import { attachTabWrap } from '@/lib/tab-wrap'
@@ -45,9 +46,10 @@ const giveNode = (ref: PopupRef, node: HTMLDivElement | null) => {
 }
 
 /**
- * Gives the popup to the caller's ref too, keeps Tab inside it, and lets a phone swipe a sheet down
- * to close it. The callback stays the same across renders: a new one would detach the swipe's
- * listeners, and a page that redraws mid-drag would leave the sheet where the finger let go.
+ * Gives the popup to the caller's ref too and keeps Tab inside it. A sheet also follows a swipe down
+ * to close it, and sits above a phone's keyboard, keeping the box typed in it in view. The callback
+ * stays the same across renders: a new one would detach the swipe's listeners, and a page that
+ * redraws mid-drag would leave the sheet where the finger let go.
  */
 const usePopupRef = (ref: PopupRef, isSheet: boolean) => {
   const latest = useLatest(ref)
@@ -59,7 +61,10 @@ const usePopupRef = (ref: PopupRef, isSheet: boolean) => {
       }
 
       const given = latest.current
-      const stops = isSheet ? [attachTabWrap(node), attachSheetDrag(node)] : [attachTabWrap(node)]
+
+      const stops = isSheet
+        ? [attachTabWrap(node), attachSheetDrag(node), attachKeyboardInset(node)]
+        : [attachTabWrap(node)]
 
       giveNode(given, node)
 

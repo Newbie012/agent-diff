@@ -3,8 +3,24 @@ import { useState } from 'react'
 import { readDraft, writeDraft } from '@/lib/draft-store'
 import { insertPastedText } from '@/lib/paste-text'
 
-const useComposer = (handleSubmit: (body: string) => Promise<void>, draftKey?: string) => {
-  const [text, setText] = useState(() => (draftKey === undefined ? '' : readDraft(draftKey)))
+interface Kept {
+  draftKey?: string | undefined
+  initialText?: string | undefined
+}
+
+const readKept = ({ draftKey, initialText = '' }: Kept) => {
+  const kept = draftKey === undefined ? '' : readDraft(draftKey)
+
+  return kept === '' ? initialText : kept
+}
+
+/**
+ * The text of a comment box, kept under `draftKey` while it is typed. Sending keeps it until adiff
+ * has it: a send that fails leaves the text in the box and in the kept draft, to send again.
+ */
+const useComposer = (handleSubmit: (body: string) => Promise<boolean>, kept: Kept = {}) => {
+  const [text, setText] = useState(() => readKept(kept))
+  const { draftKey } = kept
 
   const keepText = (next: string) => {
     setText(next)
@@ -24,12 +40,17 @@ const useComposer = (handleSubmit: (body: string) => Promise<void>, draftKey?: s
     }
 
     setIsSending(true)
-    await handleSubmit(body)
+
+    const isSent = await handleSubmit(body)
+
     setIsSending(false)
-    keepText('')
+
+    if (isSent) {
+      keepText('')
+    }
   }
 
-  return { text, setText: keepText, canSend, submit, paste: insertPastedText }
+  return { text, setText: keepText, canSend, isSending, submit, paste: insertPastedText }
 }
 
 export { useComposer }

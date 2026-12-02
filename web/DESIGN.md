@@ -110,7 +110,9 @@ Every control answers the pointer, and focus-visible shows the same change (or t
 - Delivery sits under the last message of a line thread when the reviewer wrote it; once Claude answers, the answer says it was seen. `text-xs subtle`, a `size-3` icon then the word: `Check` "Sent", or `CheckCheck` "Seen" once the agent has taken the comment (`adiff comment take`). "Seen" has a `Hint` with the relative time ("Seen 5m ago"). A change fades in (`animate-fade-in`), which reduced motion keeps.
 - Composer: one box, `rounded-xl border bg-composer px-3 pt-2.5 pb-2`; the border lightens to `muted-foreground` on focus. A pointer down anywhere in the box but its buttons focuses the text with the caret at the end. The text grows with its content from one line to 176px, then scrolls; placeholder in `subtle`.
 - The send action is an `icon-sm` icon button (`CornerDownLeft`, ↵) at the box's bottom right, disabled until there is something to send. Thread replies add an × cancel icon button (Esc) beside it; no full-size buttons.
-- Enter sends, Shift+Enter breaks a line, Esc cancels a thread reply.
+- Enter sends, Shift+Enter breaks a line, Esc cancels a thread reply. On a phone Return breaks a line and the send button sends, and the keyboard shows Return.
+- The box keeps its text, its send button off, until adiff has what was sent; a send adiff turns down leaves the text to send again.
+- A comment or an answer keeps its single line breaks, as the box showed them.
 
 ## Code diffs
 
@@ -198,7 +200,7 @@ At 767px or less the review follows iOS 26 Safari.
 | Sheet    | ⋯ opens a floating sheet: inset 8px, 12px above Safari's bar, 34px corners, a grabber and a round close; rows grouped in 18px cards, a 30px icon tile, a note under jargon, iOS switches                          |
 | Sheets   | Every phone sheet has the grabber and the round close, keeps Tab inside it, and moves a toast to the top of the screen while it is open                                                                           |
 | Switch   | 64×28 track, a 38×24 pill thumb that slides 240ms; on is `sign-add`                                                                                                                                               |
-| Comment  | A frosted card fixed just above the keyboard and Safari's bar, from the visual viewport (`--kb`), 44px targets                                                                                                    |
+| Comment  | A frosted card fixed just above the keyboard and Safari's bar, from the visual viewport (`--kb`), 44px targets; the picked lines stay in view in the gap above it                                                 |
 | Code     | Wrapped lines hang their continuation 2ch in; the list keeps no lasting selection                                                                                                                                 |
 
 ## Motion
@@ -212,6 +214,7 @@ Nothing appears or disappears instantly, and nothing a key does waits on an anim
 | Tooltip                | fade, scale 0.97 from the trigger (`pop-tip`)    | 125ms; the first waits 400ms, the next open at once |
 | Menu, popover          | from its trigger (`pop-menu`)                    | 160ms in, 120ms out                                 |
 | Phone sheet            | slides up                                        | 320ms `--e-drawer` in, 220ms out                    |
+| Phone comment card     | rises 1rem and fades in, sinks and fades out     | 200ms `--e-out` in, 220ms out                       |
 | Desktop dialog         | fade, scale 0.98, centred                        | 200ms                                               |
 | Toast                  | rises 8px (`pop-toast`)                          | 220ms in, 160ms out                                 |
 | Theme switch, switches | the pill slides (`segment-pill`, `switch-thumb`) | 240ms `--e-inout`                                   |

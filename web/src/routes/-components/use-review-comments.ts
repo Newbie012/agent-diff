@@ -46,7 +46,7 @@ const useReviewComments = (input: ReviewCommentsInput) => {
   const known = useKnownComments(live.comments)
   const target = { place: input.place, branch: input.block.branch }
 
-  /** Sends a reply and settles once adiff has it and the review is read again. */
+  /** Sends a reply, shown at once: `isSent` once adiff has it, `read` once the review shows it. */
   const sendReply = (root: Parameters<ThreadActions['handleReply']>[0], body: string) => {
     const { seenAt: _unseen, key: _key, ...replied } = root
 
@@ -63,11 +63,11 @@ const useReviewComments = (input: ReviewCommentsInput) => {
 
   const actions: ThreadActions = {
     ...known,
-    // The reply shows at once, so the box closes without waiting for adiff.
-    handleReply: (root, body) => {
-      void sendReply(root, body)
+    // The reply shows at once; its box keeps the text until adiff has it.
+    handleReply: async (root, body) => {
+      const { isSent } = await sendReply(root, body)
 
-      return Promise.resolve()
+      return isSent
     },
     handleResolve: async (root, resolved) => {
       await optimistic.settle(
@@ -89,20 +89,19 @@ const useReviewComments = (input: ReviewCommentsInput) => {
     return {
       ...state,
       path,
-      handlePost: (body: string) => {
+      /** The comment shows at once; its box stays, with the text, until adiff has it. */
+      handlePost: async (body: string) => {
         const picked = state.selected ? getPicked(rows, state.selected, isNewOnly) : null
 
         if (picked === null) {
-          return Promise.resolve()
+          return false
         }
 
         const refs = { from: toRefText(picked.from), to: toRefText(picked.to) }
 
         const writing = written({ ...getShownAt(picked), path, body }, reviewed.comments)
 
-        lines.clear()
-
-        void optimistic.write(
+        const { isSent } = await optimistic.write(
           writing,
           async () => {
             const posted = await postReviewComment({
@@ -114,7 +113,11 @@ const useReviewComments = (input: ReviewCommentsInput) => {
           `Your comment was not sent ("${body}")`,
         )
 
-        return Promise.resolve()
+        if (isSent) {
+          lines.clear()
+        }
+
+        return isSent
       },
     }
   }

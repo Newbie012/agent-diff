@@ -45,11 +45,19 @@ const useThreadEchoes = (comments: Comments, acts: ReturnType<typeof useReviewAc
 
         await resolve(root, resolved)
       },
-      // The reply reads as sent in the panel's lists until adiff has it, not only until it leaves.
-      handleReply: (root: Root, body: string) => {
-        void acts.echoReply(root.id, body, () => comments.sendReply(root, body))
+      // The reply reads as sent in the panel's lists until the review read after it shows it.
+      handleReply: async (root: Root, body: string) => {
+        const sending = comments.sendReply(root, body)
 
-        return Promise.resolve()
+        void acts.echoReply(root.id, body, async () => {
+          const { read } = await sending
+
+          await read
+        })
+
+        const { isSent } = await sending
+
+        return isSent
       },
     },
   }

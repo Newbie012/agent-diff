@@ -9,7 +9,6 @@ import type { RenderedRow } from '@/lib/view-types'
 import { FoldRow, RunFoldRow } from './diff-fold'
 import { Gutter } from './diff-gutter'
 import { NewComment } from './new-comment'
-import { RoomPanel } from './room'
 import { LineThread } from './thread-card'
 import type { SettledHere, ThreadActions } from './thread-card'
 
@@ -18,7 +17,8 @@ interface FileSelection {
   composerAt: number | null
   handleStart: (row: number) => void
   handleMove: (row: number) => void
-  handlePost: (body: string) => Promise<void>
+  /** True once adiff has the comment. */
+  handlePost: (body: string) => Promise<boolean>
   handleCancel: () => void
   handleMark?: (from: number, to: number) => void
   handleCompose?: (from: number, to: number) => void
@@ -185,11 +185,7 @@ const RowThreads = ({
   actions: ThreadActions
 }) => (
   <>
-    {hasRoom ? (
-      <RoomPanel isOpen={selection.composerAt === index}>
-        {selection.composerAt === index ? <NewComment selection={selection} /> : null}
-      </RoomPanel>
-    ) : null}
+    {hasRoom ? <NewComment isOpen={selection.composerAt === index} selection={selection} /> : null}
     <Threads threads={threads} {...rest} />
   </>
 )
