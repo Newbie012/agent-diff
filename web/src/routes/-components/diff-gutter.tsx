@@ -75,7 +75,7 @@ const SettledMark = ({ settled, onOpen }: { settled: number; onOpen: (() => void
         render={
           <button
             aria-label={`Open the ${said}`}
-            className={cn('relative stand-slot press', STAND_TONES.settled)}
+            className={cn('stand-tap relative stand-slot press', STAND_TONES.settled)}
             data-settled-mark
             onClick={onOpen}
             type='button'
@@ -138,17 +138,6 @@ const LeadMark = ({ mark, onOpen }: { mark: RowMark | undefined; onOpen: (() => 
   )
 }
 
-/** A phone's mark is too small to tap, so the whole line number opens the settled threads. */
-const NumberTarget = ({ settled, onOpen }: { settled: number; onOpen: (() => void) | null }) =>
-  onOpen === null ? null : (
-    <button
-      aria-label={`Open the ${getSettledSaid(settled)}`}
-      className='absolute inset-0 md:hidden'
-      onClick={onOpen}
-      type='button'
-    />
-  )
-
 const Gutter = ({
   row,
   index,
@@ -176,8 +165,8 @@ const Gutter = ({
       <span
         className={cn(
           'diff-sticky diff-at-lead grid justify-items-center select-none',
-          // The count beside a check reaches over the old line number's empty start.
-          settled > 1 ? 'z-2' : 'z-1',
+          // A check's count, and its tap area on a phone, reach over the old line number's empty start.
+          settled > 0 ? 'z-2' : 'z-1',
         )}
         data-row-lead
       >
@@ -185,11 +174,9 @@ const Gutter = ({
       </span>
       <span className='diff-sticky diff-at-old pe-2 text-end text-subtle tabular-nums select-none'>
         <LineNumber href={editorHref} line={row.old} />
-        <NumberTarget onOpen={onOpen} settled={settled} />
       </span>
       <span className='diff-sticky diff-at-new pe-2 text-end text-subtle tabular-nums select-none'>
         <LineNumber href={editorHref} line={row.new} />
-        <NumberTarget onOpen={onOpen} settled={settled} />
         {row.quiet === undefined ? null : <QuietLead quiet={row.quiet} />}
       </span>
       <span

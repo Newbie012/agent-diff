@@ -847,12 +847,35 @@
 }
 
 /* Where toasts appear: low on a wide screen; on a phone above the floating bar, clear of it. */
+/* A review panel row's actions: shown while the row is hovered or holds the focus, and always on a touch screen, which has no hover. */
+@utility panel-actions {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+
+  [data-panel-row]:is(:hover, :focus-within) > & {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (pointer: coarse) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 @utility toast-spot {
   bottom: 1.5rem;
 
   @media (max-width: 767px) {
     bottom: calc(env(safe-area-inset-bottom) + 4.75rem);
     max-width: calc(100vw - 2rem);
+
+    /* A sheet rises from the bottom, so while one is open its toasts sit at the top, clear of its text. */
+    :root:has([data-slot='dialog-content'][data-variant='sheet']) & {
+      top: calc(env(safe-area-inset-top) + 0.75rem);
+      bottom: auto;
+    }
   }
 }
 
@@ -1487,6 +1510,17 @@
   place-items: center;
   width: 1rem;
   height: 1lh;
+}
+
+/* On a phone a settled line's check takes taps a little past its glyph, clear of the line number's digits. */
+@utility stand-tap {
+  @media (max-width: 767px) {
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -0.5rem -0.375rem -0.5rem -0.25rem;
+    }
+  }
 }
 
 /* Clear of the iPhone's home indicator when the page reaches the screen's bottom edge. */

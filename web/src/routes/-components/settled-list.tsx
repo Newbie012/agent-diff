@@ -1,18 +1,16 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { createContext, use, useState } from 'react'
 import type { ReactNode } from 'react'
 
-import { Dialog, DialogBody, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { Popover, PopoverContent, PopoverTitle } from '@/components/ui/popover'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Popover, PopoverContent } from '@/components/ui/popover'
 import { useIsPhone } from '@/hooks/use-is-phone'
 import type { LiveState } from '@/lib/review-schema'
-import { getCommentKey } from '@/lib/threads'
 import type { PlacedThread } from '@/lib/threads'
 import type { RenderedRow } from '@/lib/view-types'
 
-import { ThreadBody } from './line-thread'
 import type { ThreadActions } from './line-thread'
-import { SettledCheck } from './thread-head'
+import { Listed, Opened, POPOVER, SHEET } from './settled-parts'
+import type { Frame } from './settled-parts'
 import type { SettledHere } from './thread-head'
 
 /** Opens the list of a row's settled threads; null where the diff draws settled threads in place. */
@@ -46,92 +44,8 @@ interface SettledListProps {
   actions: ThreadActions
 }
 
-const getMessages = (count: number) => `${String(count)} ${count === 1 ? 'message' : 'messages'}`
-
-const countOf = (thread: PlacedThread) => thread.replies.length + 1
-
-const Head = ({ children, count }: { children: ReactNode; count: number }) => (
-  <div className='flex h-9 shrink-0 items-center gap-1.5 border-b border-border px-3 max-md:h-12 max-md:ps-5'>
-    {children}
-    <span className='flex-1' />
-    <span className='shrink-0 text-xs text-subtle tabular-nums'>{getMessages(count)}</span>
-  </div>
-)
-
-/** Each settled thread as one row with the start of what you said; a click opens it here. */
-const Listed = ({
-  threads,
-  line,
-  onPick,
-  title,
-}: {
-  threads: PlacedThread[]
-  line: number | null
-  onPick: (thread: PlacedThread) => void
-  title: (said: string) => ReactNode
-}) => (
-  <>
-    <Head count={threads.reduce((sum, thread) => sum + countOf(thread), 0)}>
-      <SettledCheck />
-      {title(`${String(threads.length)} settled on line ${String(line ?? '')}`)}
-    </Head>
-    <div className='grid grid-cols-1 p-1'>
-      {threads.map((thread) => (
-        <button
-          className='flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-start hover:bg-row-hover focus-visible:bg-row-hover max-md:h-14 max-md:px-4 max-md:text-base'
-          key={getCommentKey(thread.root)}
-          onClick={() => {
-            onPick(thread)
-          }}
-          type='button'
-        >
-          <span className='min-w-0 flex-1 truncate'>{thread.root.body.split('\n')[0]}</span>
-          <span className='shrink-0 text-xs text-subtle tabular-nums'>{countOf(thread)}</span>
-          <ChevronRight aria-hidden className='size-3.5 shrink-0 text-subtle' />
-        </button>
-      ))}
-    </div>
-  </>
-)
-
-/** One settled thread, as its card shows it, with Reopen and a reply to send it back. */
-const Opened = ({
-  thread,
-  onBack,
-  title,
-  ...shared
-}: {
-  thread: PlacedThread
-  onBack: () => void
-  title: (said: string) => ReactNode
-  live: LiveState
-  actions: ThreadActions
-}) => (
-  <>
-    <Head count={countOf(thread)}>
-      <button
-        aria-label='Back to the settled list'
-        className='-ms-1.5 grid size-6 place-items-center rounded-md text-subtle hover:bg-row-hover hover:text-foreground max-md:size-11'
-        onClick={onBack}
-        type='button'
-      >
-        <ChevronLeft aria-hidden className='size-3.5 max-md:size-5' />
-      </button>
-      <SettledCheck />
-      {title('Settled')}
-    </Head>
-    <ThreadBody {...shared} thread={thread} />
-  </>
-)
-
 /** What the list shows: the line's threads, or the one picked from them. */
-const Content = ({
-  props,
-  title,
-}: {
-  props: SettledListProps
-  title: (said: string) => ReactNode
-}) => {
+const Content = ({ props, frame }: { props: SettledListProps; frame: Frame }) => {
   const [pickedId, setPickedId] = useState<string | null>(null)
   const picked = props.threads.find((thread) => thread.root.id === pickedId)
   const { live, actions } = props
@@ -145,8 +59,8 @@ const Content = ({
       onPick={(thread) => {
         setPickedId(thread.root.id)
       }}
+      frame={frame}
       threads={props.threads}
-      title={title}
     />
   ) : (
     <Opened
@@ -159,20 +73,11 @@ const Content = ({
 
         setPickedId(null)
       }}
+      frame={frame}
       thread={shown}
-      title={title}
     />
   )
 }
-
-const asTitle = (said: string) => <PopoverTitle>{said}</PopoverTitle>
-
-const asSheetTitle = (said: string) => (
-  <>
-    <span className='truncate text-base font-medium'>{said}</span>
-    <DialogTitle>{said}</DialogTitle>
-  </>
-)
 
 /**
  * A line's settled threads, which take no row in the diff: a list over the code under the line,
@@ -193,9 +98,7 @@ const SettledList = (props: SettledListProps) => {
     return (
       <Dialog onOpenChange={handleOpenChange} open={isOpen}>
         <DialogContent variant='sheet'>
-          <DialogBody>
-            <Content key={key} props={props} title={asSheetTitle} />
-          </DialogBody>
+          <Content frame={SHEET} key={key} props={props} />
         </DialogContent>
       </Dialog>
     )
@@ -209,7 +112,7 @@ const SettledList = (props: SettledListProps) => {
         }
       >
         <div className='grid settled-pop overflow-y-auto'>
-          <Content key={key} props={props} title={asTitle} />
+          <Content frame={POPOVER} key={key} props={props} />
         </div>
       </PopoverContent>
     </Popover>

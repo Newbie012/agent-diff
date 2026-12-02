@@ -7,13 +7,11 @@ import { getLayerAt } from '@/lib/review-tree'
 
 import { Button, EmptyPanel, Headline, PanelKeys } from './panel-parts'
 import { FoldedSection, Section } from './panel-sections'
-import { ThreadSheet } from './phone-thread'
-import { getPlaced, usePanel } from './use-panel'
+import { getShownOnPhone, PanelSheet } from './panel-sheet'
+import { usePanel } from './use-panel'
 import type { ReviewPanelProps } from './use-panel'
 import type { ReviewPaneProps } from './use-review-model'
 import type { useReviewPane } from './use-review-pane'
-
-type Panel = ReturnType<typeof usePanel>
 
 /** Sending what you hold is filled, since it sends; settling what is read is outlined. */
 const Footer = ({ props }: { props: ReviewPanelProps }) => {
@@ -51,48 +49,6 @@ const Footer = ({ props }: { props: ReviewPanelProps }) => {
         />
       ) : null}
     </div>
-  )
-}
-
-/**
- * On a phone a tap opens the thread as a sheet over the list. Settle sits beside Reply while the
- * thread stands answered or asked; a reply keeps the sheet on the thread, and Next moves on.
- */
-const PanelSheet = ({ props, panel }: { props: ReviewPanelProps; panel: Panel }) => {
-  const { state, flat, actions } = panel
-  const threads = flat.flatMap((entry) => (entry.kind === 'thread' ? [entry.thread] : []))
-  const thread = threads.find((one) => one.id === state.sheet?.id)
-
-  if (thread === undefined) {
-    return null
-  }
-
-  return (
-    <ThreadSheet
-      canSettle={thread.stand === 'answered' || thread.stand === 'asked'}
-      isOpen
-      isReplying={state.sheet?.isReplying === true}
-      onClose={() => {
-        state.setSheet(null)
-      }}
-      onNext={() => {
-        const next = threads[threads.indexOf(thread) + 1]
-
-        state.setSheet(next === undefined ? null : { id: next.id, isReplying: false })
-
-        if (next !== undefined) {
-          state.read(next)
-        }
-      }}
-      onReply={(isReplying) => {
-        state.setSheet({ id: thread.id, isReplying })
-      }}
-      props={{
-        thread: getPlaced(thread, props),
-        live: props.comments.live,
-        actions,
-      }}
-    />
   )
 }
 
@@ -193,10 +149,18 @@ const PanelFor = ({
       comments={pane.comments}
       isLayered={state.isLayered}
       isTheirs={props.extras.pull?.theirs === true}
-      onJump={lead.isOn ? lead.showInDiff : pane.threadJump.handleJump}
+      onJump={
+        lead.isOn
+          ? lead.showInDiff
+          : (thread) => {
+              pane.threadJump.handleJump(thread, getShownOnPhone())
+            }
+      }
       onCardOpen={handleCardOpen}
       onLeave={handleLeave}
-      onShowLayer={pane.threadJump.handleShowLayer}
+      onShowLayer={(thread) => {
+        pane.threadJump.handleShowLayer(thread, getShownOnPhone())
+      }}
       railLayer={state.isLayered ? getLayerAt(state.cursor) : null}
       shown={pane.shown}
       threads={lead.panel}

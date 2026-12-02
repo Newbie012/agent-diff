@@ -47,6 +47,14 @@ const Button = ({
   return hint === undefined ? button : <KeyTip keys={[hint]}>{button}</KeyTip>
 }
 
+/** How many of a thread's messages are new to you, as adiff counts them. */
+const NewChip = ({ entry }: { entry: PanelEntry }) =>
+  entry.kind === 'thread' && entry.thread.unread > 0 ? (
+    <span className='shrink-0 rounded-full bg-accent/22 px-1.5 font-sans text-2xs/4 font-medium text-claude tabular-nums max-md:text-xs/4.5'>
+      {`${String(entry.thread.unread)} new`}
+    </span>
+  ) : null
+
 /** Where a row sits: a file and its lines in mono, the reading order and a remark's author in words. */
 const RowWhere = ({ entry }: { entry: PanelEntry }) => {
   const where = getEntryWhere(entry)
@@ -58,6 +66,7 @@ const RowWhere = ({ entry }: { entry: PanelEntry }) => {
         {entry.kind === 'remark' ? `${entry.remark.by} · ` : ''}
         {where.label}
       </span>
+      <NewChip entry={entry} />
       {at === null ? null : (
         <span className='ms-auto shrink-0 tabular-nums'>
           <Ago at={at} />
@@ -82,7 +91,10 @@ interface RowProps {
   sectionKey: string
   isOn: boolean
   onPick: () => void
-  /** Icons that act on the row, shown over its right edge while it is hovered or focused. */
+  /**
+   * Icons that act on the row, over its right edge while it is hovered or focused, and always on a
+   * touch screen. A phone has them in the thread's sheet.
+   */
   tools?: ReactNode
 }
 
@@ -94,7 +106,7 @@ const Row = ({ entry, sectionKey, isOn, onPick: handlePick, tools }: RowProps) =
   const isFull = FULL_SECTIONS.has(sectionKey)
 
   return (
-    <div className='group/row relative px-1.5'>
+    <div className='group/row relative px-1.5' data-panel-row>
       <button
         className={cn(
           'flex w-full animate-enter gap-2 rounded-lg px-2 pt-2 pb-2.5 text-start transition-colors duration-150 max-md:px-3',
@@ -122,7 +134,7 @@ const Row = ({ entry, sectionKey, isOn, onPick: handlePick, tools }: RowProps) =
       {tools === undefined ? null : (
         <div
           className={cn(
-            'pointer-events-none absolute inset-e-3 top-1 flex items-center gap-0.5 rounded-md opacity-0 transition-opacity duration-150 group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100 max-md:hidden',
+            'panel-actions absolute inset-e-3 top-1 flex items-center gap-0.5 rounded-md max-md:hidden',
             isOn ? 'bg-line-selected' : 'bg-row-hover',
           )}
         >
@@ -231,8 +243,14 @@ const PanelKeys = () => (
 const EmptyPanel = () => (
   <div className='grid gap-1 px-4 py-7 text-ui text-muted-foreground'>
     <b className='text-sm font-semibold text-foreground'>No comments yet</b>
-    Select lines in the diff and press c to write one. Each comment you send lands here, under where
-    it stands.
+    <span className='max-md:hidden'>
+      Select lines in the diff and press c to write one. Each comment you send lands here, under
+      where it stands.
+    </span>
+    <span className='md:hidden'>
+      Open a file, tap a line number to pick the line, then tap Comment. Each comment you send lands
+      here, under where it stands.
+    </span>
   </div>
 )
 

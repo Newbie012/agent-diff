@@ -152,7 +152,7 @@ interface ThreadTools {
   settle: (thread: ReviewThread) => void
 }
 
-const goLabel = (entry: PanelEntry & { kind: 'thread' }) => {
+const getGoLabel = (entry: PanelEntry & { kind: 'thread' }) => {
   const { thread } = entry
 
   if (!isReadInPanel(entry)) {
@@ -181,7 +181,7 @@ const ThreadRowTools = ({
     <>
       {thread.file === '' ? null : (
         <Tool
-          label={goLabel(entry)}
+          label={getGoLabel(entry)}
           onClick={() => {
             tools.go(thread)
           }}
@@ -262,4 +262,4 @@ const RowTools = ({
   )
 }
 
-export { EntryActions, RowTools }
+export { EntryActions, getGoLabel, RowTools }

@@ -1,8 +1,11 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
+import { useCallback } from 'react'
 
 import { Kbd } from '@/components/ui/kbd'
+import { useLatest } from '@/hooks/use-latest'
 import { attachSheetDrag } from '@/hooks/use-sheet-drag'
+import { attachTabWrap } from '@/lib/tab-wrap'
 import { cn } from '@/lib/utils'
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
@@ -33,15 +36,43 @@ const POPUPS = {
 
 type PopupRef = DialogPrimitive.Popup.Props['ref']
 
-/** Gives the popup to the caller's ref too, and lets a phone swipe a sheet down to close it. */
-const withSheetDrag = (ref: PopupRef, isSheet: boolean) => (node: HTMLDivElement | null) => {
+const giveNode = (ref: PopupRef, node: HTMLDivElement | null) => {
   if (typeof ref === 'function') {
     ref(node)
   } else if (ref !== null && ref !== undefined) {
     ref.current = node
   }
+}
 
-  return isSheet && node !== null ? attachSheetDrag(node) : undefined
+/**
+ * Gives the popup to the caller's ref too, keeps Tab inside it, and lets a phone swipe a sheet down
+ * to close it. The callback stays the same across renders: a new one would detach the swipe's
+ * listeners, and a page that redraws mid-drag would leave the sheet where the finger let go.
+ */
+const usePopupRef = (ref: PopupRef, isSheet: boolean) => {
+  const latest = useLatest(ref)
+
+  return useCallback(
+    (node: HTMLDivElement | null) => {
+      if (node === null) {
+        return undefined
+      }
+
+      const given = latest.current
+      const stops = isSheet ? [attachTabWrap(node), attachSheetDrag(node)] : [attachTabWrap(node)]
+
+      giveNode(given, node)
+
+      return () => {
+        for (const stop of stops) {
+          stop()
+        }
+
+        giveNode(given, null)
+      }
+    },
+    [latest, isSheet],
+  )
 }
 
 function DialogContent({
@@ -50,6 +81,8 @@ function DialogContent({
   ref,
   ...props
 }: DialogPrimitive.Popup.Props & { variant?: keyof typeof POPUPS }) {
+  const popupRef = usePopupRef(ref, variant !== 'fill')
+
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
@@ -61,10 +94,34 @@ function DialogContent({
         className={cn('z-30 outline-none', POPUPS[variant], className)}
         data-slot='dialog-content'
         data-variant={variant === 'fill' ? 'fill' : 'sheet'}
-        ref={withSheetDrag(ref, variant !== 'fill')}
+        ref={popupRef}
         {...props}
       />
     </DialogPrimitive.Portal>
+  )
+}
+
+/** The grabber iOS draws on a sheet, shown on a phone only. */
+function DialogGrabber() {
+  return (
+    <span
+      aria-hidden
+      className='absolute inset-s-1/2 top-2 h-1.25 w-9 -translate-x-1/2 rounded-full bg-foreground/28 md:hidden'
+    />
+  )
+}
+
+/** A phone sheet's round close, a 44px target around a 32px circle. */
+function DialogRoundClose() {
+  return (
+    <DialogPrimitive.Close
+      aria-label='Close'
+      className='grid size-11 shrink-0 press place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring'
+    >
+      <span className='grid size-8 place-items-center rounded-full bg-foreground/10 text-foreground'>
+        <X aria-hidden className='size-4' strokeWidth={2.25} />
+      </span>
+    </DialogPrimitive.Close>
   )
 }
 
@@ -74,11 +131,7 @@ function DialogHeader({ title }: { title: string }) {
       className='flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border ps-4 pe-3 max-md:relative max-md:h-14 max-md:border-0 max-md:ps-6 max-md:pt-2'
       data-slot='dialog-header'
     >
-      {/* A phone's sheet shows the grabber iOS draws on a sheet. */}
-      <span
-        aria-hidden
-        className='absolute inset-s-1/2 top-2 h-1.25 w-9 -translate-x-1/2 rounded-full bg-foreground/28 md:hidden'
-      />
+      <DialogGrabber />
       <DialogPrimitive.Title className='m-0 text-sm font-medium text-foreground max-md:text-lg max-md:font-semibold'>
         {title}
       </DialogPrimitive.Title>
@@ -116,4 +169,14 @@ function DialogFooter({ children }: { children: React.ReactNode }) {
   )
 }
 
-export { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle }
+export {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogGrabber,
+  DialogHeader,
+  DialogRoundClose,
+  DialogTitle,
+}

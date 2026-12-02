@@ -317,7 +317,8 @@ plus starting or taking over an agent and the theme; both run the key through th
 reader scrolls a list down (only scrolls that follow a touch or the wheel count), and while a sheet
 or the comment box is open. A new comment's box floats just above the keyboard (`NewComment`,
 placed from the visual viewport). A tap on a line number selects the line, a tap on another grows the selection, a tap on
-the one selected line clears it, and Comment writes on it. A quick sideways swipe on the diff moves
+the one selected line clears it, and Comment writes on it. A line that settled threads sit on is
+picked the same way; the `✓` before its number opens them as a sheet. A quick sideways swipe on the diff moves
 to the next or previous file when the code is already scrolled to that edge (or wrapped); swipes
 from the screen's edge are left to Safari. In the home-screen app, which has no Safari around it,
 a swipe from the left edge goes back a screen as iOS apps do (`use-edge-back.ts`): the screen
@@ -500,7 +501,11 @@ and leaves the comment marks to them. A tap opens that layer in the list, and a 
 it. Every phone sheet closes with a swipe down (`attachSheetDrag` in `src/hooks/use-sheet-drag.ts`):
 from its header, or from its list when the list is at its top. It follows the finger, stretches a little
 when pulled up (from its header, or a list with nothing to scroll) and springs back, and closes past
-a quarter of its height or on a flick; a shorter pull springs back. Toasts sit above the phone's floating bar (`toast-spot`).
+a quarter of its height or on a flick; a shorter pull springs back. The swipe's listeners stay on
+the sheet through every redraw, so an agent's edit mid-drag never leaves it stuck partway. Tab
+past a dialog's last control goes back to its first in the same keypress (`attachTabWrap` in
+`src/lib/tab-wrap.ts`), never to the page behind. Toasts sit above the phone's floating bar
+(`toast-spot`), and move to the top of the screen while a sheet is open.
 
 ## The thread card
 
@@ -529,7 +534,8 @@ list`'s `counts` ("1 question · 4 answers to read"), never added up and never c
 an adiff that does not answer `counts` gets no top line. On somebody else's pull request it names
 the remarks still to decide and the notes held for the author, the lengths of the lists adiff gives
 (`panel-headline.ts`). The phone's Review badge is the questions waiting on you there, or the
-undecided remarks here. Remarks, Waiting on you, Picked up and Answered rows show where the thread
+undecided remarks here. A row whose thread has unread messages shows adiff's `unread` as "N new".
+Remarks, Waiting on you, Picked up and Answered rows show where the thread
 is and when, then its newest message on two lines; held notes, Not picked up and moved-past rows show
 one line under where. A row reads the agent's newest words once there are any, and what you said
 before that. Nothing is bold: a row holding something unread or undecided is in the text colour,
@@ -548,8 +554,11 @@ on a thread drawn on a line), `↵` opens a card or hands the keys to the diff's
 a toast that can undo it, and `X` removes. The footer sends what you hold (filled) and settles what
 adiff says is read (outlined). On a phone a tap opens the thread as a sheet over the list, with
 Settle beside Reply while the thread stands answered or asked; a reply keeps the sheet on its thread,
-where Next, filled once nothing is left to settle, moves on, as Settle does. On a phone the
-moved-past pile lists its unread threads and folds the read ones under "Read".
+where Next, filled once nothing is left to settle, moves on, as Settle does. The sheet's file name
+takes the diff to the thread's line (near where it was, for a thread the branch moved past), and a
+round Remove removes it. A wider screen has these as icons on the row, shown on hover and always
+on a touch screen (`panel-actions`). On a phone the empty panel says to tap a line number, then
+Comment, and the moved-past pile lists its unread threads and folds the read ones under "Read".
 On a phone an open thread is one tap target (`phone-thread.tsx`): its state, the count and the
 newest message cut to three lines, then "Reply…". A tap opens the whole thread as a sheet, with
 Settle beside the reply box; "Reply…" opens it ready to type. Safari raises the keyboard only for a

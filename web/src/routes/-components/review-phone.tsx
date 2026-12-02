@@ -35,8 +35,8 @@ interface PhoneProps {
   hasLayers: boolean
   hasPull: boolean
   draftCount: number
-  /** Threads with an answer or a question the reader has not seen. */
-  unreadCount: number
+  /** The questions waiting on the reader, or on somebody else's pull request the remarks to decide. */
+  waitingCount: number
   /** The first file after the shown one that is not reviewed yet, if any. */
   nextUnreviewed: string | null
   isBarHidden: boolean
@@ -99,7 +99,7 @@ const Tab = ({
     {label}
     {badge > 0 ? (
       <span
-        aria-label={`${String(badge)} unread`}
+        aria-label={`${String(badge)} waiting on you`}
         className='grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1.25 text-2xs font-semibold text-accent-foreground tabular-nums'
       >
         {badge}
@@ -197,7 +197,7 @@ const NavBar = ({ props }: { props: PhoneProps }) => {
           }}
         />
         <Tab
-          badge={props.unreadCount}
+          badge={props.waitingCount}
           icon={MessagesSquare}
           isCurrent={isPanel}
           label='Review'
