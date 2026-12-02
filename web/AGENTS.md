@@ -222,8 +222,8 @@ Windsurf, Zed (`zed://file/<path>:<line>`) or JetBrains (`idea://open?file=<path
 the editors the terminal knows that open from a URL, in its order. For VS Code, Cursor and Windsurf
 the page first opens the worktree folder (`vscode://file/<worktree>`), then the line 400ms later,
 so the file lands in a window with the project open and its types resolve; a window that already
-holds the folder is only brought forward. Zed and JetBrains get the line alone. The editor is picked at the foot
-of the key sheet (`?`) and kept per viewer in `localStorage`. A removed line opens the nearest line
+holds the folder is only brought forward. Zed and JetBrains get the line alone. The editor is picked in
+Settings (`,`, Review › Files) and kept per viewer in `localStorage`. A removed line opens the nearest line
 of the new file below it, else above it; a deleted file opens nothing.
 
 Asking for a reading order (`layers ask`: Reorder, "Write them", `L`) files a comment in adiff,
@@ -301,10 +301,10 @@ What the page does that the terminal does (`has`), does differently (`partial`),
 | Wrap, more or less context, whole file, open a fold         | `w` `+` `-` `F` `l`             | has; a fold also opens from its buttons                                     |
 | Scope above the diff                                        | `S`                             | has, from `patch show`'s `enclosedBy`                                       |
 | Pan sideways                                                | `>` `<`                         | N/A: the browser scrolls                                                    |
-| Key sheet, back                                             | `?` `Esc`                       | has, from the header's "? Keys"; no key bar                                 |
+| Key sheet, preferences, back                                | `?` `,` `Esc`                   | has, as one settings sheet; no key bar                                      |
 | Open the line in an editor                                  | `e`                             | has, as an editor link                                                      |
 | Copy                                                        | `y`                             | N/A: the browser copies                                                     |
-| Command palette, preferences, bug report, reload, quit      | `ctrl+p` `,` `ctrl+b` `r` `q`   | N/A                                                                         |
+| Command palette, bug report, reload, quit                   | `ctrl+p` `ctrl+b` `r` `q`       | N/A                                                                         |
 | Redraw when anything changes                                |                                 | has: pushed through `adiff serve`                                           |
 
 On a phone (767px wide or less) the review shows one screen at a time: the file list, the diff or
@@ -374,8 +374,25 @@ for 60 seconds; the page keeps them as long. A link `gh` cannot read (no auth, u
 renders as a plain link. Every other link renders as before. An open, non-draft pull request also carries a badge after its state icon: a green check when it is approved, a red changes-requested mark when changes were requested, and nothing while a review is still required.
 
 The page has three themes, warm (the default), black and light, on `<html data-theme>` from
-`src/lib/theme.ts`; the reviewer picks one at the foot of the key sheet or in the phone's ⋯ sheet,
-and it is kept per viewer in `localStorage` (`adiff-theme`). DESIGN.md has the tokens.
+`src/lib/theme.ts`; the reviewer picks one in Settings › Appearance, and it is kept per viewer in
+`localStorage` (`adiff-theme`). DESIGN.md has the tokens.
+
+## Settings
+
+`,` opens the settings and `?` the keys, both in one sheet (`review-settings.tsx`, the `wide`
+dialog variant): a sidebar with a search and three sections, Review, Appearance and Keys, under a
+"Settings / Review" header with Restore defaults and Esc. Review lists the review's settings in
+cards of rows (`src/lib/settings-catalog.ts`): Diff (wrap `w`, pin the scope `S`, quiet read blocks
+`Q`), Layers (notes `I`, other layers' lines `O`) and Files (hide read files `f`, the editor a line
+opens in). Each row has its title with its key as a faint chip, one line saying what it does, and a
+switch or a select. Appearance holds the theme, as three cards each drawn in its theme's own tokens
+(`data-theme` on the card), and the code's size. Keys lists every key in the groups the terminal uses,
+and a key that flips a setting says whether it is on. The search finds settings and keys together:
+a setting found keeps its working control, and Esc in the search clears it before it closes the
+sheet. Restore defaults sets every preference back, the folded layer intros aside, with the warm
+theme, wrap off and read files shown. Wrap and hidden read files are the review's own state, kept per
+branch as before; the rest are the viewer's preferences (`adiff-review-prefs`). On a phone the
+sidebar is a row over the content, and the ⋯ sheet opens the sheet from Settings and Keys.
 
 Who answers the review (the header's listener status) is read once as the review opens and after
 each act on it (start, stop, save), then comes over the review's event stream: the server reads it

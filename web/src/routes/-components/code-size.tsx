@@ -36,40 +36,47 @@ const resize = (px: number) => {
   setReviewPrefs({ codeSize: px })
 }
 
-/** A slider for the code's size, between a small and a large A, as a reader's text size is set. */
-const CodeSizeRow = () => {
+/** The slider itself: a range input that sets the code's size, filled up to its value. */
+const CodeSizeSlider = ({ id }: { id: string }) => {
   const { codeSize } = useReviewPrefs()
 
   return (
-    <li>
-      <label className='flex min-h-14 items-center gap-3 px-3.5'>
-        <span className='sr-only'>Code size</span>
-        <span aria-hidden className='w-4 text-center text-xs text-muted-foreground'>
-          A
-        </span>
-        <input
-          aria-valuetext={`${String(codeSize)} pixels`}
-          className='code-size-range min-w-0 flex-1'
-          max={CODE_SIZES.max}
-          min={CODE_SIZES.min}
-          ref={(node) => {
-            const share = (codeSize - CODE_SIZES.min) / (CODE_SIZES.max - CODE_SIZES.min)
+    <input
+      aria-label='Code size'
+      aria-valuetext={`${String(codeSize)} pixels`}
+      className='code-size-range min-w-0 flex-1'
+      id={id}
+      max={CODE_SIZES.max}
+      min={CODE_SIZES.min}
+      ref={(node) => {
+        const share = (codeSize - CODE_SIZES.min) / (CODE_SIZES.max - CODE_SIZES.min)
 
-            node?.style.setProperty('--fill', `${String(share * PERCENT)}%`)
-          }}
-          onChange={(event) => {
-            resize(Number(event.currentTarget.value))
-          }}
-          step={1}
-          type='range'
-          value={codeSize}
-        />
-        <span aria-hidden className='w-4 text-center text-lg text-muted-foreground'>
-          A
-        </span>
-      </label>
-    </li>
+        node?.style.setProperty('--fill', `${String(share * PERCENT)}%`)
+      }}
+      onChange={(event) => {
+        resize(Number(event.currentTarget.value))
+      }}
+      step={1}
+      type='range'
+      value={codeSize}
+    />
   )
 }
 
-export { CodeSizeRow }
+/** A slider for the code's size, between a small and a large A, as a reader's text size is set. */
+const CodeSizeRow = () => (
+  <li>
+    <label className='flex min-h-14 items-center gap-3 px-3.5' htmlFor='code-size-sheet'>
+      <span className='sr-only'>Code size</span>
+      <span aria-hidden className='w-4 text-center text-xs text-muted-foreground'>
+        A
+      </span>
+      <CodeSizeSlider id='code-size-sheet' />
+      <span aria-hidden className='w-4 text-center text-lg text-muted-foreground'>
+        A
+      </span>
+    </label>
+  </li>
+)
+
+export { CodeSizeRow, CodeSizeSlider }

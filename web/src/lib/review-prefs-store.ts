@@ -87,6 +87,11 @@ const toggleReadDimmed = () => {
   setReviewPrefs({ isReadDimmed: !getReviewPrefs().isReadDimmed })
 }
 
+/** Every preference back to its default, except the layer intros the reader folded. */
+const restoreReviewPrefs = () => {
+  setReviewPrefs({ ...DEFAULT_PREFS, introsFolded: getReviewPrefs().introsFolded })
+}
+
 /** Folds a layer's intro to one line, or opens it again. */
 const setIntroFolded = (key: string, isFolded: boolean) => {
   const rest = getReviewPrefs().introsFolded.filter((one) => one !== key)
@@ -109,6 +114,7 @@ export {
   EDITORS,
   getReviewPrefs,
   getServerReviewPrefs,
+  restoreReviewPrefs,
   setIntroFolded,
   setReviewPrefs,
   subscribeReviewPrefs,

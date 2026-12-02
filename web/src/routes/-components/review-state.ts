@@ -18,7 +18,7 @@ interface ReviewState extends ThreadsFields {
   wantsLayers: boolean
   layerOpen: Readonly<Record<string, boolean>>
   isPanelOpen: boolean
-  dialog: 'base' | 'search' | 'keys' | 'more' | 'layers' | null
+  dialog: 'base' | 'search' | 'keys' | 'settings' | 'more' | 'layers' | null
   focus: 'tree' | 'diff'
   row: number
   anchor: number | null

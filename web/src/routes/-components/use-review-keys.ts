@@ -63,6 +63,7 @@ const getTransition = (
     ['b', () => ({ ...state, dialog: 'base' as const })],
     ['/', () => ({ ...state, dialog: 'search' as const })],
     ['?', () => ({ ...state, dialog: 'keys' as const })],
+    [',', () => ({ ...state, dialog: 'settings' as const })],
     ['s', () => switchRail(state, { rowsFor, layerOf, hasLayers })],
     ...(state.isLayered
       ? [

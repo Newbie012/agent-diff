@@ -1373,6 +1373,16 @@
 
 /* A sheet: on a wide screen a dialog that fades in centred near the top; on a phone a card that
    floats a little above Safari's bar and slides up from the bottom edge, as iOS sheets do. */
+/* The settings sheet: wider and of a fixed height, so moving between its sections never resizes it. */
+@utility settings-sheet {
+  @media (width >= 48rem) {
+    width: min(58rem, calc(100vw - 3rem));
+    height: min(41rem, 84vh);
+    max-height: none;
+    top: 8vh;
+  }
+}
+
 @utility dialog-sheet {
   position: fixed;
   top: 12vh;
