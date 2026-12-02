@@ -70,15 +70,32 @@ class AdiffFailureError extends Error {
   }
 }
 
+/**
+ * Why adiff refused a write, said to the reviewer. adiff's own `suggestion` is advice to an agent
+ * (which command to run next), so a failure the reviewer can meet on the page reads from here.
+ */
+const SAID_TO_REVIEWER: Partial<Record<string, string>> = {
+  UnknownFile:
+    'adiff does not find this file in the branch’s diff. It may have left the diff since the page read it; reload to see the diff as it is now',
+  UnselectableRange:
+    'adiff does not find those lines in this file’s diff any more. Reload, then pick them again',
+  UnknownBase:
+    'adiff cannot find the base this review is read against, or it shares no history with the branch. Pick another base',
+  UnknownComment: 'adiff no longer has that comment. Reload to see the thread as it is now',
+  UnknownDraft: 'adiff no longer holds that note. Reload to see the notes as they are now',
+  UnknownBranch: 'adiff does not find the branch checked out in any worktree',
+}
+
 const toFailure = (answer: unknown) => {
   const parsed = v.safeParse(failureSchema, answer)
 
-  return parsed.success
-    ? new AdiffFailureError(
-        parsed.output.error.type,
-        parsed.output.error.suggestion || parsed.output.error.type,
-      )
-    : new AdiffFailureError('AdiffFailed', JSON.stringify(answer))
+  if (!parsed.success) {
+    return new AdiffFailureError('AdiffFailed', JSON.stringify(answer))
+  }
+
+  const { type, suggestion } = parsed.output.error
+
+  return new AdiffFailureError(type, SAID_TO_REVIEWER[type] ?? (suggestion || type))
 }
 
 const runAdiff = async (args: string[]): Promise<unknown> => {
@@ -186,7 +203,7 @@ const sendComment = async (address: Address, thread: NewThread) => {
   const answer = await runAdiff([
     'comment',
     'send',
-    ...addressed(address),
+    ...based(address),
     '--file',
     thread.path,
     '--from',

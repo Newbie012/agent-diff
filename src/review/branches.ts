@@ -66,11 +66,11 @@ export const basedOn = Effect.fn("Review.Branch.basedOn")(function* (
   const guessed = wanted.ref.length === 0
   const ref = guessed ? yield* guessedBase(repo, worktree) : wanted.ref
   const asItWas: Based = { worktree, base: ref, basis: "default" }
-  if (!(yield* git.resolves(repo, ref))) {
+  if (!(yield* git.resolves(worktree.path, ref))) {
     if (guessed) return asItWas
     return yield* new UnknownBase({ branch: worktree.branch, base: ref, reason: "missing" })
   }
-  const shared = yield* git.sharedWith(repo, worktree.branch, ref)
+  const shared = yield* git.sharedWith(worktree.path, worktree.branch, ref)
   if (shared.length === 0) {
     if (guessed) return asItWas
     return yield* new UnknownBase({ branch: worktree.branch, base: ref, reason: "unrelated" })

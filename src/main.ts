@@ -104,6 +104,10 @@ const worktreeIn = Effect.fn("Main.worktreeIn")(function* (options: Options) {
   return yield* Branch.find(yield* required(options, "repo"), yield* required(options, "branch"))
 })
 
+const basedIn = Effect.fn("Main.basedIn")(function* (options: Options) {
+  return yield* Branch.find(yield* required(options, "repo"), yield* required(options, "branch"), options["base"])
+})
+
 const readingIn = Effect.fn("Main.readingIn")(function* (options: Options) {
   return yield* Branch.reading(
     yield* required(options, "repo"),
@@ -177,7 +181,7 @@ const layerRange = Effect.fn("Main.layerRange")(function* (options: Options, wor
 })
 
 const commentSend = Effect.fn("Main.commentSend")(function* (options: Options) {
-  const worktree = yield* worktreeIn(options)
+  const worktree = yield* basedIn(options)
   const range = yield* layerRange(options, worktree)
   const batch = yield* Comment.submit(worktree, {
     ...(yield* rangeIn(options, worktree, range)),
@@ -195,7 +199,7 @@ const draftList = Effect.fn("Main.draftList")(function* (options: Options) {
 })
 
 const draftAdd = Effect.fn("Main.draftAdd")(function* (options: Options) {
-  const worktree = yield* worktreeIn(options)
+  const worktree = yield* basedIn(options)
   const range = yield* layerRange(options, worktree)
   const draft = yield* Draft.add(worktree, {
     ...(yield* rangeIn(options, worktree, range)),

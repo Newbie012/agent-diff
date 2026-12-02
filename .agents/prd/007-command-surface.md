@@ -59,7 +59,7 @@ takes either. With neither, the review is the worktree the command is run in.
 | Command | Options | Answers |
 | --- | --- | --- |
 | `branch list` | `--repo` | `{ok, branches: [...]}` |
-| `comment send` | `<review> --file --start --end --body [--side] [--id] [--at]` | `{ok, batch}` |
+| `comment send` | `<review> --file --start --end --body [--side] [--base] [--id] [--at]` | `{ok, batch}` |
 | `comment take` | `<review> [--wait <seconds>]` | `{ok, comments: [...], branch}`, and `replaced: true` on a wait a newer wait ended |
 | `comment answer` | `<review> --id --body [--question] [--choice …]` | `{ok, answered}` |
 | `comment doing` | `<review> --id [--body]` | `{ok, doing}` |

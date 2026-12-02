@@ -1,15 +1,28 @@
 import type { Address } from './adiff.server.ts'
 import { readGit } from './git-head.server.ts'
+import { getWorktree } from './worktree.server.ts'
 
 /** A ref git would take for an option, which no base a link or adiff names ever is. */
 const isOption = (ref: string) => ref.startsWith('-')
 
 const branchRef = (address: Address) => `refs/heads/${address.branch}`
 
+/**
+ * Where the review's git runs: the branch's worktree, so a base such as `HEAD~3` counts back from
+ * the branch as adiff counts it, else the repository.
+ */
+const getGitRoot = (address: Address) => {
+  try {
+    return getWorktree(address) ?? address.repo
+  } catch {
+    return address.repo
+  }
+}
+
 /** What one git prints, or empty when git cannot answer this time. */
 const readOrEmpty = async (address: Address, args: readonly string[]) => {
   try {
-    return await readGit(address.repo, args)
+    return await readGit(getGitRoot(address), args)
   } catch {
     return ''
   }

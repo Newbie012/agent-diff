@@ -57,7 +57,7 @@ const useReviewComments = (input: ReviewCommentsInput) => {
 
         return null
       },
-      `Your reply did not reach adiff ("${body}")`,
+      `Your reply was not sent ("${body}")`,
     )
   }
 
@@ -111,7 +111,7 @@ const useReviewComments = (input: ReviewCommentsInput) => {
 
             return posted.id
           },
-          `Your comment did not reach adiff ("${body}")`,
+          `Your comment was not sent ("${body}")`,
         )
 
         return Promise.resolve()
