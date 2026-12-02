@@ -692,6 +692,10 @@
   dir: ""
   intents:
     - quick-lamps-find
+"@eliya-oss/agent-diff@0.1.0-alpha.240":
+  dir: ""
+  intents:
+    - back-on-a-phone-steps-back-inside-the-review
 "@eliya-oss/agent-diff@0.1.0-alpha.25":
   dir: ""
   intents:
