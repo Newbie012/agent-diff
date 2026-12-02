@@ -672,6 +672,10 @@
   dir: ""
   intents:
     - a-comment-lands-on-the-base-the-review-names
+"@eliya-oss/agent-diff@0.1.0-alpha.236":
+  dir: ""
+  intents:
+    - a-phone-reaches-every-review-action
 "@eliya-oss/agent-diff@0.1.0-alpha.24":
   dir: ""
   intents:
