@@ -27,4 +27,27 @@ const LineCounts = ({
     </span>
   )
 
-export { LineCounts, shortCount }
+const filesSaid = (count: number) => `${String(count)} ${count === 1 ? 'file' : 'files'}`
+
+/** A size at a glance: how many files, then the lines they add and remove, `3 files · +12 −3`. */
+const FilesSize = ({
+  count,
+  added,
+  removed,
+}: {
+  count: number
+  added: number
+  removed: number
+}) => (
+  <>
+    {filesSaid(count)}
+    {added === 0 && removed === 0 ? null : (
+      <>
+        {' · '}
+        <LineCounts added={added} removed={removed} />
+      </>
+    )}
+  </>
+)
+
+export { FilesSize, filesSaid, LineCounts, shortCount }

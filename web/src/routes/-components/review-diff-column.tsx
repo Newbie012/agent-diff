@@ -2,7 +2,7 @@ import type { RenderedReviewFile } from '@/lib/view-types'
 
 import { DiffFile } from './diff-file'
 import type { DiffFileProps, FileSelection } from './diff-file'
-import { FileOver, LayerNotes, ReviewImage } from './review-diff-notes'
+import { FileOver, LayerNotes, PhoneFileSaid, ReviewImage } from './review-diff-notes'
 import { TypeHoverCard } from './type-hover-card'
 import { useCodeHover } from './use-code-hover'
 import { useFolds } from './use-fold-open'
@@ -50,31 +50,6 @@ const Failures = ({ from }: { from: Failing[] }) =>
       />
     ),
   )
-
-const KIND_SAID: Record<RenderedReviewFile['status'], string> = {
-  added: 'New file',
-  modified: 'Changed',
-  deleted: 'Deleted file',
-  renamed: 'Renamed',
-  copied: 'Copied',
-}
-
-/** A phone's line above the code: how much changed and what kind of change it is. */
-const PhoneFileSaid = ({
-  file,
-  counts,
-}: {
-  file: RenderedReviewFile
-  counts: { added: number; removed: number }
-}) => (
-  <p className='m-0 flex gap-2 px-4 pt-1 pb-2.5 text-ui text-muted-foreground tabular-nums md:hidden'>
-    <span className='font-mono text-sign-add'>{`+${String(counts.added)}`}</span>
-    {counts.removed > 0 ? (
-      <span className='font-mono text-sign-del'>{`−${String(counts.removed)}`}</span>
-    ) : null}
-    <span>{KIND_SAID[file.status]}</span>
-  </p>
-)
 
 /**
  * A file git paired with one the branch removes, same content: nothing to read but where it came

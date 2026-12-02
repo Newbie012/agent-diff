@@ -160,7 +160,7 @@ const CommentForm = ({
             label='Cancel'
             onClick={handleCancel}
             shortcut={SHORTCUTS.close}
-            size='icon-sm'
+            size='icon-tap'
             type='button'
           >
             <X />
@@ -170,7 +170,7 @@ const CommentForm = ({
           disabled={!canSend}
           label={submitLabel}
           shortcut={SHORTCUTS.send}
-          size='icon-sm'
+          size='icon-tap'
           type='submit'
         >
           <CornerDownLeft />

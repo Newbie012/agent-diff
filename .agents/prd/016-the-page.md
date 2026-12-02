@@ -144,7 +144,9 @@ everything it tells an agent to run is an adiff command.
   to the proxy's address.
 - **`/review?worktree=<path>` opens a review**, and so does `/review?repo=<path>&branch=<name>`.
   Each takes `&base=<ref>`, and `/` with the same query redirects there. `/` with no query says
-  to run `adiff web` in a worktree and open the address it prints.
+  to run `adiff web` in a worktree and open the address it prints, and so does a link whose
+  `worktree` and `repo` are empty. A path that does not exist, is not in a git repository or is on
+  no branch is refused in words that name the path, never in git's.
 - **A base in the link is the base of every call that reads lines.** The page passes it to
   `patch show`, `review progress`, `comment list`, `comment send` and `draft add`, so a comment
   goes on the diff the reviewer sees. A base such as `HEAD~3` counts back from the branch, in its

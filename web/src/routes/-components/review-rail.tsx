@@ -2,7 +2,7 @@ import { isPhone, useIsPhone } from '@/hooks/use-is-phone'
 import { getOrderKey } from '@/lib/review-tree'
 import type { TreeRow } from '@/lib/review-tree'
 
-import { NoLayers } from './review-layer-notices'
+import { NoChanges, NoLayers } from './review-layer-notices'
 import { ReviewLayers } from './review-layers-view'
 import { getPhoneView, showOnPhone } from './review-state'
 import type { ReviewState } from './review-state'
@@ -26,7 +26,7 @@ interface ReviewRailProps {
 
 const findRow = (rows: TreeRow[], key: string) => rows.find((row) => row.key === key)
 
-const ReviewRail = ({ block, state, setState, model, acts }: ReviewRailProps) => {
+const ChangedRail = ({ block, state, setState, model, acts }: ReviewRailProps) => {
   useLayersArrive({
     count: block.layers.length,
     // Asked while the branch had no order: the ask keyed by the empty order.
@@ -107,5 +107,18 @@ const ReviewRail = ({ block, state, setState, model, acts }: ReviewRailProps) =>
     tree
   )
 }
+
+/** The file tree or the layers, or what a branch with no changes against its base has instead. */
+const ReviewRail = (props: ReviewRailProps) =>
+  props.block.files.length === 0 && props.block.error === null ? (
+    <NoChanges
+      block={props.block}
+      onBase={() => {
+        props.setState({ ...props.state, dialog: 'base' })
+      }}
+    />
+  ) : (
+    <ChangedRail {...props} />
+  )
 
 export { ReviewRail }

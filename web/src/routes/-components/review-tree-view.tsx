@@ -8,7 +8,7 @@ import type { getFileMark } from '@/lib/thread-stand'
 import { cn } from '@/lib/utils'
 import type { RenderedReviewFile, SinceReview } from '@/lib/view-types'
 
-import { KindMarks, SinceMark, StatusMark } from './review-tree-marks'
+import { CutName, KindMarks, SinceMark, StatusMark } from './review-tree-marks'
 import { MAX_PINS, TreePins, getPinnedPx, useTreeRowRem } from './review-tree-pins'
 import { StandMark } from './stand-mark'
 
@@ -73,10 +73,11 @@ const TreeItem = ({
       aria-current={isSelected ? 'true' : undefined}
       aria-label={row.kind === 'file' && isReviewed ? `${row.label}, reviewed` : undefined}
       className={cn(
-        'flex h-6 w-full min-w-0 items-center gap-1.5 rounded-md py-0.5 pe-2 text-start font-mono text-xs/5 text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:bg-secondary focus-visible:text-foreground max-md:h-10 max-md:text-sm',
+        'flex h-6 w-full min-w-0 items-center gap-1.5 rounded-md py-0.5 pe-2 text-start font-mono text-xs/5 text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:bg-secondary focus-visible:text-foreground max-md:h-11 max-md:text-sm',
         // A reviewed file recedes, so what is left to read stands out.
-        isReviewed && !isSelected && 'text-subtle',
-        isSelected && 'bg-secondary text-foreground',
+        isReviewed && (isSelected ? 'max-md:text-subtle' : 'text-subtle'),
+        // Touch has no lasting selection: on a phone the diff covers the list once a file is open.
+        isSelected && 'md:bg-secondary md:text-foreground',
         isCursor && 'tree-cursor transition-none',
         'review-indent',
       )}
@@ -87,15 +88,15 @@ const TreeItem = ({
       type='button'
     >
       <RowMark isCollapsed={isCollapsed} isReviewed={isReviewed} row={row} since={since} />
-      <span
-        className={cn(
-          'min-w-0 flex-1 truncate',
-          row.kind === 'dir' && 'text-subtle',
-          row.key.startsWith('layer:') && 'font-sans font-medium text-muted-foreground',
-        )}
-      >
-        {row.label}
-      </span>
+      {row.key.startsWith('layer:') ? (
+        <span className='min-w-0 flex-1 truncate font-sans font-medium text-muted-foreground'>
+          {row.label}
+        </span>
+      ) : (
+        <span className={cn('flex min-w-0 flex-1', row.kind === 'dir' && 'text-subtle')}>
+          <CutName name={row.label} />
+        </span>
+      )}
       {file ? <KindMarks file={file} /> : null}
       {file ? <StatusMark file={file} /> : null}
       <StandMark said={getMarkSaid(threads)} stand={threads.stand} />

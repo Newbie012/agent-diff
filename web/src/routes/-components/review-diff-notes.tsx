@@ -2,6 +2,7 @@ import { getLayerAt } from '@/lib/review-tree'
 import { isChangedIn } from '@/lib/since-review'
 import type { RenderedReview, RenderedReviewFile, SinceReview } from '@/lib/view-types'
 
+import { LineCounts } from './line-counts'
 import { RangeBar } from './range-bar'
 import type { ReviewState } from './review-state'
 import { SinceBar } from './since-bar'
@@ -91,6 +92,34 @@ const FileOver = ({
   )
 }
 
+const KIND_SAID: Record<RenderedReviewFile['status'], string> = {
+  added: 'New file',
+  modified: 'Changed',
+  deleted: 'Deleted file',
+  renamed: 'Renamed',
+  copied: 'Copied',
+}
+
+/** What kind of change the file is, then what kind of file when it holds no code to read. */
+const getKindSaid = (file: RenderedReviewFile) =>
+  [KIND_SAID[file.status], file.isBinary ? 'binary' : '', file.isGenerated ? 'generated' : '']
+    .filter(Boolean)
+    .join(' · ')
+
+/** A phone's line above the code: the lines it adds and removes, and what kind of change it is. */
+const PhoneFileSaid = ({
+  file,
+  counts,
+}: {
+  file: RenderedReviewFile
+  counts: { added: number; removed: number }
+}) => (
+  <p className='m-0 flex gap-2 px-4 pt-1 pb-2.5 text-ui text-muted-foreground md:hidden'>
+    <LineCounts added={counts.added} className='font-mono' removed={counts.removed} />
+    <span>{getKindSaid(file)}</span>
+  </p>
+)
+
 export { LayerNotes } from './layer-intro'
 export { ReviewImage } from './review-image'
-export { FileOver }
+export { FileOver, PhoneFileSaid }

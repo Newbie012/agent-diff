@@ -80,5 +80,6 @@ const NewBlocks = ({ partly }: { partly: LayerPartly | undefined }) =>
     </span>
   )
 
+export { CutName } from './cut-name'
 export { SinceMark } from './since-mark'
 export { getFileNews, KindMarks, NewBlocks, StatusMark }

@@ -43,7 +43,7 @@ const FoldButton = ({
     <Hint label={label}>
       <button
         aria-label={label}
-        className='inline-flex h-5 items-center gap-1 rounded-sm px-1 text-subtle hover:bg-muted hover:text-foreground focus-visible:text-foreground'
+        className='inline-flex h-5 items-center gap-1 rounded-sm px-1 text-subtle hover:bg-muted hover:text-foreground focus-visible:text-foreground max-md:h-11 max-md:min-w-11 max-md:justify-center max-md:rounded-md max-md:px-2.5'
         onClick={() => {
           open?.({ range, index, isWhole: range[1] - range[0] + 1 >= fold.count })
         }}
@@ -122,7 +122,10 @@ const FoldRow = ({
 
   return (
     <div
-      className={cn('flex items-center gap-1 px-3 py-0.5 text-subtle', isCursor && 'review-cursor')}
+      className={cn(
+        'flex items-center gap-1 px-3 py-0.5 text-subtle max-md:gap-2 max-md:px-1 max-md:py-0',
+        isCursor && 'review-cursor',
+      )}
       data-fold-row={index}
     >
       {open === null ? `⋯ ${lines(fold.count)} hidden` : <FoldButtons fold={fold} index={index} />}

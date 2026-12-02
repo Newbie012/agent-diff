@@ -8,6 +8,7 @@ import type { RenderedReview } from '@/lib/view-types'
 
 import type { PhoneProps } from './review-phone'
 import { getPhoneView } from './review-state'
+import { CutName } from './review-tree-marks'
 
 interface ReviewHeaderProps {
   children?: ReactNode
@@ -34,11 +35,15 @@ const shortBase = (label: string | undefined) => {
 
 const Divider = () => <span aria-hidden className='h-4 w-px shrink-0 bg-border' />
 
+/** How much of the branch is read, in words; a branch with no changes has nothing to count. */
+const getReadSaid = (count: number, total: number) =>
+  total === 0 ? 'No changes to review' : `${String(count)} of ${String(total)} reviewed`
+
 /** How much of the branch is read, as a bar and in words. */
 const ReviewProgress = ({ count, total }: { count: number; total: number }) => (
   <span className='inline-flex shrink-0 items-center gap-2 whitespace-nowrap tabular-nums'>
-    <ProgressBar className='w-14' done={count} total={total} />
-    {`${String(count)} of ${String(total)} reviewed`}
+    {total === 0 ? null : <ProgressBar className='w-14' done={count} total={total} />}
+    {getReadSaid(count, total)}
   </span>
 )
 
@@ -126,7 +131,7 @@ const MoreButton = ({ onMore }: { onMore: () => void }) => (
 /** A screen's title scrolls what it shows back to the top, as iOS's status bar does. */
 const TopTitle = ({ className, children }: { className: string; children: ReactNode }) => (
   <button
-    className={`min-w-0 flex-1 text-start ${className}`}
+    className={`min-h-11 min-w-0 flex-1 text-start ${className}`}
     onClick={scrollShownToTop}
     type='button'
   >
@@ -155,7 +160,7 @@ const getPlace = (props: PhoneProps) => {
 }
 
 const PhoneFilesHead = (props: PhoneProps) => (
-  <div className='grid grid-cols-1 gap-2.5 bg-background px-4 py-3 md:hidden'>
+  <div className='grid phone-head grid-cols-1 gap-2.5 bg-background px-4 py-3 md:hidden' data-back>
     <div className='flex items-center gap-2'>
       <TopTitle className='truncate font-mono text-lg/6 font-semibold'>
         {props.block.branch}
@@ -174,12 +179,12 @@ const PhoneFilesHead = (props: PhoneProps) => (
       <MoreButton onMore={props.onMore} />
     </div>
     {/* With layers shown, the rail's map strip is the progress; the base is a tap away in ⋯. */}
-    {props.state.isLayered ? null : (
+    {props.state.isLayered || props.reviewTotal === 0 ? null : (
       <ProgressBar className='h-1 w-full' done={props.reviewedCount} total={props.reviewTotal} />
     )}
     <div className='flex min-h-6 items-center justify-between gap-2'>
       <span className='text-ui text-muted-foreground tabular-nums'>
-        {`${String(props.reviewedCount)} of ${String(props.reviewTotal)} reviewed`}
+        {getReadSaid(props.reviewedCount, props.reviewTotal)}
       </span>
       {props.nextUnreviewed === null ? null : (
         <button
@@ -197,15 +202,18 @@ const PhoneFilesHead = (props: PhoneProps) => (
       )}
     </div>
     <span className={props.state.isLayered ? 'hidden' : undefined}>
+      {/* A 44px target around a 32px chip. */}
       <button
-        className='inline-flex h-8 press items-center gap-1.5 rounded-full bg-secondary px-3 font-mono text-xs text-muted-foreground'
+        className='-my-1.5 inline-flex h-11 press items-center'
         onClick={() => {
           props.handlePress('b')
         }}
         type='button'
       >
-        {`vs ${shortBase(props.block.base.label)}`}
-        <ChevronDown aria-hidden className='size-3.5' />
+        <span className='inline-flex h-8 items-center gap-1.5 rounded-full bg-secondary px-3 font-mono text-xs text-muted-foreground'>
+          {`vs ${shortBase(props.block.base.label)}`}
+          <ChevronDown aria-hidden className='size-3.5' />
+        </span>
       </button>
     </span>
   </div>
@@ -222,20 +230,26 @@ const PhoneNav = (props: PhoneProps) => {
   const folder = props.file === undefined ? '' : getFolder(props.file.path)
 
   return (
-    <div className='flex items-center gap-2.5 bg-background px-3 pt-3 pb-2.5 md:hidden'>
+    <div
+      className='flex phone-head items-center gap-2.5 bg-background px-3 pt-3 pb-2.5 md:hidden'
+      // Each screen has its own header, which comes in with its screen.
+      key={view}
+    >
       <BackButton
         label={view === 'panel' ? 'Close the review panel' : 'Back to the files'}
         onBack={props.onBack}
       />
       {view === 'diff' && props.file !== undefined ? (
-        <TopTitle className='grid gap-0.5'>
-          <span className='truncate font-mono text-base/5 font-semibold'>
-            {getName(props.file.path)}
+        <TopTitle className='grid content-center gap-0.5'>
+          <span className='flex min-w-0 font-mono text-base/5 font-semibold'>
+            <CutName name={getName(props.file.path)} />
           </span>
-          <span className='truncate font-mono text-xs text-muted-foreground tabular-nums'>
-            {[folder === '' ? '' : getNearFolders(folder), getPlace(props)]
-              .filter(Boolean)
-              .join(' · ')}
+          {/* The place always shows whole; the folders give way to it. */}
+          <span className='flex min-w-0 font-mono text-xs text-muted-foreground tabular-nums'>
+            {folder === '' ? null : <span className='truncate'>{getNearFolders(folder)}</span>}
+            <span className='shrink-0 whitespace-pre'>
+              {`${folder === '' ? '' : ' · '}${getPlace(props)}`}
+            </span>
           </span>
         </TopTitle>
       ) : (
@@ -246,4 +260,4 @@ const PhoneNav = (props: PhoneProps) => {
   )
 }
 
-export { PhoneNav, ReviewHeader }
+export { PhoneNav, ReviewHeader, shortBase }

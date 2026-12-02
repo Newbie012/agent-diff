@@ -94,7 +94,12 @@ const TicketIntroPart = ({
     <IntroCard
       address={ticket.address}
       eyebrow={`Layer ${ticket.address} of ${String(block.topLevel)} · ${String(ticket.sublayers)} parts`}
-      facts={{ count: ticket.files.length, added: ticket.added, detail: getPartsRead(ticket) }}
+      facts={{
+        count: ticket.files.length,
+        added: ticket.added,
+        removed: ticket.removed,
+        detail: getPartsRead(ticket),
+      }}
       intro={intro}
       onFold={() => {
         setIntroFolded(key, true)
