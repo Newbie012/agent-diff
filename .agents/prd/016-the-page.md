@@ -98,6 +98,11 @@ everything it tells an agent to run is an adiff command.
   version than the review's, the file's header says "Reading the new version…", and the page asks
   for the new rows again with a growing wait until they come. After three failed reads the header
   says the new version did not read.
+- **A file's new rows keep the reader's place.** When a file's rows change under the reader (an
+  agent's edit, a commit, more context, an opened fold) or its lines wrap, the row at the top of
+  the diff stays where it was on screen, in Safari too, which keeps no scroll anchor of its own.
+- **Wrapped lines fit the diff's width.** With wrap on, at any width, a line wraps where the
+  gutter ends and a word longer than the line breaks anywhere, so no row scrolls sideways.
 - **A refusal reaches the reviewer in adiff's words.** An answer with `ok: false` carries
   `error.type` and `error.suggestion`. The page shows the suggestion, or the type when there is
   none. A write that is refused rolls back what the page showed for it.

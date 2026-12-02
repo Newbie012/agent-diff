@@ -6,6 +6,7 @@ import type { RenderedReviewFile, RenderedRow } from '@/lib/view-types'
 import { ScopeStack } from './review-scope'
 import { placeRow } from './scope-place'
 import { widenedTo } from './use-fold-open'
+import { useKeptTopRow } from './use-kept-top-row'
 import type { ReviewPaneProps } from './use-review-model'
 import { useScopeLines } from './use-scope-lines'
 
@@ -99,6 +100,8 @@ const useScope = ({ props, file, whole }: ScopeInput) => {
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const [grid, setGrid] = useState<HTMLElement | null>(null)
   const lines = useScopeLines(container, { grid, file })
+
+  useKeptTopRow(container, { grid, file, isWrapped: props.state.isWrapped })
   const handlePick = useScopeJump({ props, file, whole, container })
   const { panRef, handleCodeScroll } = usePan()
   const texts = getTexts(whole)

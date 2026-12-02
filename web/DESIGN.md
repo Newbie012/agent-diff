@@ -116,8 +116,12 @@ Every control answers the pointer, and focus-visible shows the same change (or t
 
 ## Code diffs
 
+- Frosted surfaces (`glass`, the phone's sheet) write `backdrop-filter` once. The build adds Safari's `-webkit-` copy itself; a hand-written copy after it makes lightningcss keep only the prefixed one, which Chromium ignores.
+
 - One card per file: sticky header with the path (ellipsis from the left).
 - Rows are a grid of old number, new number, sign, code. Numbers and the `+` comment button stay sticky while the code scrolls sideways.
+- Each sticky number cell paints 1px of its own background past its right edge (`diff-sticky`), so code scrolled under the gutter never shows in the seam two cells leave on a screen whose pixels they do not land on. The sign's cell stops at the code.
+- With wrap on, rows take the diff's width and the code wraps in what the gutter leaves; a word longer than the line breaks anywhere (`diff-wrapped`).
 - Gaps between hunks are a single muted row.
 - Rows of an older version than the review's stay on screen while the new ones are read, and the header says "Reading the new version…" in `subtle` beside the counts, fading in; once the read has failed three times it says "The new version did not read, trying again…" in `destructive`.
 - Selected lines get the `line-selected` tint and a 3px accent bar on the left.
