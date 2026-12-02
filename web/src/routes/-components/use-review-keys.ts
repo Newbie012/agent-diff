@@ -4,7 +4,12 @@ import { isPhone } from '@/hooks/use-is-phone'
 import { useWindowEvent } from '@/hooks/use-window-event'
 import { openEditorAt } from '@/lib/editor-link'
 import { PANEL_KEYS } from '@/lib/review-panel'
-import { toggleNoted, toggleOthersShown, toggleScoped } from '@/lib/review-prefs-store'
+import {
+  toggleNoted,
+  toggleOthersShown,
+  toggleReadDimmed,
+  toggleScoped,
+} from '@/lib/review-prefs-store'
 import type { TreeRow } from '@/lib/review-tree'
 import { isTyping } from '@/lib/shortcuts'
 
@@ -92,6 +97,7 @@ const getEffect = (key: string, input: ReviewKeysInput) =>
     ['S', toggleScoped],
     ['I', toggleNoted],
     ['O', toggleOthersShown],
+    ['Q', toggleReadDimmed],
     [
       'e',
       () => {

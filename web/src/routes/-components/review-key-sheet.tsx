@@ -54,6 +54,7 @@ const GROUPS: readonly { title: string; rows: readonly KeyRow[] }[] = [
       [['S'], 'scope above the diff'],
       [['I'], 'layer notes over the code'],
       [['O'], "other layers' lines in place"],
+      [['Q'], 'read blocks drawn quieter'],
       [['e'], 'open the line in your editor'],
     ],
   },

@@ -165,7 +165,9 @@ everything it tells an agent to run is an adiff command.
   `review progress`'s `stack`, `read` of `total`; files mode draws `reviewed` of `total`. Files
   mode asks `patch show` without `--layer` as before. A file a layer's `partly` lists is partly
   read: its row in the rail says how many of its blocks are new, `total` less `read`, and its
-  rows on the `lines` `partly` names draw faint, as quiet lines do. `layers show` is read again
+  rows on the `lines` `partly` names draw at lower opacity, keeping their syntax colours and wash,
+  so a block that moved still reads as code. A switch in the file header and `Q` turn that off per
+  viewer, so the diff reads as it would on a forge. `layers show` is read again
   after every mark, so the cached diff never has to change for them. A layer's `since` lists its
   files read before, which open on `patch since --layer` as a branch's file opens on `patch since`,
   and whose tooltip says when their `changes` are only imports and renames. Over such a file the
