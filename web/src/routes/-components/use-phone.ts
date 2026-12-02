@@ -51,7 +51,7 @@ const usePhone = (props: ReviewPaneProps, pane: ReturnType<typeof useReviewPane>
     hasLayers: pane.model.hasLayers,
     hasPull: props.extras.pull !== null,
     draftCount: pane.shown.drafts.length,
-    unreadCount: getBadgeCount({
+    waitingCount: getBadgeCount({
       counts: block.threadCounts,
       remarks: pane.shown.remarks,
       isTheirs: props.extras.pull?.theirs === true,

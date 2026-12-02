@@ -16,7 +16,7 @@ const SettleButton = ({ props }: { props: LineThreadProps }) => {
   return (
     <button
       className={cn(
-        'inline-flex h-8 shrink-0 press items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium',
+        'inline-flex h-8 shrink-0 press items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium max-md:h-11 max-md:rounded-full max-md:px-4 max-md:text-base',
         props.isCurrent === true && !isSettled
           ? 'border-accent bg-accent text-accent-foreground'
           : 'border-border hover:bg-row-hover',
@@ -67,7 +67,7 @@ const ThreadFoot = ({ props, canSettle }: { props: LineThreadProps; canSettle: b
         <RoomPanel isOpen={!isReplying}>
           <div className='flex gap-1.5'>
             <button
-              className='h-8 flex-1 rounded-lg border hover-border border-border bg-background px-2.5 text-start text-sm hover-text text-subtle'
+              className='h-8 flex-1 rounded-lg border hover-border border-border bg-background px-2.5 text-start text-sm hover-text text-subtle max-md:h-11 max-md:rounded-full max-md:px-4 max-md:text-base'
               data-reply-open
               onClick={() => {
                 setIsReplying(true)
