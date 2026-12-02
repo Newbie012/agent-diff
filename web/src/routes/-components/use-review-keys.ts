@@ -140,8 +140,12 @@ const isForPane = (event: KeyboardEvent, { state }: ReviewKeysInput) =>
   !event.ctrlKey &&
   !event.altKey
 
-const keepRowInView = (paneRef: RefObject<HTMLElement | null>, next: ReviewState) => {
-  if (next.focus !== 'diff') {
+/** Keeps the diff cursor in view. Another file opens where the reader left it, so it is left be. */
+const keepRowInView = (
+  paneRef: RefObject<HTMLElement | null>,
+  { was, next }: { was: ReviewState; next: ReviewState },
+) => {
+  if (next.focus !== 'diff' || next.selected !== was.selected) {
     return
   }
 
@@ -206,7 +210,7 @@ const answer = (event: Press, input: ReviewKeysInput) => {
     const next = transition()
 
     input.setState(next)
-    keepRowInView(input.paneRef, next)
+    keepRowInView(input.paneRef, { was: input.state, next })
   }
 
   effect?.()

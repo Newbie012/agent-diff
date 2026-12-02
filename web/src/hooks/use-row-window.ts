@@ -1,5 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
+import { getBottomPadding } from './use-keep-in-view'
+
 /** Rows drawn past each edge of the view, so a scroll shows rows before the next render. */
 const OVERSCAN = 30
 
@@ -21,6 +23,11 @@ interface RowWindow {
   activeInset?: number
   /** How much of the top of the view, in px, rows pinned over the list cover right now. */
   getCovered?: (container: HTMLElement) => number
+  /**
+   * Whether the list is on screen. A phone lays a hidden list out under another screen, at another
+   * size, so the active row is kept in view once the list shows again.
+   */
+  isShown?: boolean
 }
 
 const getRowPx = (rowRem: number) =>
@@ -39,8 +46,10 @@ const scrollNearest = (
     return
   }
 
-  if (top + height > container.scrollTop + container.clientHeight) {
-    container.scrollTop = top + height - container.clientHeight
+  const bottom = container.clientHeight - getBottomPadding(container)
+
+  if (top + height > container.scrollTop + bottom) {
+    container.scrollTop = top + height - bottom
   }
 }
 
@@ -57,6 +66,7 @@ export const useRowWindow = ({
   activeIndex,
   activeInset = 0,
   getCovered,
+  isShown = true,
 }: RowWindow) => {
   const containerRef = useRef<HTMLElement>(null)
   const [seen, setSeen] = useState<Seen | null>(null)
@@ -98,7 +108,7 @@ export const useRowWindow = ({
     // The list is the `ul`, not the first child: layers pinned over it may come first.
     const list = container?.querySelector(':scope > ul')
 
-    if (!container || !list || activeIndex < 0 || placed.current === activeKey) {
+    if (!container || !list || !isShown || activeIndex < 0 || placed.current === activeKey) {
       return
     }
 
@@ -114,7 +124,7 @@ export const useRowWindow = ({
     })
 
     measure()
-  }, [activeKey, activeIndex, activeInset, getCovered, rowRem, measure])
+  }, [activeKey, activeIndex, activeInset, getCovered, isShown, rowRem, measure])
 
   const start = seen === null ? 0 : Math.max(0, seen.first - OVERSCAN)
 

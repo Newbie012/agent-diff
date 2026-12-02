@@ -97,7 +97,7 @@ const getFilesGroup = ({ key, props }: GroupInput): MoreAction[] => [
     icon: CircleCheck,
     label: 'Reviewed',
     isOn: props.isReviewed,
-    isShown: props.file !== undefined,
+    isShown: isDiff(props),
   }),
   key('s', {
     icon: Layers,

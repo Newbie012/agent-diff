@@ -188,7 +188,16 @@ const commands: ReadonlyArray<Written> = [
     group: READ_A_BRANCH,
     addresses: "review",
     safety: "read",
-    options: [...based, { name: "term", required: true, value: "text", about: "What to look for" }],
+    options: [
+      ...based,
+      { name: "term", required: true, value: "text", about: "What to look for" },
+      {
+        name: "changed",
+        required: false,
+        value: "flag",
+        about: "Search only the files the branch changes",
+      },
+    ],
     dataKey: "matches",
     example: "adiff branch search --repo . --branch add-invitations --term sendInvite",
   },

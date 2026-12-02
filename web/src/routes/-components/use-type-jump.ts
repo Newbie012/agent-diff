@@ -76,10 +76,23 @@ const openAt = ({ props, shown, whole }: TypeJumpInput, target: JumpTarget): Jum
   return { ...target, row }
 }
 
+/** A row is centred with as much room above it as below. */
+const HALVES = 2
+
+/**
+ * Centres the row in the diff. The diff is scrolled by hand: WebKit drops a `scrollIntoView` asked
+ * before it lays out a diff that has just opened, as one opened from search on a phone.
+ */
 const scrollTo = (paneRef: RefObject<HTMLElement | null>, row: number) => {
-  paneRef.current
-    ?.querySelector(`[data-review-row="${String(row)}"]`)
-    ?.scrollIntoView({ block: 'center' })
+  const found = paneRef.current?.querySelector(`[data-review-row="${String(row)}"]`)
+  const diff = found?.closest<HTMLElement>('[data-review-diff]')
+
+  if (found !== undefined && found !== null && diff !== null && diff !== undefined) {
+    const box = diff.getBoundingClientRect()
+    const at = found.getBoundingClientRect()
+
+    diff.scrollTop += Math.round(at.top - box.top - (box.height - at.height) / HALVES)
+  }
 
   paneRef.current?.focus({ preventScroll: true })
 }

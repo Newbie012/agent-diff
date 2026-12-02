@@ -190,6 +190,10 @@ Until that place is back the review is hidden (`data-restoring`, set by a head s
 kept entry exists, lifted by the restore or after 4 seconds), so a phone that reopens a closed tab
 never sees the file list and "Reading …" on the way.
 
+Within a visit each file keeps its own place too: leaving a file records its scroll, and opening
+it again puts that scroll back (`places` in `use-kept-review.ts`), so `[` after `]` finds the reader
+where they left the file. A jump to a line, from search or a type's definition, lands on that line.
+
 The scope a line sits in stays pinned above the diff, as in the terminal and VS Code's sticky
 scroll: the class, then the function, then the block. adiff chooses it, not the page: each file in
 `adiff patch show` carries `enclosedBy`, one number per line of the file as it is in the worktree,
@@ -294,7 +298,7 @@ What the page does that the terminal does (`has`), does differently (`partial`),
 | Ask the agent, or to redraft a note                         | `i`                             | missing                                                                     |
 | Base picker, automatic base                                 | `b` `ctrl+x`                    | has                                                                         |
 | Open the pull request                                       | `p`                             | has                                                                         |
-| Search the branch                                           | `/`                             | partial: opens the file, not the line                                       |
+| Search the branch                                           | `/`                             | has: the files the branch changes; a match opens its file at the line       |
 | Diff cursor, first and last line, next change, next comment | `j` `k` `g` `G` `}` `{` `n` `N` | has, after `Tab`                                                            |
 | Select, select the change, grow, comment, send              | `v` `V` `shift+↓↑` `c` `ctrl+s` | has                                                                         |
 | Grow from the other end, half page                          | `o` `ctrl+d` `ctrl+u`           | missing                                                                     |
@@ -309,7 +313,13 @@ What the page does that the terminal does (`has`), does differently (`partial`),
 
 On a phone (767px wide or less) the review shows one screen at a time: the file list, the diff or
 the review panel (`data-phone-view`, from `focus` and `isPanelOpen`), each filling the pane, with a
-back button in its own header. Opening a file from the list, search or the panel shows the diff. A
+back button in its own header. Opening a file from the list, search or the panel shows the diff,
+and a search match closes the sheet and centres its line. Back on the file list, the list scrolls
+to the file that was open, clear of the floating bar, since a phone does not mark the selected row
+(`isShown` in `useRowWindow` and `useKeepInView`: a hidden list is laid out at another size, so
+the open file is kept in view once the list shows). "Next unreviewed" opens the first file not
+reviewed, counting from the selected one, so a fresh review starts at its first file and the open
+file is offered when it is the last one left. The ⋯ sheet offers Reviewed only over an open file. A
 floating bar (Files and Review tabs and Search; on the diff, the previous and next file, Reviewed
 and Comment) stands in for the keys, and "⋯" opens a sheet with every key's action as a button,
 plus starting or taking over an agent and the theme; both run the key through the same code

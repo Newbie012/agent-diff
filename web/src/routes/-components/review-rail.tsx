@@ -1,10 +1,10 @@
-import { isPhone } from '@/hooks/use-is-phone'
+import { isPhone, useIsPhone } from '@/hooks/use-is-phone'
 import { getOrderKey } from '@/lib/review-tree'
 import type { TreeRow } from '@/lib/review-tree'
 
 import { NoLayers } from './review-layer-notices'
 import { ReviewLayers } from './review-layers-view'
-import { showOnPhone } from './review-state'
+import { getPhoneView, showOnPhone } from './review-state'
 import type { ReviewState } from './review-state'
 import { ReviewTree } from './review-tree-view'
 import { useLayersArrive } from './use-layers-arrive'
@@ -36,6 +36,8 @@ const ReviewRail = ({ block, state, setState, model, acts }: ReviewRailProps) =>
     layerOf: model.layerOf,
   })
 
+  const isShown = !useIsPhone() || getPhoneView(state) === 'files'
+
   if (state.isLayered && model.hasLayers) {
     return (
       <ReviewLayers
@@ -45,6 +47,7 @@ const ReviewRail = ({ block, state, setState, model, acts }: ReviewRailProps) =>
         files={model.files}
         groups={model.groups}
         isReadIn={model.marks.isReadIn}
+        isShown={isShown}
         onAllLayers={() => {
           setState({ ...state, dialog: 'layers' })
         }}
@@ -78,6 +81,7 @@ const ReviewRail = ({ block, state, setState, model, acts }: ReviewRailProps) =>
       getSince={model.marks.getSince}
       getThreads={model.getThreads}
       isReviewed={model.marks.isReviewed}
+      isShown={isShown}
       onPick={model.handlePick}
       rows={model.rows}
       selected={state.selected}

@@ -5,7 +5,6 @@ import { DialogBody, DialogFooter } from '@/components/ui/dialog'
 import { Kbd } from '@/components/ui/kbd'
 import { insertPastedText } from '@/lib/paste-text'
 import { searchReview } from '@/lib/review.functions'
-import { cn } from '@/lib/utils'
 
 import type { ReviewPaneProps } from './use-review-model'
 
@@ -92,7 +91,13 @@ const SearchField = ({
   </div>
 )
 
-const Search = ({ props, onOpen }: { props: ReviewPaneProps; onOpen: (file: string) => void }) => {
+const Search = ({
+  props,
+  onOpen,
+}: {
+  props: ReviewPaneProps
+  onOpen: (file: string, line: number) => void
+}) => {
   const { term, matches, find } = useSearch(props)
   const said = getSearchSaid(term, matches)
 
@@ -103,7 +108,7 @@ const Search = ({ props, onOpen }: { props: ReviewPaneProps; onOpen: (file: stri
           const [first] = matches ?? []
 
           if (first !== undefined) {
-            onOpen(first.path)
+            onOpen(first.path, first.line)
           }
         }}
         onTerm={(next) => void find(next)}
@@ -118,7 +123,7 @@ const Search = ({ props, onOpen }: { props: ReviewPaneProps; onOpen: (file: stri
                 aria-label={`${match.path} line ${String(match.line)}: ${match.text.trim()}`}
                 className={PICK_ROW}
                 onClick={() => {
-                  onOpen(match.path)
+                  onOpen(match.path, match.line)
                 }}
                 type='button'
               >
@@ -126,12 +131,7 @@ const Search = ({ props, onOpen }: { props: ReviewPaneProps; onOpen: (file: stri
                   <span className='truncate rtl-ellipsis font-mono text-xs/5 text-muted-foreground'>
                     <bdi>{`${match.path}:${String(match.line)}`}</bdi>
                   </span>
-                  <span
-                    className={cn(
-                      'truncate font-mono text-xs/5 whitespace-pre',
-                      match.changed ? 'text-foreground' : 'text-subtle',
-                    )}
-                  >
+                  <span className='truncate font-mono text-xs/5 whitespace-pre text-foreground'>
                     {match.text.trim()}
                   </span>
                 </span>

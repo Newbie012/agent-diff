@@ -107,6 +107,34 @@ describe("when a second client searches a branch", () => {
   })
 })
 
+describe("when a second client searches only the files a branch changes", () => {
+  test("then branch search with --changed leaves out the files the branch never touched", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const untouched = ["export const third = 3"]
+    const branch = await driver.branch.create({
+      name: "add-a-third-line",
+      files: [{}, { path: "src/untouched.ts", before: untouched, after: untouched }],
+    })
+
+    // ACT
+    const result = await driver.app.run([
+      "branch",
+      "search",
+      "--worktree",
+      branch.worktree,
+      "--term",
+      "third",
+      "--changed",
+    ])
+
+    // ASSERT
+    expect(result.code).toBe(0)
+    const matches = (result.envelope as { matches: ReadonlyArray<{ path: string }> }).matches
+    expect(matches.map((match) => match.path)).toEqual(["src/api.ts", "src/api.ts"])
+  })
+})
+
 describe("when a second client asks the agent for a reading order", () => {
   test("then layers ask files a request the agent takes", async () => {
     // ARRANGE

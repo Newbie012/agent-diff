@@ -36,6 +36,8 @@ interface ReviewTreeProps {
   getSince: (path: string) => SinceReview | undefined
   getThreads: (path: string) => CommentMark
   onPick: (row: TreeRow) => void
+  /** Whether the list is on screen: a phone shows one screen at a time. */
+  isShown: boolean
 }
 
 const RowMark = ({
@@ -111,6 +113,7 @@ const ReviewTree = ({
   getSince,
   getThreads,
   onPick,
+  isShown,
 }: ReviewTreeProps) => {
   const rowRem = useTreeRowRem()
   const activeIndex = rows.findIndex((row) => row.key === cursor)
@@ -124,6 +127,7 @@ const ReviewTree = ({
     // A cursor hidden under the pinned folders scrolls to sit under the folders it is in.
     activeInset: Math.min(rows[activeIndex]?.depth ?? 0, MAX_PINS) * rowRem,
     getCovered: getPinnedPx,
+    isShown,
   })
 
   // Stable, or React would call it with null and the node on every render, and each call sets state.

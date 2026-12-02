@@ -16,7 +16,8 @@ type Bases = Awaited<ReturnType<typeof loadReviewBases>>
 interface DialogsProps {
   props: ReviewPaneProps
   phone: PhoneProps
-  onOpen: (file: string) => void
+  /** Opens a file at a line, and closes the sheet. */
+  onJump: (file: string, line: number) => void
 }
 
 const SHA_LENGTH = 40
@@ -124,7 +125,7 @@ const TITLES = {
 /** The settings sheet answers both `,` and `?`, opening on the settings or on the keys. */
 const isSettings = (dialog: string | null) => dialog === 'keys' || dialog === 'settings'
 
-const ReviewDialogs = ({ props, phone, onOpen }: DialogsProps) => {
+const ReviewDialogs = ({ props, phone, onJump }: DialogsProps) => {
   const { state, setState } = props
   const [shown, setShown] = useState(state.dialog)
   const popup = useRef<HTMLDivElement | null>(null)
@@ -180,15 +181,7 @@ const ReviewDialogs = ({ props, phone, onOpen }: DialogsProps) => {
             <BasePicker onDone={close} props={props} />
           </DialogBody>
         ) : null}
-        {shown === 'search' ? (
-          <Search
-            onOpen={(file) => {
-              close()
-              onOpen(file)
-            }}
-            props={props}
-          />
-        ) : null}
+        {shown === 'search' ? <Search onOpen={onJump} props={props} /> : null}
       </DialogContent>
     </Dialog>
   )

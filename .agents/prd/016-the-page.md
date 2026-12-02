@@ -186,6 +186,8 @@ everything it tells an agent to run is an adiff command.
   its keys, as the terminal's `,` opens its preferences. It lists only what the page honours, each
   with its key, and a search finds settings and keys together. The preferences stay the page's own,
   kept per viewer in the browser; none is shared with the terminal's `adiff config` yet.
+- **Search reads only the files the branch changes.** The page asks `branch search --changed`, so
+  every match it lists opens a file of the review, at the matched line.
 - **A request the browser closes is not a server error.** The page answers it with nothing and
   logs nothing, whether the browser navigated, reloaded or ended a page load or a server call.
 - **A headless agent does not wait on its shell.** It starts in an interactive shell for the

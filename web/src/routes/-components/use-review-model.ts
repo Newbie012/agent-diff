@@ -115,7 +115,14 @@ const useReviewModel = (props: ReviewPaneProps & { live: LiveState }) => {
     getThreads: (path: string) => getFileMark(block.fileMarks, path),
     /** Opens a file from the panel, search or a type's definition: on a phone, over them. */
     handleOpen: (path: string) => {
-      const opened = { ...state, selected: path, cursor: `file:${path}`, row: 0, anchor: null }
+      const opened = {
+        ...state,
+        selected: path,
+        cursor: `file:${path}`,
+        row: 0,
+        anchor: null,
+        dialog: null,
+      }
 
       setState(isPhone() ? showOnPhone(opened) : opened)
     },

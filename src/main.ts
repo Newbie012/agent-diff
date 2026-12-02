@@ -365,7 +365,12 @@ const baseList = Effect.fn("Main.baseList")(function* (options: Options) {
 })
 
 const branchSearch = Effect.fn("Main.branchSearch")(function* (options: Options) {
-  const found = yield* Search.files(yield* readingIn(options), yield* required(options, "term"))
+  const found = yield* Search.files(
+    yield* readingIn(options),
+    yield* required(options, "term"),
+    "",
+    options["changed"] === undefined ? "worktree" : "branch",
+  )
   yield* answer(options, { matches: found.matches, counted: found.counted, left: found.left })
 })
 

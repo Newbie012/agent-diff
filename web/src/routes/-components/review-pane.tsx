@@ -72,7 +72,7 @@ const ReviewPane = (props: ReviewPaneProps) => {
         ) : null}
       </div>
       <PhoneBar {...phone} />
-      <ReviewDialogs onOpen={pane.handleOpen} phone={phone} props={props} />
+      <ReviewDialogs onJump={pane.jump.handleJump} phone={phone} props={props} />
     </section>
   )
 }
