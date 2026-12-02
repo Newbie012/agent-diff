@@ -208,25 +208,25 @@ At 767px or less the review follows iOS 26 Safari.
 
 Nothing appears or disappears instantly, and nothing a key does waits on an animation: moving with `j`/`k`, `]`/`[`, `n`/`N` or `Tab` is instant. The curves are `--e-out` `cubic-bezier(0.23, 1, 0.32, 1)`, `--e-inout` `cubic-bezier(0.77, 0, 0.175, 1)` and `--e-drawer` `cubic-bezier(0.32, 0.72, 0, 1)`.
 
-| Change                 | Motion                                                                                                      | Time and curve                                      |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Press                  | scale 0.97 (`press`)                                                                                        | 120ms `--e-out`                                     |
-| Hover, colour          | colour only                                                                                                 | 150ms ease                                          |
-| Tooltip                | fade, scale 0.97 from the trigger (`pop-tip`)                                                               | 125ms; the first waits 400ms, the next open at once |
-| Menu, popover          | from its trigger (`pop-menu`)                                                                               | 160ms in, 120ms out                                 |
-| Phone sheet            | slides up                                                                                                   | 320ms `--e-drawer` in, 220ms out                    |
-| Phone comment card     | rises 1rem and fades in, sinks and fades out                                                                | 200ms `--e-out` in, 220ms out                       |
-| Desktop dialog         | fade, scale 0.98, centred                                                                                   | 200ms                                               |
-| Toast                  | rises 8px (`pop-toast`)                                                                                     | 220ms in, 160ms out                                 |
-| Theme switch, switches | the pill slides (`segment-pill`, `switch-thumb`)                                                            | 240ms `--e-inout`                                   |
-| Phone bar on scroll    | slides away and back                                                                                        | 240ms                                               |
-| Reviewed toggle        | icon cross-fade with a 2px blur (`icon-swap`)                                                               | 160ms                                               |
-| Progress               | the width grows (`progress-fill`)                                                                           | 400ms `--e-out`                                     |
-| Review panel           | its column widens (grid track), it slides in                                                                | 200ms `--e-out`                                     |
-| Phone screen change    | pushes in from the right, back from the left; the header fades in from 2rem on the same side (`phone-head`) | 360ms `--e-drawer`                                  |
-| Phone tabs             | one pill slides to the tab shown (`tab-pill`)                                                               | 240ms `--e-inout`                                   |
-| Row hover              | none: rows light up at once                                                                                 | 0                                                   |
-| Theme                  | the page cross-fades (view transition)                                                                      | 200ms                                               |
+| Change                 | Motion                                                                                                       | Time and curve                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| Press                  | scale 0.97 (`press`)                                                                                         | 120ms `--e-out`                                     |
+| Hover, colour          | colour only                                                                                                  | 150ms ease                                          |
+| Tooltip                | fade, scale 0.97 from the trigger (`pop-tip`)                                                                | 125ms; the first waits 400ms, the next open at once |
+| Menu, popover          | from its trigger (`pop-menu`)                                                                                | 160ms in, 120ms out                                 |
+| Phone sheet            | slides up                                                                                                    | 320ms `--e-drawer` in, 220ms out                    |
+| Phone comment card     | rises 1rem and fades in, sinks and fades out                                                                 | 200ms `--e-out` in, 220ms out                       |
+| Desktop dialog         | fade, scale 0.98, centred                                                                                    | 200ms                                               |
+| Toast                  | rises 8px (`pop-toast`)                                                                                      | 220ms in, 160ms out                                 |
+| Theme switch, switches | the pill slides (`segment-pill`, `switch-thumb`)                                                             | 240ms `--e-inout`                                   |
+| Phone bar on scroll    | slides away and back                                                                                         | 240ms                                               |
+| Reviewed toggle        | icon cross-fade with a 2px blur (`icon-swap`)                                                                | 160ms                                               |
+| Progress               | the width grows (`progress-fill`)                                                                            | 400ms `--e-out`                                     |
+| Review panel           | its column widens (grid track), it slides in                                                                 | 200ms `--e-out`                                     |
+| Phone screen change    | in from the right on a step, the left on back; the header fades in from 2rem on the same side (`phone-head`) | 360ms `--e-drawer`                                  |
+| Phone tabs             | one pill slides to the tab shown (`tab-pill`)                                                                | 240ms `--e-inout`                                   |
+| Row hover              | none: rows light up at once                                                                                  | 0                                                   |
+| Theme                  | the page cross-fades (view transition)                                                                       | 200ms                                               |
 
 Reduced motion keeps the fades and colour changes and drops the movement and scaling. The older rules below still hold for the rest of the page.
 
