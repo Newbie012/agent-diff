@@ -19,6 +19,7 @@ import {
   MessagesSquare,
   Pin,
   Search,
+  Settings2,
   Send,
   TextAlignStart,
   TextSelect,
@@ -176,11 +177,12 @@ const getDiffGroup = (input: GroupInput): MoreAction[] => {
 }
 
 const getSettingsGroup = ({ key }: GroupInput): MoreAction[] => [
-  key('?', {
-    icon: Keyboard,
-    label: 'Theme, editor and keys',
-    note: 'Warm, black or light; where lines open',
+  key(',', {
+    icon: Settings2,
+    label: 'Settings',
+    note: 'Theme, code size, where lines open, and the rest',
   }),
+  key('?', { icon: Keyboard, label: 'Keys' }),
 ]
 
 /**

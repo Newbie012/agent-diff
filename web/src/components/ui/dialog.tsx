@@ -27,6 +27,8 @@ const POPUPS = {
   fill: 'fixed inset-0 transition-[opacity,scale] duration-200 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100',
   sheet:
     'dialog-sheet flex flex-col overflow-hidden text-sm text-popover-foreground md:rounded-xl md:border md:border-border md:bg-popover md:shadow-sheet',
+  /** A sheet wider and of a fixed height, so moving between its sections never resizes it. */
+  wide: 'dialog-sheet settings-sheet flex flex-col overflow-hidden text-sm text-popover-foreground md:rounded-xl md:border md:border-border md:bg-popover md:shadow-sheet',
 } as const
 
 type PopupRef = DialogPrimitive.Popup.Props['ref']
@@ -53,13 +55,13 @@ function DialogContent({
       <DialogPrimitive.Backdrop
         className='fixed inset-0 z-30 bg-overlay transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0'
         data-slot='dialog-overlay'
-        forceRender={variant === 'sheet'}
+        forceRender={variant !== 'fill'}
       />
       <DialogPrimitive.Popup
         className={cn('z-30 outline-none', POPUPS[variant], className)}
         data-slot='dialog-content'
-        data-variant={variant}
-        ref={withSheetDrag(ref, variant === 'sheet')}
+        data-variant={variant === 'fill' ? 'fill' : 'sheet'}
+        ref={withSheetDrag(ref, variant !== 'fill')}
         {...props}
       />
     </DialogPrimitive.Portal>

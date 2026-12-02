@@ -1,20 +1,14 @@
 import { Check } from 'lucide-react'
 import { Fragment, useRef, useState } from 'react'
 
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogHeader } from '@/components/ui/dialog'
 import { useLoaded } from '@/hooks/use-loaded'
 import { loadReviewBases, setReviewBase } from '@/lib/review.functions'
 
-import { EditorChoice, KeyGroups, ThemeChoice } from './review-key-sheet'
 import { LayersSheet, MoreActions } from './review-more'
 import type { PhoneProps } from './review-phone'
 import { PICK_ROW, Quiet, Search } from './review-search'
+import { SettingsSheet } from './review-settings'
 import type { ReviewPaneProps } from './use-review-model'
 
 type Bases = Awaited<ReturnType<typeof loadReviewBases>>
@@ -122,9 +116,13 @@ const TITLES = {
   base: 'Compare against',
   search: 'Search this branch',
   keys: 'Keys',
+  settings: 'Settings',
   more: 'Actions',
   layers: 'Layers',
 } as const
+
+/** The settings sheet answers both `,` and `?`, opening on the settings or on the keys. */
+const isSettings = (dialog: string | null) => dialog === 'keys' || dialog === 'settings'
 
 const ReviewDialogs = ({ props, phone, onOpen }: DialogsProps) => {
   const { state, setState } = props
@@ -156,21 +154,17 @@ const ReviewDialogs = ({ props, phone, onOpen }: DialogsProps) => {
         // Closing gives focus back to the review, so its keys go on working where they were.
         finalFocus={() => document.querySelector<HTMLElement>('[data-owns-keys]')}
         ref={popup}
-        variant='sheet'
+        variant={isSettings(shown) ? 'wide' : 'sheet'}
       >
-        <DialogHeader title={shown === null ? '' : TITLES[shown]} />
-        {shown === 'keys' ? (
-          <>
-            <DialogBody>
-              <KeyGroups />
-            </DialogBody>
-            <DialogFooter>
-              <EditorChoice />
-              <span aria-hidden className='mx-2 h-4 w-px bg-border' />
-              <ThemeChoice />
-            </DialogFooter>
-          </>
-        ) : null}
+        {isSettings(shown) ? (
+          <SettingsSheet
+            initial={shown === 'keys' ? 'keys' : 'review'}
+            input={{ state, setState }}
+            key={shown}
+          />
+        ) : (
+          <DialogHeader title={shown === null ? '' : TITLES[shown]} />
+        )}
         {shown === 'more' ? (
           <DialogBody>
             <MoreActions onPress={phone.handlePress} props={phone} />
