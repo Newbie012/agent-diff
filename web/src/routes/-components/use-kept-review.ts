@@ -9,7 +9,7 @@ import { getKeptKey, readKept, writeKept } from '@/lib/review-keep-store'
 import type { KeptAddress, KeptScroll } from '@/lib/review-keep-store'
 import type { RenderedReviewFile, ReviewOutline } from '@/lib/view-types'
 
-import { holdPlace, measureDiff, restoreKept, toKept } from './review-keep'
+import { holdPlace, measureDiff, placeDiff, restoreKept, toKept } from './review-keep'
 import type { Restored } from './review-keep'
 import { revealSelected } from './review-reveal'
 import { getInitialState } from './review-state'
@@ -89,6 +89,9 @@ const useKeptReview = (address: KeptAddress, outline: ReviewOutline) => {
   const [state, setState] = useState(() => getInitialState(outline))
   const kept = useRef<Restored>({ state, scroll: null, rail: 0 })
   const pending = useRef<Pending | null>(null)
+  // Each file's place in this visit, so moving back to a file finds it where the reader left it.
+  const places = useRef(new Map<string, KeptScroll>())
+  const returning = useRef<KeptScroll | null>(null)
   const writer = useKeptWriter(getKeptKey(address), outline.head.sha, kept)
 
   useMounted(
@@ -120,9 +123,23 @@ const useKeptReview = (address: KeptAddress, outline: ReviewOutline) => {
 
   usePageHide(writer.flush)
 
+  const placeReturn = (container: HTMLElement, file: RenderedReviewFile) => {
+    const back = returning.current
+
+    if (back?.path === file.path) {
+      returning.current = null
+      placeDiff(container, { scroll: back, file })
+    }
+  }
+
   return {
     state,
     setState: (asked: ReviewState) => {
+      if (asked.selected !== kept.current.state.selected) {
+        writer.flush()
+        returning.current = places.current.get(asked.selected) ?? null
+      }
+
       const next = revealSelected(kept.current.state, asked, outline.layers)
 
       pending.current = null
@@ -137,11 +154,15 @@ const useKeptReview = (address: KeptAddress, outline: ReviewOutline) => {
 
         kept.current.rail = section.querySelector(RAIL)?.scrollTop ?? 0
 
-        kept.current.scroll =
-          diff === null || file === null ? kept.current.scroll : measureDiff(diff, file)
+        if (diff !== null && file !== null) {
+          kept.current.scroll = measureDiff(diff, file)
+          places.current.set(file.path, kept.current.scroll)
+        }
       })
     },
     handleDiffShown: (container: HTMLElement, file: RenderedReviewFile) => {
+      placeReturn(container, file)
+
       const waiting = pending.current
 
       if (waiting?.path !== file.path) {

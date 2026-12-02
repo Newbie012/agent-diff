@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-02
 
 ## Problem Statement
 
@@ -127,7 +127,8 @@ already read.
   the branch's last few commits first, each saying how far back it reaches, then every other ref.
   The branch itself is never offered.
 - **`branch search --term <text>` answers `matches`, `counted` and `left`**, the same ranked
-  matches the terminal's `/` shows: changed files first, declarations before uses.
+  matches the terminal's `/` shows: changed files first, declarations before uses. `--changed`
+  answers only the matches in the files the branch changes, ranked the same way.
 - **`layers ask` files the comment the terminal's `L` files**: a request to the agent, worded by
   whether the branch has no reading order, a stale one or a current one. While an earlier request
   is still open, asking again is a reply on it, in the terminal and here alike, so the review holds
@@ -265,7 +266,7 @@ takes the scope of the code below it; a deleted file names no scope.
 
 Each new command at the command boundary: `pull show` names the URL and whose pull it is, and
 refuses a branch with none; `base list` offers the stacked parent and never the branch itself;
-`branch search` finds a line in a changed file; `layers ask` files a comment the agent takes;
+`branch search` finds a line in a changed file, and with `--changed` leaves out the files the branch never touched; `layers ask` files a comment the agent takes;
 `comment read` brings `unread` to 0; `comment resolve --read` settles an answered and read comment
 and leaves an unread one open; `layers show` names a reviewed file read in its layer, and calls a
 layer `done` once all of its files are read; `file review
@@ -313,7 +314,7 @@ browser (`N/A`):
 | Ask the agent, or to redraft a note | `i` | missing |
 | Base picker, automatic base | `b` `ctrl+x` | has, through `base list`, `set`, `clear` |
 | Open the pull request | `p` | has, through `pull show` |
-| Search the branch | `/` | partial: through `branch search`; opens the file, not the line |
+| Search the branch | `/` | has, through `branch search --changed`; opens the file at the line |
 | Diff cursor, ends, next change, next comment | `j` `k` `g` `G` `}` `{` `n` `N` | has |
 | Select, select the change, grow, comment, send | `v` `V` `shift+↓↑` `c` `ctrl+s` | has |
 | Grow from the other end, half page | `o` `ctrl+d` `ctrl+u` | missing |

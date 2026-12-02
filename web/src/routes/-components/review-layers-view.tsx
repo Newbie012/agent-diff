@@ -71,7 +71,7 @@ const ReadFold = ({ props, register }: { props: LayersViewProps; register: Regis
  * its row. A ticket holds its parts, each read as a layer.
  */
 const ReviewLayers = (props: LayersViewProps) => {
-  const { containerRef, register } = useKeepInView(props.state.cursor)
+  const { containerRef, register } = useKeepInView(props.state.cursor, props.isShown)
   const here = getHere(props)
   const doneKeys = new Set(props.done.map((entry) => entry.key))
   const rest = props.entries.filter((entry) => !doneKeys.has(entry.key))

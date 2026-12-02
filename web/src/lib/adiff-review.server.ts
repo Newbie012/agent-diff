@@ -62,8 +62,10 @@ const matchesSchema = v.object({
 })
 
 const searchBranch = async (address: Address, { term }: { term: string }) =>
-  v.parse(matchesSchema, await runAdiff(['branch', 'search', ...based(address), '--term', term]))
-    .matches
+  v.parse(
+    matchesSchema,
+    await runAdiff(['branch', 'search', ...based(address), '--term', term, '--changed']),
+  ).matches
 
 const remarkSchema = v.object({
   id: v.string(),

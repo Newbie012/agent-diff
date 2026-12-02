@@ -37,7 +37,7 @@ interface PhoneProps {
   draftCount: number
   /** The questions waiting on the reader, or on somebody else's pull request the remarks to decide. */
   waitingCount: number
-  /** The first file after the shown one that is not reviewed yet, if any. */
+  /** The first file not reviewed yet, from the selected one on, if any. */
   nextUnreviewed: string | null
   isBarHidden: boolean
   listener: ListenerModel

@@ -65,6 +65,7 @@ export const files = Effect.fn("Review.Search.files")(function* (
   reading: BranchReading,
   term: string,
   here = "",
+  within: "branch" | "worktree" = "worktree",
 ) {
   const git = yield* Git
   const changed = new Set(reading.patches.map((patch) => patch.path))
@@ -74,7 +75,7 @@ export const files = Effect.fn("Review.Search.files")(function* (
     .filter((line) => line.length > 0)
     .flatMap((line) => {
       const place = placeIn(line, term, { here, changed })
-      return place === undefined ? [] : [place]
+      return place === undefined || (within === "branch" && place.band === "worktree") ? [] : [place]
     })
   const found = ranked(places)
   return {

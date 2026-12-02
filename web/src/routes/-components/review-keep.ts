@@ -208,5 +208,5 @@ const holdPlace = (container: HTMLElement, at: Parameters<typeof placeDiff>[1]) 
   globalThis.setTimeout(stop, HOLD_MS)
 }
 
-export { holdPlace, measureDiff, restoreKept, toKept }
+export { holdPlace, measureDiff, placeDiff, restoreKept, toKept }
 export type { Restored }

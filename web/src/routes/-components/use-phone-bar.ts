@@ -57,10 +57,10 @@ const getNextUnreviewed = (
   selected: string,
   isRead: (path: string) => boolean,
 ) => {
-  const at = paths.indexOf(selected)
-  const after = [...paths.slice(at + 1), ...paths.slice(0, Math.max(0, at))]
+  const at = Math.max(0, paths.indexOf(selected))
+  const walk = [...paths.slice(at), ...paths.slice(0, at)]
 
-  return after.find((path) => !isRead(path)) ?? null
+  return walk.find((path) => !isRead(path)) ?? null
 }
 
 /**

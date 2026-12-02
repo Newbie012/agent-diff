@@ -19,6 +19,8 @@ interface LayersViewProps {
   /** A new order was asked for and has not arrived yet. */
   isReorderAsked: boolean
   onAllLayers: () => void
+  /** Whether the list is on screen: a phone shows one screen at a time. */
+  isShown: boolean
 }
 
 type Register = ReturnType<typeof useKeepInView>['register']
