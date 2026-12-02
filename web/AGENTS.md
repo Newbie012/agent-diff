@@ -380,7 +380,9 @@ The page has three themes, warm (the default), black and light, on `<html data-t
 ## Settings
 
 `,` opens the settings and `?` the keys, both in one sheet (`review-settings.tsx`, the `wide`
-dialog variant): a sidebar with a search and three sections, Review, Appearance and Keys, under a
+dialog variant): a sidebar with a search and three sections, Review, Appearance and Keys, each
+with a glyph of its own drawn for the page (`settings-glyphs.tsx`: a diff's mark, a half-filled
+circle, a keyboard), under a
 "Settings / Review" header with Restore defaults and Esc. Review lists the review's settings in
 cards of rows (`src/lib/settings-catalog.ts`): Diff (wrap `w`, pin the scope `S`, quiet read blocks
 `Q`), Layers (notes `I`, other layers' lines `O`) and Files (hide read files `f`, the editor a line

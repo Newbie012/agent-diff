@@ -4,12 +4,20 @@ import { DialogClose } from '@/components/ui/dialog'
 import { Kbd } from '@/components/ui/kbd'
 import { cn } from '@/lib/utils'
 
+import { AppearanceGlyph, KeysGlyph, ReviewGlyph } from './settings-glyphs'
+
 type Section = 'review' | 'appearance' | 'keys'
 
 const SECTION_NAMES: Record<Section, string> = {
   review: 'Review',
   appearance: 'Appearance',
   keys: 'Keys',
+}
+
+const SECTION_GLYPHS: Record<Section, () => React.JSX.Element> = {
+  review: ReviewGlyph,
+  appearance: AppearanceGlyph,
+  keys: KeysGlyph,
 }
 
 const NavItem = ({
@@ -24,7 +32,7 @@ const NavItem = ({
   <button
     aria-current={current === section ? 'page' : undefined}
     className={cn(
-      'flex h-8 w-full shrink-0 press items-center rounded-md px-2.5 text-start text-ui text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:w-auto',
+      'group/nav flex h-8 w-full shrink-0 press items-center gap-2.5 rounded-md px-2.5 text-start text-ui text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:w-auto',
       current === section && 'bg-secondary text-foreground',
     )}
     onClick={() => {
@@ -32,6 +40,14 @@ const NavItem = ({
     }}
     type='button'
   >
+    <span
+      className={cn(
+        'inline-flex text-subtle group-hover/nav:text-foreground',
+        current === section && 'text-foreground',
+      )}
+    >
+      {SECTION_GLYPHS[section]()}
+    </span>
     {SECTION_NAMES[section]}
   </button>
 )
