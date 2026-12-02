@@ -3,12 +3,13 @@ import { accessSync, constants } from 'node:fs'
 import { delimiter, join } from 'node:path'
 
 /**
- * The oldest adiff the page runs. The page draws what adiff decides, and before 0.1.0-alpha.203
- * adiff does not say which rows a layer keeps in place as quiet lines, so the page would fold them;
+ * The oldest adiff the page runs. The page draws what adiff decides. Before 0.1.0-alpha.237 adiff
+ * refuses `comment send --base` and `branch search --changed`, so a comment on a review with its own
+ * base and every search would fail; before 0.1.0-alpha.203 adiff does not say which rows a layer keeps in place as quiet lines, so the page would fold them;
  * before 0.1.0-alpha.200 it does not answer the mark on each line or how many settled threads a
  * file and a line hold, and rewrites the branch's state without what newer versions keep there.
  */
-const OLDEST = '0.1.0-alpha.203'
+const OLDEST = '0.1.0-alpha.237'
 
 /** How long a refusal stands before the version is read again, so an update takes effect. */
 const RECHECK_MS = 30_000
