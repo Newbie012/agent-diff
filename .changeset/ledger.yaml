@@ -656,6 +656,10 @@
   dir: ""
   intents:
     - a-mark-written-later-reads-its-file
+"@eliya-oss/agent-diff@0.1.0-alpha.232":
+  dir: ""
+  intents:
+    - read-blocks-keep-their-colours
 "@eliya-oss/agent-diff@0.1.0-alpha.24":
   dir: ""
   intents:
