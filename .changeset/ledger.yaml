@@ -668,6 +668,10 @@
   dir: ""
   intents:
     - settings-sections-carry-icons
+"@eliya-oss/agent-diff@0.1.0-alpha.235":
+  dir: ""
+  intents:
+    - a-comment-lands-on-the-base-the-review-names
 "@eliya-oss/agent-diff@0.1.0-alpha.24":
   dir: ""
   intents:
