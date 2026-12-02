@@ -57,10 +57,11 @@ How it loads: the page renders at once; the server starts reading the review's o
 the page is asked for. A stacked layer's own diff is read only when the rail opens it. The outline is one `adiff patch show --context
 all`, `adiff layers show`, `adiff review progress` and `adiff comment list`, run in parallel through
 one long-lived `adiff serve` (`ADIFF_BIN`, default `adiff`, split on spaces; it falls back to one
-adiff per call when `serve` is missing). The page refuses an adiff older than 0.1.0-alpha.203
+adiff per call when `serve` is missing). The page refuses an adiff older than 0.1.0-alpha.237
 (`adiff-version.server.ts`): every call answers with the path and version it found instead, since
-an old one does not answer what the page draws (a comment's mark and section, a layer's parts, the
-tree's order, the layers a row is in) and rewrites the branch's state without what newer versions
+an old one refuses what the page asks (`comment send --base`, `branch search --changed`), does not
+answer what the page draws (a comment's mark and section, a layer's parts, the tree's order, the
+layers a row is in) and rewrites the branch's state without what newer versions
 keep there. Every git the page runs, and the adiff it starts, gets `GIT_OPTIONAL_LOCKS=0`
 (`git-env.server.ts`), so polling `git status` never holds index.lock while an agent commits. Every file is drawn from that one patch, cached by a
 fingerprint of its rows, so the first file is in the outline and its neighbours are prefetched when
