@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.234
+
+### Added
+
+- **Page** — each section in the settings sheet's sidebar carries an icon: a diff mark for Review, a half-filled circle for Appearance, a keyboard for Keys.
+
 ## 0.1.0-alpha.233
 
 ### Added
