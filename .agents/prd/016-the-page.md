@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-02
 
 ## Problem Statement
 
@@ -145,11 +145,18 @@ everything it tells an agent to run is an adiff command.
 - **`/review?worktree=<path>` opens a review**, and so does `/review?repo=<path>&branch=<name>`.
   Each takes `&base=<ref>`, and `/` with the same query redirects there. `/` with no query says
   to run `adiff web` in a worktree and open the address it prints.
+- **A base in the link is the base of every call that reads lines.** The page passes it to
+  `patch show`, `review progress`, `comment list`, `comment send` and `draft add`, so a comment
+  goes on the diff the reviewer sees. A base such as `HEAD~3` counts back from the branch, in its
+  worktree, as adiff and the page's own git both read it. Calls that find a comment by its id
+  (reply, settle, reopen, remove, read) take no base.
 - **A link may only name a repository under `REVIEW_REPO_ROOTS`**, a colon-separated list that
   defaults to the home directory. The page runs git and adiff wherever a link points, so a path
   outside the list is refused, naming the list.
 - **Every write is optimistic.** A comment, a reply, a mark or a settle shows at once, then the
-  page replaces it with adiff's answer.
+  page replaces it with adiff's answer. When adiff refuses a write, the page takes it back and
+  says why in a reviewer's words, not in the advice adiff gives an agent: a file that left the
+  diff, lines no longer in it, a base adiff cannot find, a comment that is gone.
 - **The page names a layer by its address.** A mark in one layer sends `file review --layer` the
   layer's `address` from `layers show` (`3`, or `2.2` for a sublayer), never its place in the list.
   Every layer number the page shows is an address too, read as `layers[n - 1].address` where an

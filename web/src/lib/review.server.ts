@@ -14,7 +14,7 @@ import {
   toFileMeta,
 } from './review-rows.server.ts'
 import type { ReviewOutline } from './view-types.ts'
-import { getRealWorktree, git } from './worktree.server.ts'
+import { getRealWorktree, getWorktree, git } from './worktree.server.ts'
 
 const toFailedOutline = (address: Address, error: unknown): ReviewOutline => ({
   branch: address.branch,
@@ -198,7 +198,8 @@ const getBranchHead = (address: Address) => {
 
 /**
  * What a read of the review stands on in git: the branch head, and the commit the base the link
- * names is at, so a base that moves under a kept outline is a move as a new head is.
+ * names is at, so a base that moves under a kept outline is a move as a new head is. The base is
+ * read in the branch's worktree, where `HEAD~3` counts back from the branch, as adiff reads it.
  */
 const getReadCommits = (address: Address) => {
   if (address.base === undefined || address.base.startsWith('-')) {
@@ -206,7 +207,7 @@ const getReadCommits = (address: Address) => {
   }
 
   try {
-    return git(address.repo, [
+    return git(getWorktree(address) ?? address.repo, [
       'rev-parse',
       `refs/heads/${address.branch}`,
       `${address.base}^{commit}`,

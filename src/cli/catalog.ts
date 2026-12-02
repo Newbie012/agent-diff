@@ -330,7 +330,7 @@ const commands: ReadonlyArray<Written> = [
     addresses: "review",
     safety: "write",
     options: [
-      ...addressing,
+      ...based,
       ...picking,
       {
         name: "layer",
@@ -510,7 +510,7 @@ const commands: ReadonlyArray<Written> = [
     addresses: "review",
     safety: "write",
     options: [
-      ...addressing,
+      ...based,
       ...picking,
       {
         name: "layer",

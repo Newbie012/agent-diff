@@ -4,7 +4,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-08-02
+- **Last updated:** 2026-12-02
 
 ## Problem Statement
 
@@ -98,6 +98,12 @@ Each branch reports:
   parent's files is always wrong, so guessing is better than not; and a guess that is reported can
   be corrected, which is what `base` and `basis` on each row are for. `--base <ref>` overrides the
   guess on any command that resolves a diff, and `--base auto` asks for the guess explicitly.
+  `comment send` and `draft add` resolve one too, since they place a comment on a file and lines of
+  that diff: without the base the reviewer reads against, a file only that base brings in is
+  refused as not in the branch.
+- **A base is read in the branch's own worktree.** `HEAD~3` means three commits back from the
+  branch under review, not from whatever the repository's main checkout has out, so a relative
+  base gives the same diff whichever path the review was addressed by.
 - **A base set on a branch is remembered**, beside that branch's comments and layers, because a
   base does not move during a review and retyping it on every command invites the two to disagree.
   `base set` records it, `base clear` returns the branch to detection. A recorded base beats
@@ -159,6 +165,8 @@ Behaviors that must be covered:
   whole branch. The terminal reads a diff of its own rather than calling `branch list`, so a base
   the commands honour proves nothing about the screen.
 - `review pane` given a `--base` carries it into the command it runs and the command it reports.
+- A comment sent, or a draft held, with `--base` lands on a file only that base brings into the diff.
+- A base relative to `HEAD` counts back from the branch's worktree, not the repository's checkout.
 
 ## Out of Scope
 
