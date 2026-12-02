@@ -1,12 +1,12 @@
-import { useEdgeBack } from '@/hooks/use-edge-back'
 import { useReviewListener } from '@/hooks/use-review-listener'
 import { tapHaptic } from '@/lib/haptic'
 import { getBadgeCount } from '@/lib/panel-headline'
 
 import type { PhoneProps } from './review-phone'
-import { getPhoneView, goPhoneBack, openPickedLayer } from './review-state'
+import { getPhoneView, openPickedLayer } from './review-state'
 import { useFileSwipe } from './use-file-swipe'
 import { getNextUnreviewed, useBarOnScroll } from './use-phone-bar'
+import { usePhoneBack } from './use-phone-steps'
 import type { ReviewPaneProps } from './use-review-model'
 import type { useReviewPane } from './use-review-pane'
 
@@ -29,15 +29,9 @@ const usePhone = (props: ReviewPaneProps, pane: ReturnType<typeof useReviewPane>
     }
   })
 
-  const handleBack = () => {
+  const back = usePhoneBack(props, () => {
     pane.selection?.handleCancel()
-    setState(goPhoneBack(state))
-  }
-
-  const backRef = useEdgeBack(
-    view === 'files' ? null : { shown: view, back: getPhoneView(goPhoneBack(state)) },
-    handleBack,
-  )
+  })
 
   const phone: PhoneProps = {
     block,
@@ -72,13 +66,14 @@ const usePhone = (props: ReviewPaneProps, pane: ReturnType<typeof useReviewPane>
       pane.press(key)
     },
     onOpen: pane.handleOpen,
-    onBack: handleBack,
+    backTo: back.backTo,
+    onBack: back.handleBack,
     onMore: () => {
       setState({ ...state, dialog: 'more' })
     },
   }
 
-  return { phone, view, swipe, backRef, handleBarScroll: bar.handleScroll }
+  return { phone, view, swipe, backRef: back.backRef, handleBarScroll: bar.handleScroll }
 }
 
 export { usePhone }

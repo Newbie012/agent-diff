@@ -994,14 +994,23 @@
   }
 }
 
+/* The way the screen moved is `data-phone-step` (`use-phone-steps.ts`): a step forward pushes in,
+   a step back slides back, and a move the browser drew itself, or the first draw, stays still. */
 @media (max-width: 767px) {
-  [data-phone-view='diff'] > [data-review-diff],
-  [data-phone-view='panel'] > [data-review-panel] {
-    animation: push-in 360ms var(--e-drawer);
+  [data-phone-step='forward'] {
+    &[data-phone-view='files'] > [data-review-rail],
+    &[data-phone-view='diff'] > [data-review-diff],
+    &[data-phone-view='panel'] > [data-review-panel] {
+      animation: push-in 360ms var(--e-drawer);
+    }
   }
 
-  [data-phone-view='files'] > [data-review-rail] {
-    animation: back-in 360ms var(--e-drawer);
+  [data-phone-step='back'] {
+    &[data-phone-view='files'] > [data-review-rail],
+    &[data-phone-view='diff'] > [data-review-diff],
+    &[data-phone-view='panel'] > [data-review-panel] {
+      animation: back-in 360ms var(--e-drawer);
+    }
   }
 }
 

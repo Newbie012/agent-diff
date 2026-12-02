@@ -8,14 +8,31 @@ import type { LayerFields, RenderedReview, RenderedReviewFile } from '@/lib/view
 
 import { getLayout, getRailLayer, openEveryLayer } from './review-layout'
 import { pickRow, showOnPhone } from './review-state'
-import type { ReviewState } from './review-state'
+import type { PhoneView, ReviewState } from './review-state'
 import { useReviewMarks } from './use-review-marks'
+
+/** Where a phone's reader stands, as one history entry: the screen, and the sheet over it. */
+interface PhoneStep {
+  view: PhoneView
+  dialog: ReviewState['dialog']
+}
+
+/**
+ * The phone's history entry on show with the step back is to, and which way the screen last
+ * moved: pushed in, slid back, or still on the first draw and when the browser drew the move.
+ */
+interface PhoneSteps {
+  turn: 'forward' | 'back' | 'still'
+  entry: { step: PhoneStep; behind: PhoneStep | null } | null
+}
 
 interface ReviewPaneProps {
   place: string
   block: RenderedReview
   state: ReviewState
   setState: (next: ReviewState) => void
+  /** The phone's history entry and which way its screen last moved (`usePhoneSteps`). */
+  steps: PhoneSteps
   /** Waits for the read a write brings; `isWhole` reads the whole review at once, as a new base needs. */
   refresh: (isWhole?: boolean) => Promise<void>
   /** Shows the layers adiff answered a mark with until the review is read again. */
@@ -135,4 +152,4 @@ const useReviewModel = (props: ReviewPaneProps & { live: LiveState }) => {
 }
 
 export { useReviewModel }
-export type { ReviewPaneProps }
+export type { PhoneStep, PhoneSteps, ReviewPaneProps }

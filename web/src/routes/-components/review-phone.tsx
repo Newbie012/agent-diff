@@ -15,7 +15,7 @@ import type { useReviewListener } from '@/hooks/use-review-listener'
 import type { RenderedReview, RenderedReviewFile } from '@/lib/view-types'
 
 import { getPhoneView } from './review-state'
-import type { ReviewState } from './review-state'
+import type { PhoneView, ReviewState } from './review-state'
 import { placePill } from './use-phone-bar'
 import type { useReviewPane } from './use-review-pane'
 
@@ -47,6 +47,8 @@ interface PhoneProps {
   /** Does what a key does, as the keyboard would. */
   handlePress: (key: string) => void
   onOpen: (path: string) => void
+  /** The screen the header's back button goes to, the one history holds behind; null under a sheet. */
+  backTo: PhoneView | null
   onBack: () => void
   onMore: () => void
 }

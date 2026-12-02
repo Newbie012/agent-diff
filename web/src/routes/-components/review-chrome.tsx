@@ -8,6 +8,7 @@ import type { RenderedReview } from '@/lib/view-types'
 
 import type { PhoneProps } from './review-phone'
 import { getPhoneView } from './review-state'
+import type { PhoneView } from './review-state'
 import { CutName } from './review-tree-marks'
 
 interface ReviewHeaderProps {
@@ -139,6 +140,17 @@ const TopTitle = ({ className, children }: { className: string; children: ReactN
   </button>
 )
 
+/** What the back button says, by the screen it leaves and the one it goes back to. */
+const getBackLabel = (view: PhoneView, backTo: PhoneView | null) => {
+  const labels: Record<PhoneView, string> = {
+    files: view === 'panel' ? 'Close the review panel' : 'Back to the files',
+    panel: 'Back to the review',
+    diff: 'Back to the file',
+  }
+
+  return labels[backTo ?? 'files']
+}
+
 const BackButton = ({ label, onBack }: { label: string; onBack: () => void }) => (
   <button aria-label={label} className={HEAD_CIRCLE} onClick={onBack} type='button'>
     <ChevronLeft className='size-5.5' />
@@ -235,10 +247,7 @@ const PhoneNav = (props: PhoneProps) => {
       // Each screen has its own header, which comes in with its screen.
       key={view}
     >
-      <BackButton
-        label={view === 'panel' ? 'Close the review panel' : 'Back to the files'}
-        onBack={props.onBack}
-      />
+      <BackButton label={getBackLabel(view, props.backTo)} onBack={props.onBack} />
       {view === 'diff' && props.file !== undefined ? (
         <TopTitle className='grid content-center gap-0.5'>
           <span className='flex min-w-0 font-mono text-base/5 font-semibold'>
