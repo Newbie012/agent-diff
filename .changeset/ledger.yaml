@@ -724,6 +724,10 @@
   dir: ""
   intents:
     - fewer-git-calls
+"@eliya-oss/agent-diff@0.1.0-alpha.248":
+  dir: ""
+  intents:
+    - a-renamed-file-opens-on-its-renames
 "@eliya-oss/agent-diff@0.1.0-alpha.25":
   dir: ""
   intents:
