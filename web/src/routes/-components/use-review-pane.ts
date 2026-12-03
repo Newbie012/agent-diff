@@ -121,7 +121,7 @@ const useReviewPane = (props: ReviewPaneProps, paneRef: RefObject<HTMLElement | 
       const mode = props.sinceView.modeOf(state.selected)
 
       if (mode !== null) {
-        props.sinceView.setMode(state.selected, mode === 'since' ? 'full' : 'since')
+        props.sinceView.setMode(mode === 'since' ? 'full' : 'since')
       }
     },
     shown: { worktree: block.worktree, file },

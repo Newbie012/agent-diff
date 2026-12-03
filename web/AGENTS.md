@@ -437,7 +437,7 @@ with a glyph of its own drawn for the page (`settings-glyphs.tsx`: a diff's mark
 circle, a keyboard), under a
 "Settings / Review" header with Restore defaults and Esc. Review lists the review's settings in
 cards of rows (`src/lib/settings-catalog.ts`): Diff (wrap `w`, pin the scope `S`, quiet read blocks
-`Q`), Layers (notes `I`, other layers' lines `O`) and Files (hide read files `f`, the editor a line
+`Q`, open on the change since review `r`), Layers (notes `I`, other layers' lines `O`) and Files (hide read files `f`, the editor a line
 opens in). Each row has its title with its key as a faint chip, one line saying what it does, and a
 switch or a select. Appearance holds the theme, as three cards each drawn in its theme's own tokens
 (`data-theme` on the card), and the code's size. Keys lists every key in the groups the terminal uses,
@@ -646,8 +646,9 @@ The file list and the layers rail show a grey check in a turning arrow where the
 reads as unreviewed, and the tooltip says how much changed and when (`since-mark.tsx`). The file
 opens on what changed since review: `patch since` gives its rows from the reviewed version to now,
 drawn as any file is (`useShownFiles` in `src/hooks/use-since-files.ts` swaps them in for the open
-file), under a bar with the facts and a "Since review / Full diff" switch kept per file
-(`since-bar.tsx`), which `r` flips for the open file. adiff names the layers whose lines changed (`layers` on the `since` entry), so
+file), under a bar with the facts and a "Since review / Full diff" switch (`since-bar.tsx`), which `r`
+flips too. The choice is the viewer's (`sinceMode` in `adiff-review-prefs`): every changed file, in
+this review and the next, opens on the one last picked, and Settings › Diff turns it as well. adiff names the layers whose lines changed (`layers` on the `since` entry), so
 only those layers show the file as changed since review; in the rest it reads as reviewed and opens
 on its diff, with no bar (`isChangedIn` in `src/lib/since-review.ts`). In the layers rail both views
 show the open layer's part and fold the rest, from the `layers` adiff gives each row; in `patch
@@ -665,8 +666,9 @@ that only change imports, the names renamed one for one, and the rest; when ever
 or renames, the mark's tooltip and the bar say so ("Only imports and renames: invite → invitation"),
 and marking the file reads it. Over such a file the since bar sits under the layer's range bar, with
 its "Since review / Full diff" switch and `r`. A file the layer's `partly` also lists opens on its
-full diff, where its read blocks draw quieter, since that is the diff its "N new" counts; the switch
-turns it to the change since the version read (`opensFull` in `use-since-files.ts`).
+full diff, where its read blocks draw quieter, since that is the diff its "N new" counts, until the
+viewer picks a mode; the switch turns it to the change since the version read (`opensFull` in
+`use-since-files.ts`).
 
 ## Comments while an agent works
 

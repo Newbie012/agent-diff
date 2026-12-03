@@ -4,6 +4,8 @@ const PREFS_KEY = 'adiff-review-prefs'
 
 const EDITORS = ['vscode', 'cursor', 'windsurf', 'zed', 'idea'] as const
 
+const SINCE_MODES = ['since', 'full'] as const
+
 /** The code's size in px: the slider's ends, and where it starts. */
 const CODE_SIZES = { min: 10, max: 20, start: 14 } as const
 
@@ -18,12 +20,18 @@ const prefsSchema = v.object({
   isOthersShown: v.optional(v.boolean(), false),
   /** In a stack, the blocks already read drawn at lower opacity; off, the diff reads as on a forge. */
   isReadDimmed: v.optional(v.boolean(), true),
+  /**
+   * What a file changed since review opens on, as the reader last picked it with the switch or
+   * `r`; null until then, when a stack's partly read file opens full and every other on the change.
+   */
+  sinceMode: v.optional(v.nullable(v.picklist(SINCE_MODES)), null),
   /** The layer intros the reader folded with Got it, by branch and title, newest last. */
   introsFolded: v.optional(v.array(v.string()), []),
 })
 
 type ReviewPrefs = v.InferOutput<typeof prefsSchema>
 type Editor = ReviewPrefs['editor']
+type SinceMode = (typeof SINCE_MODES)[number]
 
 const DEFAULT_PREFS: ReviewPrefs = {
   isScoped: true,
@@ -32,6 +40,7 @@ const DEFAULT_PREFS: ReviewPrefs = {
   isNoted: true,
   isOthersShown: false,
   isReadDimmed: true,
+  sinceMode: null,
   introsFolded: [],
 }
 
@@ -87,6 +96,15 @@ const toggleReadDimmed = () => {
   setReviewPrefs({ isReadDimmed: !getReviewPrefs().isReadDimmed })
 }
 
+/** Changed files open on the change since review, or on their full diff, from now on. */
+const setSinceMode = (sinceMode: SinceMode) => {
+  setReviewPrefs({ sinceMode })
+}
+
+const toggleSinceShown = () => {
+  setSinceMode(getReviewPrefs().sinceMode === 'full' ? 'since' : 'full')
+}
+
 /** Every preference back to its default, except the layer intros the reader folded. */
 const restoreReviewPrefs = () => {
   setReviewPrefs({ ...DEFAULT_PREFS, introsFolded: getReviewPrefs().introsFolded })
@@ -117,11 +135,13 @@ export {
   restoreReviewPrefs,
   setIntroFolded,
   setReviewPrefs,
+  setSinceMode,
   subscribeReviewPrefs,
   toggleNoted,
   toggleOthersShown,
   toggleReadDimmed,
   toggleScoped,
+  toggleSinceShown,
 }
 
-export type { Editor, ReviewPrefs }
+export type { Editor, ReviewPrefs, SinceMode }

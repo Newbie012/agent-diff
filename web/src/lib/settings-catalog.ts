@@ -1,4 +1,12 @@
-type SettingId = 'wrap' | 'scope' | 'readDimmed' | 'notes' | 'others' | 'hideRead' | 'editor'
+type SettingId =
+  | 'wrap'
+  | 'scope'
+  | 'readDimmed'
+  | 'sinceShown'
+  | 'notes'
+  | 'others'
+  | 'hideRead'
+  | 'editor'
 
 type SettingGroup = 'Diff' | 'Layers' | 'Files'
 
@@ -33,6 +41,13 @@ const SETTINGS: readonly SettingEntry[] = [
     title: 'Quiet read blocks',
     note: 'In a stack, lines you already read draw at lower opacity.',
     key: 'Q',
+  },
+  {
+    id: 'sinceShown',
+    group: 'Diff',
+    title: 'Open on the change since review',
+    note: 'A file changed after you read it opens on that change; off, on its full diff.',
+    key: 'r',
   },
   {
     id: 'notes',

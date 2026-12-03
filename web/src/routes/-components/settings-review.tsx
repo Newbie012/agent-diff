@@ -8,6 +8,7 @@ import {
   toggleNoted,
   toggleOthersShown,
   toggleReadDimmed,
+  toggleSinceShown,
   toggleScoped,
 } from '@/lib/review-prefs-store'
 import { GROUP_NOTES, SETTINGS } from '@/lib/settings-catalog'
@@ -67,6 +68,7 @@ const SettingControl = ({ entry, input }: { entry: SettingEntry; input: ReviewIn
     ],
     scope: [prefs.isScoped, toggleScoped],
     readDimmed: [prefs.isReadDimmed, toggleReadDimmed],
+    sinceShown: [prefs.sinceMode !== 'full', toggleSinceShown],
     notes: [prefs.isNoted, toggleNoted],
     others: [prefs.isOthersShown, toggleOthersShown],
     hideRead: [
