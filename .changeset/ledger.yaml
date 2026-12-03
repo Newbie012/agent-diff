@@ -728,6 +728,10 @@
   dir: ""
   intents:
     - a-renamed-file-opens-on-its-renames
+"@eliya-oss/agent-diff@0.1.0-alpha.249":
+  dir: ""
+  intents:
+    - a-hover-in-a-layer-reads-the-layer
 "@eliya-oss/agent-diff@0.1.0-alpha.25":
   dir: ""
   intents:
