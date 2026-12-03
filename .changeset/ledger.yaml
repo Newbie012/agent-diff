@@ -716,6 +716,10 @@
   dir: ""
   intents:
     - the-page-names-mobile-web-app-capable
+"@eliya-oss/agent-diff@0.1.0-alpha.246":
+  dir: ""
+  intents:
+    - diff-reads-the-layer-that-holds-the-file
 "@eliya-oss/agent-diff@0.1.0-alpha.25":
   dir: ""
   intents:
