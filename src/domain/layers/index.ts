@@ -7,9 +7,13 @@ export type { Placed } from "./side.ts"
 export { outdatedSpans, stamped } from "./text.ts"
 export { sharedPaths, splitsIn } from "./split.ts"
 export { placesOf, ticketNumber } from "./nesting.ts"
+export { grouped, isPattern } from "./groups.ts"
+export type { GroupedFiles } from "./groups.ts"
 export type {
+  Chain,
   Coverage,
   Declaration,
+  Group,
   LineCount,
   OutdatedSpan,
   Place,

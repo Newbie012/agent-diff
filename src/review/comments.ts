@@ -12,6 +12,7 @@ import { UnknownComment } from "./error.ts"
 import { patches as patchesIn, realOf, worktreeAt, type BranchReading } from "./branches.ts"
 import { anchorWith, type Between } from "./patches.ts"
 import { placedAll, versionAt, versionOf } from "./placing.ts"
+import { inLayers, layerHolding, type InLayer } from "./layered.ts"
 
 const POLL = "500 millis"
 
@@ -64,6 +65,8 @@ export type PendingComment = {
   readonly theirs?: boolean | undefined
   readonly draft?: string | undefined
   readonly layerAt?: string | undefined
+  readonly layerKey?: string | undefined
+  readonly layerOutdated?: boolean | undefined
 }
 
 export type Written = readonly [CommentRequest, ...ReadonlyArray<CommentRequest>]
@@ -252,13 +255,19 @@ const flatten = (batches: ReadonlyArray<Batch>): ReadonlyArray<PendingComment> =
       ...(comment.theirs === true ? { theirs: true } : {}),
       ...(comment.draft === undefined ? {} : { draft: comment.draft }),
       ...(comment.anchor.at === undefined ? {} : { layerAt: comment.anchor.at }),
+      ...(comment.anchor.layer === undefined ? {} : { layerKey: comment.anchor.layer }),
     })),
   )
 
-const writtenIn = (written: ReadonlyArray<PendingComment>, comment: PendingComment) => {
-  const first = written.find((one) => one.id === comment.id)
-  if (first?.layerAt === undefined) return {}
-  return { layerAt: first.layerAt, written: { start: first.start, end: first.end } }
+const writtenIn = (layered: ReadonlyMap<string, InLayer>, comment: PendingComment) => {
+  const found = layered.get(comment.id)
+  if (found === undefined) return {}
+  return {
+    layerAt: found.layerAt,
+    ...(found.layerKey === undefined ? {} : { layerKey: found.layerKey }),
+    ...(found.layerOutdated === true ? { layerOutdated: true } : {}),
+    written: { start: found.layerLines.start, end: found.layerLines.end },
+  }
 }
 
 export const listSent = Effect.fn("Review.Comment.listSent")(function* (reading: BranchReading) {
@@ -267,7 +276,9 @@ export const listSent = Effect.fn("Review.Comment.listSent")(function* (reading:
   const spoken = yield* store.answers(worktree.path)
   const current = yield* store.state(worktree.path)
   const shown = new Set(reading.patches.map((patch) => patch.path))
-  const written = flatten(yield* store.inbox(worktree.path))
+  const inbox = yield* store.inbox(worktree.path)
+  const written = flatten(inbox)
+  const layered = yield* inLayers(worktree, inbox.flatMap((batch) => batch.comments))
   const placed = yield* placedNow(reading, written)
   const held = yield* foundOutsideTheHunks(worktree, placed, shown)
   const replies = held.filter((comment) => comment.replyTo !== undefined)
@@ -284,7 +295,7 @@ export const listSent = Effect.fn("Review.Comment.listSent")(function* (reading:
     replies.filter((reply) => reply.replyTo === comment.id)
   return held
     .filter((comment) => comment.replyTo === undefined)
-    .map((comment) => Object.assign(sentOf(comment, under(comment), conversation), writtenIn(written, comment)))
+    .map((comment) => Object.assign(sentOf(comment, under(comment), conversation), writtenIn(layered, comment)))
 })
 
 export const submitMany = Effect.fn("Review.Comment.submitMany")(function* (
@@ -295,7 +306,7 @@ export const submitMany = Effect.fn("Review.Comment.submitMany")(function* (
   const anchoring = Effect.fn("Review.Comment.anchoring")(function* (request: CommentRequest) {
     const { range } = request
     const { patch, anchor: written } = yield* anchorWith(worktree, request, range)
-    const anchored = range === undefined ? written : { ...written, at: range.at }
+    const anchored = range === undefined ? written : { ...written, at: range.at, ...(range.key === undefined ? {} : { layer: range.key }) }
     const version =
       range === undefined ? yield* versionOf(worktree, patch, written.side) : yield* versionAt(worktree, range, patch, written.side)
     return {
@@ -375,7 +386,8 @@ const threadBefore = (
 type Over = { readonly at: number; readonly room: number }
 
 const layerWritten = (layers: ReadonlyArray<Layer>, comment: PendingComment): number | undefined => {
-  const at = layers.findIndex((layer) => layer.range !== undefined && layer.range.at === comment.layerAt)
+  const holding = layerHolding(layers, { at: comment.layerAt, layer: comment.layerKey })
+  const at = holding === undefined ? -1 : layers.indexOf(holding)
   return at === -1 ? undefined : at
 }
 

@@ -11,6 +11,7 @@ const Anchor = Schema.Struct({
   end: Schema.Int,
   version: Schema.optionalKey(Schema.String),
   at: Schema.optionalKey(Schema.String),
+  layer: Schema.optionalKey(Schema.String),
 })
 
 export const StoredComment = Schema.Struct({
@@ -178,6 +179,16 @@ const StoredTicket = Schema.Struct({
   count: Schema.Int,
 })
 
+const StoredGroup = Schema.Struct({
+  title: Schema.String,
+  note: Schema.optionalKey(Schema.String),
+  match: Schema.String,
+})
+
+const StoredChain = Schema.Struct({
+  groups: Schema.Array(StoredGroup),
+})
+
 export const StoredLayers = Schema.Struct({
   version: Schema.Int,
   head: Schema.String,
@@ -189,4 +200,5 @@ export const StoredLayers = Schema.Struct({
   tickets: Schema.optionalKey(Schema.Array(StoredTicket)),
   blobs: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   split: Schema.optionalKey(Schema.Array(Split)),
+  chain: Schema.optionalKey(StoredChain),
 })

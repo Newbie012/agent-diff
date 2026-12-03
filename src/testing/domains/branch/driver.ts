@@ -41,6 +41,13 @@ export type CommittedChange = {
   readonly message: string
 }
 
+export type MergedChange = {
+  readonly branch: string
+  readonly files: ReadonlyArray<StackedFile>
+  readonly message: string
+  readonly above: ReadonlyArray<string>
+}
+
 export type CreatedStack = CreatedBranch & {
   readonly commits: ReadonlyArray<string>
 }
@@ -124,6 +131,32 @@ export class BranchTestDriver {
       if (pull.branch !== undefined) await this.state.git(stack.worktree, ["branch", "-f", pull.branch])
     })
     return { ...stack, commits }
+  }
+
+  async mergeUp(stack: CreatedStack, change: MergedChange): Promise<void> {
+    this.state.tracer.cannotReplay("a lower branch of a stack changed and merged up after the world was built")
+    await this.onBranch(stack, change.branch, async (root) => {
+      await series(change.files, (file) => this.write(root, file.path, file.lines))
+      await this.state.git(root, ["add", "-A"])
+      await this.state.git(root, ["commit", "-q", "-m", change.message])
+    })
+    const chain = [change.branch, ...change.above]
+    await series([...change.above.entries()], (entry) =>
+      this.onBranch(stack, entry[1], (root) =>
+        this.state.git(root, ["merge", "-q", "--no-ff", "--no-edit", chain[entry[0]] ?? change.branch]),
+      ),
+    )
+  }
+
+  private async onBranch(stack: CreatedStack, branch: string, work: (root: string) => Promise<unknown>): Promise<void> {
+    if (branch === stack.name) {
+      await work(stack.worktree)
+      return
+    }
+    const aside = join(dirname(this.state.repo), `${branch}-aside`)
+    await this.state.git(stack.worktree, ["worktree", "add", "-q", aside, branch])
+    await work(aside)
+    await this.state.git(stack.worktree, ["worktree", "remove", "--force", aside])
   }
 
   async switchTo(branch: CreatedBranch, name: string): Promise<void> {

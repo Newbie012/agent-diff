@@ -39,6 +39,16 @@ export type Place = {
   readonly sublayer?: number
 }
 
+export type Group = {
+  readonly title: string
+  readonly note?: string
+  readonly match: string
+}
+
+export type Chain = {
+  readonly groups: ReadonlyArray<Group>
+}
+
 export type Layers = {
   readonly version: number
   readonly head: string
@@ -50,6 +60,7 @@ export type Layers = {
   readonly tickets?: ReadonlyArray<Ticket>
   readonly blobs?: Readonly<Record<string, string>>
   readonly split?: ReadonlyArray<Split>
+  readonly chain?: Chain
 }
 
 export type Split = {

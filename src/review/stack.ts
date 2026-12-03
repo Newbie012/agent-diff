@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect"
-import { placesOf, type Layer, type Range, type Ticket } from "../domain/layers/index.ts"
+import { placesOf, type Chain, type Layer, type Range, type Ticket } from "../domain/layers/index.ts"
 import { parsePatches } from "../domain/patch/index.ts"
 import { AT_ONCE, Git, type Worktree } from "../service/git/index.ts"
 import { Store } from "../service/store/index.ts"
@@ -165,4 +165,68 @@ export const endOf = Effect.fn("Review.Stack.endOf")(function* (worktree: Worktr
   const head = Option.getOrElse(yield* git.commitOf(worktree.path, "HEAD"), () => worktree.head)
   if (head.startsWith(last.at) || last.at.startsWith(head)) return Option.none<StackEnd>()
   return Option.some({ ref: last.ref, at: last.at, head } satisfies StackEnd)
+})
+
+type Linked = {
+  readonly layers: ReadonlyArray<Layer>
+  readonly chain?: Chain
+}
+
+const commitNamed = Effect.fn("Review.Stack.commitNamed")(function* (worktree: Worktree, ref: string) {
+  const git = yield* Git
+  return Option.getOrUndefined(yield* git.commitOf(worktree.path, ref))
+})
+
+const linkedRange = Effect.fn("Review.Stack.linkedRange")(function* (worktree: Worktree, range: Range) {
+  const git = yield* Git
+  const [at, below] = yield* Effect.all([commitNamed(worktree, range.ref), commitNamed(worktree, range.parent)])
+  if (at === undefined || below === undefined) return range
+  const met = yield* git.sharedWith(yield* git.repoOf(worktree.path), below, at)
+  return { ...range, at, from: met.length > 0 ? met : below } satisfies Range
+})
+
+const linkedLayer = (worktree: Worktree) => (layer: Layer) =>
+  layer.range === undefined
+    ? Effect.succeed(layer)
+    : Effect.map(linkedRange(worktree, layer.range), (range): Layer => ({ ...layer, range }))
+
+export const following = <Held extends Linked>(worktree: Worktree, held: Held): Effect.Effect<Held, never, Git> =>
+  held.chain === undefined
+    ? Effect.succeed(held)
+    : Effect.map(
+        Effect.forEach(held.layers, linkedLayer(worktree), { concurrency: AT_ONCE }),
+        (layers): Held => ({ ...held, layers }),
+      )
+
+export const heldLayers = Effect.fn("Review.Stack.heldLayers")(function* (worktree: Worktree) {
+  const store = yield* Store
+  const found = yield* store.layers(worktree.path)
+  if (Option.isNone(found)) return []
+  return (yield* following(worktree, found.value)).layers
+})
+
+export type Behind = NamedLayer & {
+  readonly ref: string
+  readonly parent: string
+}
+
+const behindOf = Effect.fn("Review.Stack.behindOf")(function* (worktree: Worktree, layer: Layer, name: NamedLayer) {
+  if (layer.range === undefined) return []
+  const below = yield* commitNamed(worktree, layer.range.parent)
+  if (below === undefined || below === layer.range.from) return []
+  return [{ ...name, ref: layer.range.ref, parent: layer.range.parent } satisfies Behind]
+})
+
+export const behindIn = Effect.fn("Review.Stack.behindIn")(function* (
+  worktree: Worktree,
+  stacking: Stacking & { readonly chain?: Chain },
+) {
+  if (stacking.chain === undefined) return []
+  const names = namedLayers(stacking)
+  const found = yield* Effect.forEach(
+    stacking.layers,
+    (layer, at) => behindOf(worktree, layer, names[at] ?? { address: String(at + 1), title: layer.title }),
+    { concurrency: AT_ONCE },
+  )
+  return found.flat()
 })

@@ -47,10 +47,21 @@ export type LayerInput = {
   readonly parent?: string
 }
 
-export type LayersInput = {
-  readonly summary?: string
-  readonly layers: ReadonlyArray<LayerInput>
+export type ChainInput = {
+  readonly base?: string
+  readonly groups?: ReadonlyArray<{ readonly title: string; readonly note?: string; readonly match: string }>
+  readonly branches: ReadonlyArray<{ readonly branch: string; readonly title: string; readonly note?: string }>
 }
+
+export type LayersInput =
+  | {
+      readonly summary?: string
+      readonly layers: ReadonlyArray<LayerInput>
+    }
+  | {
+      readonly summary?: string
+      readonly chain: ChainInput
+    }
 
 export type PullInput = {
   readonly branch: string

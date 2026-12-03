@@ -33,6 +33,8 @@ export type StagedComment = {
   readonly answers?: ReadonlyArray<string>
   readonly turns?: ReadonlyArray<{ readonly voice: "reviewer" | "agent"; readonly body: string }>
   readonly layerAt?: string
+  readonly layerKey?: string
+  readonly layerOutdated?: boolean
   readonly written?: { readonly start: number; readonly end: number }
   readonly unread?: number
   readonly takenAt?: string
@@ -46,7 +48,7 @@ import type { Counted } from "../domain/search/index.ts"
 
 export type LayerRow = {
   readonly index: number
-  readonly kind: "title" | "ticket" | "range" | "dir" | "file" | "gap" | "count" | "note"
+  readonly kind: "title" | "ticket" | "range" | "group" | "dir" | "file" | "gap" | "count" | "note"
   readonly text: string
   readonly lead: boolean
   readonly inset?: number
@@ -399,13 +401,16 @@ const asWritten = (entry: StagedComment): StagedComment => ({
   start: entry.written?.start ?? entry.start,
   end: entry.written?.end ?? entry.end,
   outside: false,
-  outdated: false,
+  outdated: entry.layerOutdated === true,
   reworded: false,
 })
 
+export const writtenUnder = (layer: ReportedLayer, entry: Pick<StagedComment, "layerAt" | "layerKey">): boolean =>
+  entry.layerKey !== undefined && layer.key !== undefined ? entry.layerKey === layer.key : entry.layerAt === layer.at
+
 export const sentIn = (state: TuiState, layer: ReportedLayer | undefined): ReadonlyArray<StagedComment> => {
   if (layer?.at === undefined) return state.sent
-  return state.sent.flatMap((entry) => (entry.layerAt === layer.at ? [asWritten(entry)] : []))
+  return state.sent.flatMap((entry) => (writtenUnder(layer, entry) ? [asWritten(entry)] : []))
 }
 
 export const sentOn = (state: TuiState): ReadonlyArray<StagedComment> => sentIn(state, rangedLayer(state))
@@ -415,12 +420,12 @@ const heldAtHead = (entry: StagedComment): boolean => entry.layerAt === undefine
 export const heldOn = (state: TuiState): ReadonlyArray<StagedComment> => {
   const layer = rangedLayer(state)
   if (layer?.at === undefined) return state.held.filter(heldAtHead)
-  return state.held.flatMap((entry) => (entry.layerAt === layer.at ? [asWritten(entry)] : []))
+  return state.held.flatMap((entry) => (writtenUnder(layer, entry) ? [asWritten(entry)] : []))
 }
 
-export const writtenLayer = (state: TuiState, entry: Pick<StagedComment, "layerAt">): number | undefined => {
+export const writtenLayer = (state: TuiState, entry: Pick<StagedComment, "layerAt" | "layerKey">): number | undefined => {
   if (entry.layerAt === undefined || state.stack.length === 0) return undefined
-  const at = state.layers.findIndex((layer) => layer.at === entry.layerAt)
+  const at = state.layers.findIndex((layer) => layer.at !== undefined && writtenUnder(layer, entry))
   return at === -1 ? undefined : at
 }
 

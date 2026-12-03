@@ -6,6 +6,7 @@ import type {
   ThreadSection,
   ThreadStand,
 } from './mark-types.ts'
+import type { LayerGroup, LayerRange, MovedLayer, StackEnd } from './stack-types.ts'
 
 /** What a fold of unchanged lines hides: their first and last line in the new file. */
 export interface RowFold {
@@ -86,33 +87,6 @@ export interface LayerProse {
   after: boolean
 }
 
-/**
- * A stacked layer's range: the commit it ends at (`ref`, resolved to `at`) and the one it starts
- * from (`parent`, resolved to `from`). Its diff is `from..at`, not the branch's.
- */
-export interface LayerRange {
-  ref: string
-  parent: string
-  at: string
-  from: string
-}
-
-/** A layer whose ref resolves to another commit than the one the order recorded. */
-export interface MovedLayer {
-  address: string
-  title: string
-  ref: string
-  was: string
-  now: string
-}
-
-/** The stack's last ref, and the branch's head it stops short of. */
-export interface StackEnd {
-  ref: string
-  at: string
-  head: string
-}
-
 export interface SinceChanges {
   imports: number
   renamed: { from: string; to: string }[]
@@ -140,6 +114,8 @@ export interface ReviewLayer extends CommentMark {
   /** The note in pieces, in the order the agent wrote them. */
   prose: LayerProse[]
   files: string[]
+  /** A chain's groups of the layer's files, in adiff's order; empty elsewhere. */
+  groups: LayerGroup[]
   /** The lines the layer explains: new-file lines, or old ones for a removed line. */
   spans: LayerSpan[]
   read: string[]
@@ -217,6 +193,9 @@ export interface ReviewThread {
   layerAddress: string | null
   /** Written in a stacked layer: the commit that layer ended at then; null otherwise. */
   layerAt: string | null
+  /** Its stacked layer's key, which holds across rewrites, and whether its lines changed there. */
+  layerKey: string | null
+  isLayerOutdated: boolean
   /** The lines it was written on in that layer's own diff, which `start` and `end` are not. */
   layerLines: { side: 'old' | 'new'; start: number; end: number } | null
   state: string

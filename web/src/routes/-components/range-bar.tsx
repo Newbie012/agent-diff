@@ -1,7 +1,8 @@
 import { GitCommitHorizontal } from 'lucide-react'
 
 import { Hint } from '@/components/icon-button'
-import type { LayerRange, MovedLayer, ReviewLayer } from '@/lib/view-types'
+import type { LayerRange, MovedLayer } from '@/lib/stack-types'
+import type { ReviewLayer } from '@/lib/view-types'
 
 const SHORT = 7
 

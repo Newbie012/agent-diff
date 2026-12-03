@@ -189,8 +189,10 @@ const rangeLook = (state: TuiState, row: LayerRow): LayerLook => ({
   paint: movedHere(state, row.index) ? palette.attention : palette.faint,
 })
 
-const fixedLook = (kind: "dir" | "count" | "gap" | "note"): LayerLook => {
+const fixedLook = (kind: "group" | "dir" | "count" | "gap" | "note"): LayerLook => {
   switch (kind) {
+    case "group":
+      return { lead: DIR_LEAD, mark: " ", paint: palette.muted }
     case "dir":
     case "count":
       return { lead: DIR_LEAD, mark: " ", paint: palette.faint }

@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect"
-import type { Layer, LayerBlock, Side, Span, Ticket } from "../domain/layers/index.ts"
+import { isPattern, type Chain, type Group, type Layer, type LayerBlock, type Side, type Span, type Ticket } from "../domain/layers/index.ts"
 import { MalformedLayers } from "./error.ts"
 
 type LayerInput = {
@@ -22,6 +22,7 @@ export type LayersDocument = {
   readonly layers: ReadonlyArray<Layer>
   readonly tickets: ReadonlyArray<Ticket>
   readonly asked: ReadonlyArray<Asked>
+  readonly chain?: Chain
 }
 
 const tidyPath = (path: string): string => path.replace(/^\.\/+/, "").replace(/^\/+/, "")
@@ -193,11 +194,73 @@ const parsed = (text: string): Option.Option<Record<string, unknown>> => {
   }
 }
 
+type ChainInput = {
+  readonly base?: unknown
+  readonly groups?: unknown
+  readonly branches?: unknown
+}
+
+type LinkInput = { readonly branch?: unknown; readonly title?: unknown; readonly note?: unknown }
+
+const linkFault = (link: LinkInput, at: number): string | undefined => {
+  if (named(link.branch) === undefined) return `layer ${at + 1} of the chain needs a branch`
+  return named(link.title) === undefined ? `layer ${at + 1}, ${String(link.branch)}, needs a title` : undefined
+}
+
+const groupFault = (value: unknown, at: number): string | undefined => {
+  const group = value as { title?: unknown; match?: unknown } | undefined
+  if (named(group?.title) === undefined) return `group ${at + 1} of the chain needs a title`
+  const match = group?.match
+  if (typeof match === "string" && match.length > 0 && isPattern(match)) return undefined
+  return `group ${at + 1}, "${String(group?.title)}", needs a match that is a regular expression, not ${String(match)}`
+}
+
+const listOf = (value: unknown): ReadonlyArray<unknown> => (Array.isArray(value) ? value : [])
+
+const chainFault = (chain: ChainInput): string | undefined => {
+  const links = listOf(chain.branches)
+  if (links.length === 0) return "the chain needs a branches array with one branch or more"
+  if (chain.base !== undefined && named(chain.base) === undefined) return "the chain names a base that is not a branch or a commit"
+  return [
+    ...links.map((one, at) => linkFault(inputOf(one) as LinkInput, at)),
+    ...listOf(chain.groups).map(groupFault),
+  ].find((said) => said !== undefined)
+}
+
+const groupOf = (value: unknown): Group => {
+  const group = value as { title: string; note?: unknown; match: string }
+  const note = named(group.note)
+  return { title: group.title.trim(), ...(note === undefined ? {} : { note }), match: group.match }
+}
+
+const linkedLayer = (base: string | undefined) => (value: unknown, at: number): LayerInput => {
+  const link = value as { branch: string; title: string; note?: unknown }
+  const parent = at === 0 && base !== undefined ? { parent: base } : {}
+  return { title: link.title, note: link.note, ref: link.branch, ...parent }
+}
+
+const readChain = (summary: string, chain: ChainInput): Effect.Effect<LayersDocument, MalformedLayers> => {
+  const fault = chainFault(chain)
+  if (fault !== undefined) return Effect.fail(new MalformedLayers({ reason: fault }))
+  const entries = listOf(chain.branches).map(linkedLayer(named(chain.base)))
+  return Effect.succeed({ summary, ...flattened(entries), chain: { groups: listOf(chain.groups).map(groupOf) } })
+}
+
+const summaryIn = (document: Record<string, unknown>): string => {
+  const summary = document["summary"]
+  return typeof summary === "string" ? summary : ""
+}
+
 export const readLayers = Effect.fn("Review.Layers.readLayers")(function* (text: string) {
   const document = yield* Option.match(parsed(text), {
     onNone: () => new MalformedLayers({ reason: "the layers is not a JSON object" }),
     onSome: Effect.succeed,
   })
+  const chain = document["chain"]
+  if (chain !== undefined && document["layers"] !== undefined) {
+    return yield* new MalformedLayers({ reason: "the document names both a chain and layers; give one of them" })
+  }
+  if (typeof chain === "object" && chain !== null) return yield* readChain(summaryIn(document), chain)
   const raw = document["layers"]
   if (!Array.isArray(raw) || raw.length === 0) {
     return yield* new MalformedLayers({ reason: "the document needs a layers array" })
@@ -205,6 +268,5 @@ export const readLayers = Effect.fn("Review.Layers.readLayers")(function* (text:
   const entries = raw.map(inputOf)
   const fault = entries.map(entryFault).find((said) => said !== undefined)
   if (fault !== undefined) return yield* new MalformedLayers({ reason: fault })
-  const summary = document["summary"]
-  return { summary: typeof summary === "string" ? summary : "", ...flattened(entries) } satisfies LayersDocument
+  return { summary: summaryIn(document), ...flattened(entries) } satisfies LayersDocument
 })
