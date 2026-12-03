@@ -19,6 +19,7 @@ export const Route = createRootRoute({
       /* The page reaches under the status bar and the home indicator and keeps clear of them
          itself (`safe-page`, `phone-bar`), so a phone's insets are real numbers, not 0. */
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+      { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
       { title: 'adiff' },
