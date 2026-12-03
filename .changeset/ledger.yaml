@@ -741,6 +741,10 @@
   dir: ""
   intents:
     - a-moved-file-keeps-its-version-read
+"@eliya-oss/agent-diff@0.1.0-alpha.251":
+  dir: ""
+  intents:
+    - a-comment-follows-its-moved-file
 "@eliya-oss/agent-diff@0.1.0-alpha.26":
   dir: ""
   intents:
