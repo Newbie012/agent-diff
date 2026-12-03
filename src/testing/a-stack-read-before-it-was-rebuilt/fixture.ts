@@ -307,3 +307,15 @@ export const diffOf = (frame: string): string =>
     .split("\n")
     .map((line) => line.split("│").slice(3, -3).join("│"))
     .join("\n")
+
+export const MODEL_OPENING_AS_TESTS = [...FIRST_TEST, "", ...MODEL]
+
+export const readTestsBesideTheirTwin = async (driver: TestDriver): Promise<CreatedStack> => {
+  const stack = await driver.branch.createStack({
+    name: "team-invitations",
+    commits: modelUnder(MODEL_FILE, MODEL_OPENING_AS_TESTS),
+  })
+  await driver.app.runLayersSet(stack.worktree, stackOf(stack))
+  await markRead(driver, stack, TESTS)
+  return stack
+}

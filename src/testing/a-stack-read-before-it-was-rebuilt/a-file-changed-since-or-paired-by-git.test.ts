@@ -15,6 +15,7 @@ import {
   partlyReadTests,
   railRows,
   readThenMoved,
+  readTestsBesideTheirTwin,
   readThenRenamed,
   sinceIn,
   stackOf,
@@ -85,6 +86,20 @@ describe("when the agent rebuilds a stack moving an import and renaming a name i
     // ASSERT
     const rail = railRows(await driver.screen.getFrame())
     expect(rail.find((row) => row.includes("invite.test.ts"))).toContain("invite.test.ts imports, renamed")
+  })
+})
+
+describe("when the reviewer reads a test file in a sublayer whose model file, never read, opens with the same block", () => {
+  test("then layers show lists the model file as partly read, with no version read from the test file", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+
+    // ACT
+    const stack = await readTestsBesideTheirTwin(driver)
+
+    // ASSERT
+    expect((await layerOf(driver, stack, "1"))?.partly).toEqual([expect.objectContaining({ path: MODEL_FILE, read: 1, total: 3 })])
+    expect(await sinceIn(driver, stack)).toEqual([])
   })
 })
 
