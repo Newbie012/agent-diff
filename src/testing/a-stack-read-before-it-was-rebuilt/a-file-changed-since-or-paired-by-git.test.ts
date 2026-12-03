@@ -1,6 +1,21 @@
 import { describe, expect, test } from "@effect/vitest"
 import { TestDriver } from "../index.ts"
-import { MODEL_FILE, TESTS, WIDE, layerOf, markRead, pairedByGit, partlyReadTests, railRows, readThenRenamed, sinceIn, stackOf, stacked } from "./fixture.ts"
+import {
+  MODEL_FILE,
+  RENAMED_MODEL_FILE,
+  TESTS,
+  WIDE,
+  layerOf,
+  markRead,
+  pairedByGit,
+  partlyReadTests,
+  railRows,
+  readThenMoved,
+  readThenRenamed,
+  sinceIn,
+  stackOf,
+  stacked,
+} from "./fixture.ts"
 
 describe("when layers show answers a sublayer whose rebuild left a test file partly read", () => {
   test("then layers show names the lines of the test the reviewer read, and none of the renamed test", async () => {
@@ -82,5 +97,32 @@ describe("when the agent rebuilds a stack so git pairs a file the reviewer read 
 
     // ASSERT
     expect((await layerOf(driver, again, "2"))?.read).toContain(MODEL_FILE)
+  })
+})
+
+describe("when the agent rebuilds a stack moving a file the reviewer read to a new path and renaming a name in each of its blocks", () => {
+  test("then layers show lists the moved file since review from the version read under its old path", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+
+    // ACT
+    const { stack, reviewed } = await readThenMoved(driver)
+
+    // ASSERT
+    expect(await sinceIn(driver, stack)).toEqual([
+      expect.objectContaining({
+        path: RENAMED_MODEL_FILE,
+        reviewed: expect.stringMatching(new RegExp(`^${reviewed}`)),
+        kept: true,
+        changes: {
+          imports: 0,
+          renamed: expect.arrayContaining([
+            { from: "Invitation", to: "TeamInvitation" },
+            { from: "invite", to: "invitation" },
+          ]),
+          other: 0,
+        },
+      }),
+    ])
   })
 })

@@ -171,7 +171,10 @@ base on the command surface, the terminal and the page.
 - **A file read before says what changed since, in a stack too.** A file of a ranged layer that is
   not read but was read before, by a mark at another blob or by some of its blocks, has a version
   read: its own lapsed mark's blob, else the blob most of its read blocks were read in, which may
-  be the file under another path or commit. The layer's `since` lists it with `reviewed`, that
+  be the file under another path or commit, else the blob of a mark its layer holds on a path the
+  layer no longer changes, when git's rename detection pairs that blob with the file. A rebuild that
+  moved a file and renamed a name in every one of its blocks left no read block to find it by, and
+  the file read as new. The layer's `since` lists it with `reviewed`, that
   blob, `added`, `removed`, `places` and `kept`, as `review progress` does for the branch, and
   `changes`: how many of those places only change imports (`imports`), the names swapped one for
   one where a place only renames (`renamed`, each `from` and `to`), and how many places are neither
@@ -298,6 +301,8 @@ base on the command surface, the terminal and the page.
 - A file read before and rebuilt with a new import path and one renamed name is listed in its
   sublayer's `since` with one place of imports and that rename, `patch since --layer` answers the
   diff from the version read, and the terminal's rail says `imports, renamed` beside it.
+- A file read in one sublayer that a rebuilt stack moves to a new path, with a name renamed in each
+  of its blocks, is listed in that sublayer's `since` from the version read under the old path.
 - A partly read file is followed by its count of new blocks in the terminal's rail, its read block
   draws without the colours of code there, and `layers show` names that block's lines.
 - A stack of branches gets the stack's bottom as its base, and a base set with `adiff base set`

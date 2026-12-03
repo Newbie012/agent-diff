@@ -2,8 +2,8 @@ import { readFile, realpath, stat } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { Cache, Context, Effect, Layer, Option } from "effect"
 import { FileUnreadable, NotARepository } from "./error.ts"
-import type { DiffStat, Worktree } from "./model.ts"
-import { gitOrEmpty } from "./run.ts"
+import type { DiffStat, Pair, Version, Worktree } from "./model.ts"
+import { gitOrEmpty, gitWithInput } from "./run.ts"
 
 export const AT_ONCE = 8
 
@@ -71,6 +71,11 @@ type Shape = {
     path: string,
   ) => Effect.Effect<Option.Option<ReadonlyArray<string>>>
   readonly sharedWith: (repo: string, branch: string, ref: string) => Effect.Effect<string>
+  readonly paired: (
+    worktree: Worktree,
+    gone: ReadonlyArray<Version>,
+    added: ReadonlyArray<Version>,
+  ) => Effect.Effect<ReadonlyArray<Pair>>
 }
 
 export class Git extends Context.Service<Git, Shape>()("adiff/Git") {}
@@ -442,6 +447,42 @@ const readFileAt = Effect.fn("Git.fileAt")(function* (worktree: Worktree, commit
   return raw.length === 0 ? Option.none<ReadonlyArray<string>>() : Option.some(splitLines(raw))
 })
 
+const GONE = "gone"
+
+const ADDED = "added"
+
+const treeOf = (worktree: Worktree, side: string, versions: ReadonlyArray<Version>) =>
+  gitWithInput(
+    worktree.path,
+    ["mktree"],
+    versions.map((version, at) => `100644 blob ${version.blob}\t${side}${String(at)}\n`).join(""),
+  ).pipe(Effect.map((said) => said.trim()))
+
+const pathAt = (versions: ReadonlyArray<Version>, side: string, name: string): string | undefined =>
+  name.startsWith(side) ? versions[Number(name.slice(side.length))]?.path : undefined
+
+const pairsIn = (said: string, gone: ReadonlyArray<Version>, added: ReadonlyArray<Version>): ReadonlyArray<Pair> => {
+  const words = said.split("\0")
+  return words.flatMap((word, at): ReadonlyArray<Pair> => {
+    if (!word.startsWith("R")) return []
+    const from = pathAt(gone, GONE, words[at + 1] ?? "")
+    const to = pathAt(added, ADDED, words[at + 2] ?? "")
+    return from === undefined || to === undefined ? [] : [{ from, to }]
+  })
+}
+
+const findPaired = Effect.fn("Git.paired")(function* (
+  worktree: Worktree,
+  gone: ReadonlyArray<Version>,
+  added: ReadonlyArray<Version>,
+) {
+  if (gone.length === 0 || added.length === 0) return []
+  const before = yield* treeOf(worktree, GONE, gone)
+  const after = yield* treeOf(worktree, ADDED, added)
+  const said = yield* gitOrEmpty(worktree.path, ["diff-tree", "-r", "-M", "--name-status", "-z", before, after])
+  return pairsIn(said, gone, added)
+}, Effect.catchTag("GitCommandFailed", () => Effect.succeed<ReadonlyArray<Pair>>([])))
+
 const sharedCommit = Effect.fn("Git.sharedWith")(function* (asked: string) {
   const [repo = "", branch = "", ref = ""] = asked.split(SPLIT)
   return (yield* gitOrEmpty(repo, ["merge-base", branch, ref])).trim()
@@ -626,6 +667,7 @@ const shapeWith = (caches: Caches): Shape => ({
   lastChange: findLastChange,
   fileAt: readFileAt,
   sharedWith: sharedOnce(caches),
+  paired: findPaired,
 })
 
 const makeGit = Effect.fn("Git.make")(function* () {

@@ -2,7 +2,7 @@ import { Effect, Option } from "effect"
 import { lineOn, parsePatches, type Patch, type Row, type Side } from "../domain/patch/index.ts"
 import { holdsRow, placedPatch, sideOf, type Placed, type Span } from "../domain/layers/index.ts"
 import { blocksOf, isBlockRead, linesOf, mechanicalIn, rowsRead, isVouched, type Block, type Read, type Mechanical, partOf, sameBlob, vouch, type Vouches } from "../domain/review/index.ts"
-import { AT_ONCE, Git, NO_CONTENT, type Worktree } from "../service/git/index.ts"
+import { AT_ONCE, Git, NO_CONTENT, type Version, type Worktree } from "../service/git/index.ts"
 import { Store, type BranchState } from "../service/store/index.ts"
 import { NotVouched, UnknownFile, VouchedVersionGone } from "./error.ts"
 import { CONTEXT, patches as patchesIn, type Based, type BranchReading } from "./branches.ts"
@@ -532,6 +532,31 @@ const wholeUnpaired = Effect.fn("Review.Vouch.wholeUnpaired")(function* (
     .map((one) => one.path)
 })
 
+const marksLeft = (range: MarkedRange, marks: Readonly<Record<string, string>>): ReadonlyArray<Version> =>
+  Object.entries(marks).flatMap(([key, blob]): ReadonlyArray<Version> => {
+    const { ref, path } = markedPath(key)
+    return ref === range.ref && !range.files.includes(path) && !isNoBlob(blob) ? [{ path, blob }] : []
+  })
+
+const movedMarks = Effect.fn("Review.Vouch.movedMarks")(function* (
+  worktree: Worktree,
+  range: MarkedRange,
+  { marks, unread }: { readonly marks: Readonly<Record<string, string>>; readonly unread: ReadonlyArray<Version> },
+) {
+  const git = yield* Git
+  const left = marksLeft(range, marks)
+  const shown = unread.filter((one) => one.blob.length > 0 && !isNoBlob(one.blob))
+  if (left.length === 0 || shown.length === 0) return []
+  const full = (one: Version) => Effect.map(fullBlob(worktree, one.blob), (blob) => ({ path: one.path, blob }))
+  const gone = yield* Effect.forEach(left, full, { concurrency: AT_ONCE })
+  const added = yield* Effect.forEach(shown, full, { concurrency: AT_ONCE })
+  const marked = new Map(gone.map((one) => [one.path, one.blob]))
+  return (yield* git.paired(worktree, gone, added)).flatMap((pair) => {
+    const was = marked.get(pair.from)
+    return was === undefined ? [] : [{ path: pair.to, reviewed: was }]
+  })
+})
+
 export const readInRange = Effect.fn("Review.Vouch.readInRange")(function* (
   worktree: Worktree,
   range: MarkedRange,
@@ -552,7 +577,13 @@ export const readInRange = Effect.fn("Review.Vouch.readInRange")(function* (
     ...(yield* wholeUnpaired(worktree, range, { commit, patches: patches.filter((patch) => rest.includes(patch.path)), blocks })),
   ])
   const unread = rest.filter((path) => !whole.has(path))
-  const reviewed = unread.flatMap((path) => versionRead({ path, patches, marks: { own: marks[rangeMark(range.ref, path)], blocks } }))
+  const found = unread.flatMap((path) => versionRead({ path, patches, marks: { own: marks[rangeMark(range.ref, path)], blocks } }))
+  const versioned = new Set(found.map((one) => one.path))
+  const moved = yield* movedMarks(worktree, range, {
+    marks,
+    unread: unread.filter((path) => !versioned.has(path)).map((path) => ({ path, blob: layerBlob(path) })),
+  })
+  const reviewed = [...found, ...moved]
   const sinceOne = (one: { readonly path: string; readonly reviewed: string }) =>
     sinceOf(worktree, { ...one, now: layerBlob(one.path) })
   return {
