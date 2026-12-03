@@ -6,7 +6,7 @@ import type { LiveState } from '@/lib/review-schema'
 import { getFileMark } from '@/lib/thread-stand'
 import type { LayerFields, RenderedReview, RenderedReviewFile } from '@/lib/view-types'
 
-import { getLayout, getRailLayer, openEveryLayer } from './review-layout'
+import { getLayout, getMarkLayer, getShownLayer, openEveryLayer } from './review-layout'
 import { pickRow, showOnPhone } from './review-state'
 import type { PhoneView, ReviewState } from './review-state'
 import { useReviewMarks } from './use-review-marks'
@@ -110,15 +110,16 @@ const useReviewModel = (props: ReviewPaneProps & { live: LiveState }) => {
     layerOf,
     /** Whether a file reads as reviewed: in the layers rail, the open layer's part of it. */
     isReadHere: (path: string) => {
-      const open = getRailLayer(state)
+      const open = getShownLayer(state, block.layers)
 
       return open === null ? marks.isReviewed(path) : marks.isReadIn(open, path)
     },
     /** Marks a file reviewed or not, and names the layer when adiff's answer calls it newly read. */
     toggleReviewed: async (path: string, layer: number | null) => {
       const before = { layers: block.layers, tickets: block.tickets }
-      const after = await marks.toggle(path, layer)
-      const said = getDoneSaid(before, { after, index: layer ?? layerOf(path) })
+      const named = getMarkLayer(layer, path, block.layers)
+      const after = await marks.toggle(path, named)
+      const said = getDoneSaid(before, { after, index: named ?? layerOf(path) })
 
       if (said !== null) {
         toast.add(said)

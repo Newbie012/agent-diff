@@ -1,7 +1,7 @@
 import { useReviewPrefs } from '@/hooks/use-review-prefs'
 import { getFileNotes, getIntro, toIntro } from '@/lib/layer-prose'
 import { setIntroFolded, setReviewPrefs } from '@/lib/review-prefs-store'
-import { fileKey, getLayerAt } from '@/lib/review-tree'
+import { fileKey } from '@/lib/review-tree'
 import type { RenderedReview, ReviewLayer, ReviewTicket } from '@/lib/view-types'
 
 import { FileNoteBox, IntroCard, IntroStrip, Parts, Points } from './layer-intro-card'
@@ -18,11 +18,12 @@ import {
   openIntro,
 } from './layer-intro-rules'
 import { LayerLead } from './layer-note'
+import { getShownLayer } from './review-layout'
 import type { ReviewState } from './review-state'
 
 /** The layer the rail reads in, when it reads by layers and the layer is one the agent wrote. */
 const getOpenLayer = (block: RenderedReview, state: ReviewState) => {
-  const index = state.isLayered ? getLayerAt(state.cursor) : null
+  const index = getShownLayer(state, block.layers)
   const layer = index === null ? undefined : block.layers[index]
 
   return layer === undefined || layer.isRemainder || index === null ? null : { index, layer }
