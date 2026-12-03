@@ -483,6 +483,21 @@ const findPaired = Effect.fn("Git.paired")(function* (
   return pairsIn(said, gone, added)
 }, Effect.catchTag("GitCommandFailed", () => Effect.succeed<ReadonlyArray<Pair>>([])))
 
+const pairedOnce =
+  (caches: Caches) =>
+  (worktree: Worktree, gone: ReadonlyArray<Version>, added: ReadonlyArray<Version>): Effect.Effect<ReadonlyArray<Pair>> => {
+    const blobs = [...gone, ...added].map((version) => version.blob)
+    if (!blobs.every((blob) => FULL_OBJECT.test(blob))) return findPaired(worktree, gone, added)
+    const key = ["paired", worktree.path, JSON.stringify([gone, added])].join(SPLIT)
+    const known = caches.fixed.get(key)
+    if (known !== undefined) return Effect.succeed(JSON.parse(known) as ReadonlyArray<Pair>)
+    return Effect.tap(findPaired(worktree, gone, added), (pairs) =>
+      Effect.sync(() => {
+        if (caches.fixed.size < FIXED_KEPT) caches.fixed.set(key, JSON.stringify(pairs))
+      }),
+    )
+  }
+
 const sharedCommit = Effect.fn("Git.sharedWith")(function* (asked: string) {
   const [repo = "", branch = "", ref = ""] = asked.split(SPLIT)
   return (yield* gitOrEmpty(repo, ["merge-base", branch, ref])).trim()
@@ -667,7 +682,7 @@ const shapeWith = (caches: Caches): Shape => ({
   lastChange: findLastChange,
   fileAt: readFileAt,
   sharedWith: sharedOnce(caches),
-  paired: findPaired,
+  paired: pairedOnce(caches),
 })
 
 const makeGit = Effect.fn("Git.make")(function* () {
