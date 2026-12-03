@@ -85,11 +85,11 @@ export const basedOn = Effect.fn("Review.Branch.basedOn")(function* (
 
 const named = Effect.fn("Review.Branch.named")(function* (repo: string, branch: string) {
   const git = yield* Git
-  const worktrees = yield* git.worktrees(repo)
-  const found = worktrees.find((worktree) => worktree.branch === branch)
-  return yield* found === undefined
-    ? new UnknownBranch({ repo, branch, known: worktrees.map((w) => w.branch) })
-    : Effect.succeed(found)
+  const { found, known } = yield* git.onBranch(repo, branch)
+  return yield* Option.match(found, {
+    onNone: () => new UnknownBranch({ repo, branch, known }),
+    onSome: (worktree) => Effect.succeed(worktree),
+  })
 })
 
 const SHORT = 8
