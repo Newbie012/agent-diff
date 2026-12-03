@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-12-02
+- **Last updated:** 2026-12-03
 
 ## Problem Statement
 
@@ -193,6 +193,8 @@ everything it tells an agent to run is an adiff command.
   and whose tooltip says when their `changes` are only imports and renames. Over such a file the
   since bar and its switch sit under the layer's range bar; a file `partly` also lists opens on its
   full diff, which its new-block count is about, and the switch turns it to the change since.
+  The switch, and `r`, keep the viewer's choice: once picked, every file changed since review opens
+  on that view, in every review, until picked again.
   `moved` and `stackEnd` from `layers show` reach the reviewer as the rail's notice
   ([PRD 017](017-a-stack-in-one-review.md)).
 - **One sheet holds the settings and the keys.** `,` opens it on the review's settings and `?` on

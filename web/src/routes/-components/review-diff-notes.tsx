@@ -11,7 +11,7 @@ type SinceMode = 'since' | 'full'
 
 interface SinceView {
   modeOf: (path: string) => SinceMode | null
-  setMode: (path: string, mode: SinceMode) => void
+  setMode: (mode: SinceMode) => void
 }
 
 /** A file reviewed, then changed: the bar that says so, over either view of it. */
@@ -36,7 +36,7 @@ const FileSince = ({
     <SinceBar
       mode={view.modeOf(path)}
       onMode={(mode) => {
-        view.setMode(path, mode)
+        view.setMode(mode)
       }}
       since={since}
     />

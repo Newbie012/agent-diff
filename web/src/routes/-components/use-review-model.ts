@@ -44,7 +44,7 @@ interface ReviewPaneProps {
   /** A file changed since review shows that change, or the full diff, as the reviewer picked. */
   sinceView: {
     modeOf: (path: string) => 'since' | 'full' | null
-    setMode: (path: string, mode: 'since' | 'full') => void
+    setMode: (mode: 'since' | 'full') => void
   }
 }
 

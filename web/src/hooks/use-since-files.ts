@@ -4,6 +4,8 @@ import { getLayerAsk, useLayerFiles } from '@/hooks/use-layer-files'
 import { getLastRead, useReviewFiles } from '@/hooks/use-review-files'
 import { useReviewPrefs } from '@/hooks/use-review-prefs'
 import { withReadBlocks } from '@/lib/read-blocks'
+import { setSinceMode } from '@/lib/review-prefs-store'
+import type { SinceMode } from '@/lib/review-prefs-store'
 import { loadSinceFile } from '@/lib/review-read.functions'
 import { isChangedIn } from '@/lib/since-review'
 import type { RenderedReviewFile, ReviewLayer, ReviewOutline, SinceReview } from '@/lib/view-types'
@@ -20,8 +22,6 @@ interface SinceInput {
   /** Files that open on their full diff until the reader picks: a stack's partly read files. */
   opensFull?: (path: string) => boolean
 }
-
-type SinceMode = 'since' | 'full'
 
 const keyOf = (since: SinceReview, blob: string) => `${since.path}|${since.reviewed}|${blob}`
 
@@ -48,7 +48,8 @@ const canShow = (since: SinceReview | undefined, layer: number | null): since is
 
 /**
  * A file marked reviewed that changed since opens on that change: its rows from the reviewed
- * version to now. "Full diff" shows it against the base again; the choice is kept per file.
+ * version to now. "Full diff" shows it against the base again; the choice is the viewer's, kept
+ * for every file and every review until picked again.
  */
 const useSinceFiles = ({
   place,
@@ -59,12 +60,11 @@ const useSinceFiles = ({
   current,
   opensFull = () => false,
 }: SinceInput) => {
-  const [picked, setPicked] = useState<ReadonlyMap<string, SinceMode>>(new Map())
+  const { sinceMode } = useReviewPrefs()
   const [loaded, setLoaded] = useState<ReadonlyMap<string, RenderedReviewFile | null>>(new Map())
   const asked = useRef(new Set<string>())
 
-  const isFull = (path: string) =>
-    (picked.get(path) ?? (opensFull(path) ? 'full' : 'since')) === 'full'
+  const isFull = (path: string) => (sinceMode ?? (opensFull(path) ? 'full' : 'since')) === 'full'
 
   const entry = since.find((one) => one.path === selected)
   const isWanted = canShow(entry, layer) && current !== undefined && !isFull(selected)
@@ -128,9 +128,7 @@ const useSinceFiles = ({
 
   return {
     modeOf,
-    setMode: (path: string, mode: SinceMode) => {
-      setPicked((all) => new Map([...all, [path, mode]]))
-    },
+    setMode: setSinceMode,
     /** The rows to draw for a file: since review when that is its mode and they are in. */
     swap: (file: RenderedReviewFile) =>
       file.path === selected && modeOf(file.path) === 'since' ? (found(file) ?? file) : file,
@@ -256,5 +254,3 @@ export const useShownFiles = (
     sinceView: { modeOf: since.modeOf, setMode: since.setMode },
   }
 }
-
-export type { SinceMode }
