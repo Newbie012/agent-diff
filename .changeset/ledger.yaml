@@ -720,6 +720,10 @@
   dir: ""
   intents:
     - diff-reads-the-layer-that-holds-the-file
+"@eliya-oss/agent-diff@0.1.0-alpha.247":
+  dir: ""
+  intents:
+    - fewer-git-calls
 "@eliya-oss/agent-diff@0.1.0-alpha.25":
   dir: ""
   intents:
