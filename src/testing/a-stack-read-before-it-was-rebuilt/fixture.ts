@@ -230,3 +230,50 @@ export const sectionOfTwoCommits = (stack: CreatedStack): LayersInput => ({
     { title: "Drop the old model and mail it", ref: stack.commits[2] ?? "" },
   ],
 })
+
+export const RENAMED_MODEL_FILE = "src/invitation.ts"
+
+export const TEAM_MODEL = [
+  "export type Invitation = {",
+  "  readonly email: string",
+  "  readonly team: string",
+  '  readonly role: "member" | "admin"',
+  "  readonly invitedAt: Date",
+  "}",
+  "",
+  "export const invite = (email: string, team: string): Invitation => ({",
+  "  email,",
+  "  team,",
+  '  role: "member",',
+  "  invitedAt: new Date(),",
+  "})",
+]
+
+export const TEAM_MODEL_RENAMED_INSIDE = [
+  "export type TeamInvitation = {",
+  ...TEAM_MODEL.slice(1, 7),
+  "export const invitation = (email: string, team: string): TeamInvitation => ({",
+  ...TEAM_MODEL.slice(8),
+]
+
+export const modelUnder = (path: string, lines: ReadonlyArray<string>): ReadonlyArray<StackedCommit> => [
+  {
+    message: "Invitation model",
+    branch: MODEL_BRANCH,
+    files: [
+      { path, lines },
+      { path: TESTS, lines: tests(SECOND_TEST) },
+    ],
+  },
+  { message: "Send the email", files: [{ path: "src/mail.ts", lines: MAIL }] },
+]
+
+export const readThenMoved = async (driver: TestDriver): Promise<{ stack: CreatedStack; reviewed: string }> => {
+  const stack = await driver.branch.createStack({ name: "team-invitations", commits: modelUnder(MODEL_FILE, TEAM_MODEL) })
+  await driver.app.runLayersSet(stack.worktree, stackOf(stack))
+  const reviewed = await blobIn(driver, stack, MODEL_FILE)
+  await markRead(driver, stack, MODEL_FILE)
+  const again = await driver.branch.rebuildStack(stack, modelUnder(RENAMED_MODEL_FILE, TEAM_MODEL_RENAMED_INSIDE))
+  await driver.app.runLayersSet(again.worktree, stackOf(again))
+  return { stack: again, reviewed }
+}

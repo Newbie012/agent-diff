@@ -26,3 +26,23 @@ export const gitOrEmpty = Effect.fn("Git.runOrEmpty")(function* (
 ) {
   return yield* git(cwd, args).pipe(Effect.catchTag("GitCommandFailed", () => Effect.succeed("")))
 })
+
+export const gitWithInput = Effect.fn("Git.runWithInput")(function* (
+  cwd: string,
+  args: ReadonlyArray<string>,
+  input: string,
+) {
+  return yield* Effect.tryPromise({
+    try: (signal: AbortSignal) => {
+      const running = exec("git", [...args], { cwd, maxBuffer: MAX_OUTPUT, encoding: "utf8", signal })
+      running.child.stdin?.end(input)
+      return running
+    },
+    catch: (cause) =>
+      new GitCommandFailed({
+        command: args,
+        cwd,
+        stderr: cause instanceof Error ? cause.message : String(cause),
+      }),
+  }).pipe(Effect.map((result) => result.stdout))
+})

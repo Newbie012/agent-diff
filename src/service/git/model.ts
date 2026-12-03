@@ -12,3 +12,13 @@ export type DiffStat = {
   readonly added: number
   readonly removed: number
 }
+
+export type Version = {
+  readonly path: string
+  readonly blob: string
+}
+
+export type Pair = {
+  readonly from: string
+  readonly to: string
+}
