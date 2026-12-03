@@ -434,32 +434,54 @@ const countedBlocks = (patches: ReadonlyArray<Patch>, paths: ReadonlyArray<strin
     return [{ path, read, total: own.length, lines: readLinesIn(patch, blocks) }]
   })
 
-const versionRead = ({
-  path,
-  patches,
-  marks,
-}: {
-  readonly path: string
-  readonly patches: ReadonlyArray<Patch>
-  readonly marks: { readonly own: string | undefined; readonly blocks: Blocks }
-}): ReadonlyArray<{ readonly path: string; readonly reviewed: string }> => {
-  const found = marks.own ?? mostReadIn(patches.find((patch) => patch.path === path), marks.blocks)
-  return found === undefined ? [] : [{ path, reviewed: found }]
-}
-
 const blobOfBlock = (block: Block, blocks: Blocks): string | undefined =>
   blocks.blocks[block.key] ?? block.lines.map((line) => blocks.lines[line]).find((blob) => blob !== undefined)
 
-const mostReadIn = (patch: Patch | undefined, blocks: Blocks): string | undefined => {
-  if (patch === undefined) return undefined
+const blobsReadIn = (patch: Patch, blocks: Blocks): ReadonlyArray<string> => {
   const tally = new Map<string, number>()
   const read = readOf(blocks)
   for (const block of blocksOf(patch).filter((one) => isBlockRead(one, read))) {
     const blob = blobOfBlock(block, blocks)
     if (blob !== undefined && blob.length > 0) tally.set(blob, (tally.get(blob) ?? 0) + 1)
   }
-  return [...tally.entries()].toSorted((one, two) => two[1] - one[1])[0]?.[0]
+  return [...tally.entries()].toSorted((one, two) => two[1] - one[1]).map(([blob]) => blob)
 }
+
+const INDEX_LINE = "index "
+
+const blobBefore = (patch: Patch): string =>
+  patch.headerLines.find((line) => line.startsWith(INDEX_LINE))?.slice(INDEX_LINE.length).split("..")[0] ?? ""
+
+const WHOLE_BLOB = /^[0-9a-f]{40}$/
+
+const named = (worktree: Worktree) => (blob: string) =>
+  WHOLE_BLOB.test(blob)
+    ? Effect.succeed<Version>({ path: blob, blob })
+    : Effect.map(fullBlob(worktree, blob), (full): Version => ({ path: blob, blob: full }))
+
+const readOfThisFile = Effect.fn("Review.Vouch.readOfThisFile")(function* (worktree: Worktree, patch: Patch, blocks: Blocks) {
+  const git = yield* Git
+  const read = blobsReadIn(patch, blocks)
+  const versions = [patch.blob, blobBefore(patch)].filter((blob) => blob.length > 0 && !isNoBlob(blob))
+  if (read.length === 0 || versions.length === 0) return undefined
+  const gone = yield* Effect.forEach(read, named(worktree), { concurrency: AT_ONCE })
+  const added = yield* Effect.forEach(versions, named(worktree), { concurrency: AT_ONCE })
+  const paired = new Set((yield* git.paired(worktree, gone, added)).map((pair) => pair.from))
+  return read.find((blob) => paired.has(blob))
+})
+
+const versionRead = Effect.fn("Review.Vouch.versionRead")(function* (
+  worktree: Worktree,
+  { path, patches, marks }: {
+    readonly path: string
+    readonly patches: ReadonlyArray<Patch>
+    readonly marks: { readonly own: string | undefined; readonly blocks: Blocks }
+  },
+) {
+  const patch = patches.find((one) => one.path === path)
+  const found = marks.own ?? (patch === undefined ? undefined : yield* readOfThisFile(worktree, patch, marks.blocks))
+  return found === undefined ? [] : [{ path, reviewed: found }]
+})
 
 const sinceDiff = Effect.fn("Review.Vouch.sinceDiff")(function* (
   worktree: Worktree,
@@ -577,7 +599,9 @@ export const readInRange = Effect.fn("Review.Vouch.readInRange")(function* (
     ...(yield* wholeUnpaired(worktree, range, { commit, patches: patches.filter((patch) => rest.includes(patch.path)), blocks })),
   ])
   const unread = rest.filter((path) => !whole.has(path))
-  const found = unread.flatMap((path) => versionRead({ path, patches, marks: { own: marks[rangeMark(range.ref, path)], blocks } }))
+  const versionOf = (path: string) =>
+    versionRead(worktree, { path, patches, marks: { own: marks[rangeMark(range.ref, path)], blocks } })
+  const found = (yield* Effect.forEach(unread, versionOf, { concurrency: AT_ONCE })).flat()
   const versioned = new Set(found.map((one) => one.path))
   const moved = yield* movedMarks(worktree, range, {
     marks,
