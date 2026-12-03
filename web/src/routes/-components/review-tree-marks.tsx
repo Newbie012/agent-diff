@@ -1,8 +1,15 @@
 import { ArrowRight, Copy, Minus, Plus } from 'lucide-react'
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { getMechanicalKinds } from '@/lib/since-review'
 import { cn } from '@/lib/utils'
-import type { LayerPartly, RenderedReview, RenderedReviewFile, ReviewLayer } from '@/lib/view-types'
+import type {
+  LayerPartly,
+  RenderedReview,
+  RenderedReviewFile,
+  ReviewLayer,
+  SinceReview,
+} from '@/lib/view-types'
 
 const STATUS_MARKS = {
   added: { Icon: Plus, label: () => 'New file', tone: 'text-sign-add' },
@@ -69,16 +76,34 @@ const getFileNews = ({
   }
 }
 
-/** A partly read file's new blocks, "3 new", with how many of them are read in its tooltip. */
-const NewBlocks = ({ partly }: { partly: LayerPartly | undefined }) =>
-  partly === undefined ? null : (
+/**
+ * A partly read file's new blocks, "3 new", with how many of them are read in its tooltip; "renamed"
+ * in their place when every change since the version read is a rename or an import.
+ */
+const NewBlocks = ({
+  partly,
+  since,
+}: {
+  partly: LayerPartly | undefined
+  since: SinceReview | undefined
+}) => {
+  const kinds = getMechanicalKinds(since)
+
+  if (partly === undefined) {
+    return null
+  }
+
+  return kinds === null ? (
     <span
       className='shrink-0 text-subtle tabular-nums'
       title={`${String(partly.read)} of ${String(partly.total)} blocks already read`}
     >
       {`${String(partly.total - partly.read)} new`}
     </span>
+  ) : (
+    <span className='shrink-0 text-subtle'>{kinds}</span>
   )
+}
 
 export { CutName } from './cut-name'
 export { SinceMark } from './since-mark'

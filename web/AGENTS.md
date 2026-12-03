@@ -544,7 +544,9 @@ with their gutter marks there; files mode draws them where adiff places them. A 
 the layer (`file review --layer`) with the blob on screen, the file at the layer's ref, and reads
 only that layer's `read`, never a mark made in files mode. A file the layer's `partly` lists has
 blocks the reviewer already read, maybe before a rebuild or under another path: its rail row says
-"3 new" in place of its size, and its rows on the `lines` adiff names draw quieter
+"3 new" in place of its size, or "renamed" or "imports" when every change since the version read is
+one of those (`getMechanicalKinds` in `src/lib/since-review.ts`), and only then does it open on the
+change since rather than its full diff, and its rows on the `lines` adiff names draw quieter
 (`withReadBlocks` in `src/lib/read-blocks.ts`, `data-read`): the whole row at lower opacity, full
 again under the pointer, with its syntax colours and its wash, so a moved block still reads as
 code. The file header's "Read blocks" switch, `Q`, or the phone's ⋯ sheet turn that off

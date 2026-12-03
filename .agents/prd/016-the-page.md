@@ -192,7 +192,11 @@ everything it tells an agent to run is an adiff command.
   files read before, which open on `patch since --layer` as a branch's file opens on `patch since`,
   and whose tooltip says when their `changes` are only imports and renames. Over such a file the
   since bar and its switch sit under the layer's range bar; a file `partly` also lists opens on its
-  full diff, which its new-block count is about, and the switch turns it to the change since.
+  full diff, which its new-block count is about, and the switch turns it to the change since. When
+  every change since the version read is an import or a rename, its row says `imports` or
+  `renamed` in place of `3 new`, as the terminal's rail does, and it opens on the change since,
+  which shows only those: a stack rebuilt with a name changed throughout opened every such file on
+  its whole diff.
   The switch, and `r`, keep the viewer's choice: once picked, every file changed since review opens
   on that view, in every review, until picked again.
   The diff reads the open file in a layer that holds it: the rail's when it does, else the first
