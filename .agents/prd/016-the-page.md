@@ -195,6 +195,9 @@ everything it tells an agent to run is an adiff command.
   full diff, which its new-block count is about, and the switch turns it to the change since.
   The switch, and `r`, keep the viewer's choice: once picked, every file changed since review opens
   on that view, in every review, until picked again.
+  The diff reads the open file in a layer that holds it: the rail's when it does, else the first
+  that does, else the branch's diff, so a cursor on another layer's title, or a file a rewrite moved
+  to another layer, never leaves the diff waiting on rows that layer does not have.
   `moved` and `stackEnd` from `layers show` reach the reviewer as the rail's notice
   ([PRD 017](017-a-stack-in-one-review.md)).
 - **One sheet holds the settings and the keys.** `,` opens it on the review's settings and `?` on

@@ -490,7 +490,11 @@ date" when adiff calls it stale, or "N changed lines are in no layer" when `laye
 stays so until the order changes (`useOrderAsk`), since the agent may take a while to write it.
 
 A layer opens as a folder does: with `l`, a click, or when the cursor reaches one of its files;
-walking past its row with `j`/`k` leaves it closed, so titles can be skimmed. A read layer under the
+walking past its row with `j`/`k` leaves it closed, so titles can be skimmed. The diff reads the open
+file in the rail's layer while that layer holds it, else in the first layer that does, else in the
+branch's diff (`getShownLayer` in `review-layout.ts`), and a mark names that layer: the cursor may
+rest on another layer's title, and a rewrite of the stack may move the file to another layer, and
+a layer that does not hold the file has no rows of it to read. A read layer under the
 cursor opens the read-layers row around it rather than leaving its place. The open layer's row is
 a card at rest and turns into a full-width band once it pins (`data-stuck`, set on scroll).
 A layer may hold sublayers, one level deep (PRD 006): it is then a ticket, with a title and a note

@@ -61,9 +61,6 @@ const getLayout = (block: RenderedReview, { state, present, shown, isShownIn }: 
   return { rows: folded.rows, order: folded.order, groups, entries, done: folded.done }
 }
 
-/** The layer the rail has open, from 0: the cursor's, while the review reads by layers. */
-const getRailLayer = (state: ReviewState) => (state.isLayered ? getLayerAt(state.cursor) : null)
-
 /** The rail has a stacked layer open: it reads its own diff, which holds no other layer's lines. */
 const isStackedOpen = (block: RenderedReview, state: ReviewState) =>
   getStackedLayer(block, state) !== undefined
@@ -75,4 +72,47 @@ const openEveryLayer = (state: ReviewState): ReviewState => ({
   layerOpen: { ...state.layerOpen, [READ_LAYERS]: true },
 })
 
-export { getLayout, getRailLayer, isReadFoldOpen, isStackedOpen, openEveryLayer }
+interface ShownState {
+  isLayered: boolean
+  cursor: string
+  selected: string
+}
+
+/**
+ * The layer the diff reads the open file in: the rail's, while that layer holds the file, else the
+ * first layer that does, else none, the branch's diff. The cursor rests on another layer's title
+ * while the reader skims, and a rewrite of the stack can take the file out of the layer it was
+ * open in; a layer that does not hold the file has no rows of it to read.
+ */
+const getShownLayer = (state: ShownState, layers: readonly { files: readonly string[] }[]) => {
+  if (!state.isLayered) {
+    return null
+  }
+
+  const at = getLayerAt(state.cursor)
+
+  if (at !== null && layers[at]?.files.includes(state.selected) === true) {
+    return at
+  }
+
+  const holding = layers.findIndex((layer) => layer.files.includes(state.selected))
+
+  return holding === -1 ? null : holding
+}
+
+/** The layer a mark on a file names: the one asked for while it holds the file, else its own. */
+const getMarkLayer = (
+  asked: number | null,
+  path: string,
+  layers: readonly { files: readonly string[] }[],
+) => {
+  if (asked === null || layers[asked]?.files.includes(path) === true) {
+    return asked
+  }
+
+  const holding = layers.findIndex((layer) => layer.files.includes(path))
+
+  return holding === -1 ? null : holding
+}
+
+export { getLayout, getMarkLayer, getShownLayer, isReadFoldOpen, isStackedOpen, openEveryLayer }

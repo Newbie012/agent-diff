@@ -4,6 +4,7 @@ import type { RenderedReview, RenderedReviewFile, SinceReview } from '@/lib/view
 
 import { LineCounts } from './line-counts'
 import { RangeBar } from './range-bar'
+import { getShownLayer } from './review-layout'
 import type { ReviewState } from './review-state'
 import { SinceBar } from './since-bar'
 
@@ -48,7 +49,7 @@ const getRangedLayer = (
   { block, state }: { block: RenderedReview; state: ReviewState },
   path: string,
 ) => {
-  const at = state.isLayered ? getLayerAt(state.cursor) : null
+  const at = getShownLayer(state, block.layers)
   const layer = at === null ? undefined : block.layers[at]
 
   return layer?.range === null || layer?.files.includes(path) !== true ? undefined : layer

@@ -1,9 +1,9 @@
 import { useReviewExtras } from '@/hooks/use-review-extras'
 import { useAnsweredLayers, useReviewOutline } from '@/hooks/use-review-outline'
 import { useShownFiles } from '@/hooks/use-since-files'
-import { getLayerAt } from '@/lib/review-tree'
 import type { RenderedReview, ReviewOutline } from '@/lib/view-types'
 
+import { getShownLayer } from './review-layout'
 import { ReviewPane } from './review-pane'
 import { useKeptReview } from './use-kept-review'
 import { usePhoneSteps } from './use-phone-steps'
@@ -39,7 +39,7 @@ const LoadedReview = ({ outline, refresh, extras, ...props }: LoadedProps) => {
     {
       outline,
       selected: state.selected,
-      layer: state.isLayered ? getLayerAt(state.cursor) : null,
+      layer: getShownLayer(state, outline.layers),
     },
   )
 

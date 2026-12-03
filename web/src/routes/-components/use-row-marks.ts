@@ -9,10 +9,10 @@ import {
   getLayerThreads,
   getStackedLayer,
 } from '@/lib/layer-threads'
-import { getLayerAt } from '@/lib/review-tree'
 import { getRowMarks } from '@/lib/thread-stand'
 import type { RenderedReviewFile, RenderedRow } from '@/lib/view-types'
 
+import { getShownLayer } from './review-layout'
 import type { SettledAside } from './settled-list'
 import type { ReviewPaneProps } from './use-review-model'
 
@@ -39,7 +39,7 @@ const getLinks = (input: Parameters<typeof getEditorLinks>[0]) => {
  * that view, the open layer's part in the layers rail, else the whole file.
  */
 const getShownCounts = (props: ReviewPaneProps, file: RenderedReviewFile) => {
-  const index = props.state.isLayered ? getLayerAt(props.state.cursor) : null
+  const index = getShownLayer(props.state, props.block.layers)
   const parts = index === null ? [] : (props.block.layers[index]?.parts ?? [])
   const part = parts.find((one) => one.path === file.path)
   const counted = part === undefined || file.isSince === true ? file : part
@@ -97,7 +97,7 @@ const useRowMarks = (props: ReviewPaneProps, file: RenderedReviewFile | undefine
       drafts: getLayerDrafts(props.extras.drafts, stacked),
       path: file?.path ?? '',
       rows: file?.rows ?? [],
-      layer: props.state.isLayered ? getLayerAt(props.state.cursor) : null,
+      layer: getShownLayer(props.state, props.block.layers),
     }),
   }
 }
