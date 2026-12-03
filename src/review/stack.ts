@@ -180,9 +180,10 @@ const commitNamed = Effect.fn("Review.Stack.commitNamed")(function* (worktree: W
 const linkedRange = Effect.fn("Review.Stack.linkedRange")(function* (worktree: Worktree, range: Range) {
   const git = yield* Git
   const [at, below] = yield* Effect.all([commitNamed(worktree, range.ref), commitNamed(worktree, range.parent)])
-  if (at === undefined || below === undefined) return range
-  const met = yield* git.sharedWith(yield* git.repoOf(worktree.path), below, at)
-  return { ...range, at, from: met.length > 0 ? met : below } satisfies Range
+  if (at === undefined) return range
+  const start = below ?? range.from
+  const met = yield* git.sharedWith(yield* git.repoOf(worktree.path), start, at)
+  return { ...range, at, from: met.length > 0 ? met : start } satisfies Range
 })
 
 const linkedLayer = (worktree: Worktree) => (layer: Layer) =>

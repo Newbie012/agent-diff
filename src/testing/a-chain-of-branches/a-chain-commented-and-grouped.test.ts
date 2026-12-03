@@ -17,6 +17,26 @@ import {
 const commentOnTheSecondTest = (driver: TestDriver, branch: string) =>
   driver.app.runComment({ branch, file: TESTS, start: 5, end: 5, body: "name the case it keeps", layer: "1" })
 
+const holdOnTheFirstTest = (driver: TestDriver, branch: string) =>
+  driver.app.run([
+    "draft",
+    "add",
+    "--repo",
+    driver.repoPath,
+    "--branch",
+    branch,
+    "--file",
+    TESTS,
+    "--start",
+    "2",
+    "--end",
+    "2",
+    "--body",
+    "name the address it checks",
+    "--layer",
+    "1",
+  ])
+
 describe("when the reviewer comments in a chain's layer and the stack is rebuilt with the same code", () => {
   test("then comment list keeps the thread in that layer, by its branch, on the lines it was written on", async () => {
     // ARRANGE
@@ -62,6 +82,24 @@ describe("when the lines a comment in a chain's layer was written on change", ()
 
     // ASSERT
     expect(await listedOf(driver, stack)).toMatchObject([{ layerKey: MODEL_BRANCH, layerOutdated: true }])
+  })
+})
+
+describe("when the reviewer holds a draft in a chain's layer and the stack is rebuilt with the same code", () => {
+  test("then draft list keeps the draft in that layer, by its branch", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await chained(driver)
+    await holdOnTheFirstTest(driver, stack.name)
+
+    // ACT
+    await driver.branch.rebuildStack(stack, twoPullRequests())
+
+    // ASSERT
+    const listed = await driver.app.run(["draft", "list", "--repo", driver.repoPath, "--branch", stack.name])
+    expect((listed.envelope as { drafts: ReadonlyArray<unknown> }).drafts).toMatchObject([
+      { layerKey: MODEL_BRANCH, layerLines: { side: "new", start: 2, end: 2 } },
+    ])
   })
 })
 

@@ -148,6 +148,11 @@ export class BranchTestDriver {
     )
   }
 
+  async deleteBranch(stack: CreatedStack, name: string): Promise<void> {
+    this.state.tracer.cannotReplay("a branch of a stack deleted after the world was built")
+    await this.state.git(stack.worktree, ["branch", "-q", "-D", name])
+  }
+
   private async onBranch(stack: CreatedStack, branch: string, work: (root: string) => Promise<unknown>): Promise<void> {
     if (branch === stack.name) {
       await work(stack.worktree)

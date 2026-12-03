@@ -4,6 +4,7 @@ import {
   MAIL_FILE,
   MODEL_BRANCH,
   MODEL_FILE,
+  NOTES_FILE,
   SECOND_TESTS,
   TESTS,
   THIRD_TESTS,
@@ -194,6 +195,22 @@ describe("when a lower branch of a chain is fixed and not merged up yet", () => 
     expect((await shownOf(driver, stack)).behind).toEqual([
       expect.objectContaining({ address: "2", ref: TOP_BRANCH, parent: MODEL_BRANCH }),
     ])
+  })
+})
+
+describe("when a lower branch of a chain is deleted and the top branch commits a new file", () => {
+  test("then the top branch's layer lists the new file beside its own", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await chained(driver)
+    await driver.branch.deleteBranch(stack, MODEL_BRANCH)
+
+    // ACT
+    await driver.branch.setFile(stack, NOTES_FILE, ["Invitations expire after a week."])
+    await driver.branch.commitAll(stack, "Note when invitations expire")
+
+    // ASSERT
+    expect((await layerOf(driver, stack, "2"))?.files).toEqual([NOTES_FILE, MAIL_FILE])
   })
 })
 

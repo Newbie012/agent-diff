@@ -2,9 +2,9 @@
 "@eliya-oss/agent-diff": patch
 ---
 
-feat(layers): `layers set` takes a chain of branches over a base, and adiff reads the branches again on every read, so a stack merged up or rebuilt never goes stale.
+feat(layers): `layers set` takes a chain of branches over a base, and adiff reads the branches again on every read, so a stack merged up or rebuilt never goes stale, and the page redraws when any of the branches moves.
 
-feat(layers): a file read or a comment written in a stacked layer belongs to that layer's branch, so a rebuilt stack keeps every file read that did not change and every comment in its layer.
+feat(layers): a file read or a comment written in a stacked layer belongs to that layer's branch, so a rebuilt stack keeps every file read that did not change, and every comment and held draft in its layer.
 
 <details><summary>What was wrong</summary>
 

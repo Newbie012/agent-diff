@@ -36,6 +36,8 @@ export const TESTS = "tests/invite.test.ts"
 
 export const MAIL_FILE = "src/mail.ts"
 
+export const NOTES_FILE = "docs/invitations.md"
+
 export const MODEL_TITLE = "Invitation model"
 
 export const MAIL_TITLE = "Send the email"

@@ -85,8 +85,11 @@ wiring. Each layer reads its files in group order, and the rail names each group
   gives `source`: `chain` for a chain, `document` for any other layers.
 - **A chain never goes stale while its branches exist.** `stale` is false, `moved` is empty, and
   there is no `advice` to set the layers again. A branch that no longer resolves keeps the commits
-  its layer was last read at, and `layers show` names that layer under `moved`, with `now` empty,
-  and reports the chain `stale`.
+  its layer was set at, and `layers show` names that layer under `moved`, with `now` empty, and
+  reports the chain `stale`. The layer above a branch that no longer resolves still follows its own
+  branch: it starts where that branch met the commit the missing one was set at.
+- **The page reads a chain again when any of its branches moves.** The page's stream watches every
+  branch a layer names, as it watches the head, so a lower branch's new commit redraws the review.
 - **A lower branch not merged up yet is named.** When branch N−1 has commits branch N does not,
   `layers show` lists layer N under `behind`, with its `address`, `title`, `ref` and `parent`.
 - **Every ranged layer has a key.** `layers show` gives each ranged layer `key`: the `ref` as it was

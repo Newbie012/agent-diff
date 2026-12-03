@@ -51,10 +51,17 @@ const getLayerThreads = (
             ],
       )
 
+/** A note held in this stacked layer: by key when adiff names one, else by the commit it was at. */
+const isHeldIn = (draft: HeldNote, layer: ReviewLayer) =>
+  draft.layerKey === undefined
+    ? isSameCommit(draft.layerAt ?? '', layer.range?.at ?? '')
+    : draft.layerKey === layer.range?.key
+
 interface HeldNote {
   file: string
   end: number
   layerAt?: string | undefined
+  layerKey?: string | undefined
   layerLines?: { end: number } | undefined
 }
 
@@ -69,7 +76,7 @@ const getLayerDrafts = <Note extends HeldNote>(
   layer?.range === undefined || layer.range === null
     ? [...drafts]
     : drafts.flatMap((draft) =>
-        draft.layerLines === undefined || !isSameCommit(draft.layerAt ?? '', layer.range?.at ?? '')
+        draft.layerLines === undefined || !isHeldIn(draft, layer)
           ? []
           : [{ ...draft, end: draft.layerLines.end }],
       )

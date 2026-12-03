@@ -185,10 +185,11 @@ export const placedAll = Effect.fn("Review.Placing.placedAll")(function* (
 
 export const placedInLayer = Effect.fn("Review.Placing.placedInLayer")(function* (
   worktree: Worktree,
-  anchor: Anchored,
+  anchor: Anchored & { readonly at?: string | undefined },
   range: { readonly from: string; readonly at: string },
 ) {
   const git = yield* Git
+  if (anchor.at === range.at) return standing(anchor)
   const commit = anchor.side === "new" ? range.at : range.from
   const version = yield* git.kept(worktree, `${commit}:${anchor.path}`)
   if (Option.isNone(version)) return { ...unplaced(anchor), outdated: true } satisfies Placed
