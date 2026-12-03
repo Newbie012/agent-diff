@@ -110,7 +110,11 @@ wiring. Each layer reads its files in group order, and the rail names each group
   with its key in `layers show`, and the terminal and the page draw it in that layer's diff,
   whatever commit the layer is at now. Its `layerLines` are the lines it was written on, followed to
   the file in that layer now as PRD 002 follows a comment to the head; when those lines changed,
-  `layerLines` stay the lines it was written on and the thread is `layerOutdated`. A comment written
+  `layerLines` stay the lines it was written on and the thread is `layerOutdated`. A rewrite that
+  moved its file leaves the layer with no file at that path; when git's rename detection pairs the
+  version the comment was written on with a file the layer changes now, the thread follows it:
+  `layerFile` names that path, `layerLines` are followed into it, the layer's part of that file
+  counts the thread, and the terminal and the page draw it in that file's diff. A comment written
   before keys were recorded belongs to the layer at its `layerAt`, as before.
 - **Groups order each layer's files.** A group is `{"title", "note"?, "match"}`, `match` a
   regular expression tested against the file's path. A file goes to the first group it matches.
@@ -143,6 +147,9 @@ assertions on what `layers show`, `patch since --layer`, `comment list` and the 
   `behind` names it.
 - A comment written in a layer stays in that layer after a rebuild, and is `layerOutdated` when its
   lines change.
+- A comment written in a layer on a file a rebuild moves to a new path is listed with that path as
+  `layerFile` on the lines it was written on, counted on that file's part, and drawn in that file's
+  diff in the terminal.
 - Groups order each layer's files and `layers show` names them.
 - A chain naming a branch that does not exist is refused, naming the layer.
 

@@ -548,7 +548,7 @@ const loudest = (threads: ReadonlyArray<Thread>): ThreadStand =>
   threads.reduce<ThreadStand>((stand, thread) => louderOf(stand, thread.stand), "gone")
 
 const partWithThreads = (part: ReportedPart, threads: ReadonlyArray<Thread>): ReportedPart => {
-  const here = threads.filter((thread) => thread.file === part.path)
+  const here = threads.filter((thread) => (thread.layerFile ?? thread.file) === part.path)
   return Object.assign({}, part, { open: here.length, stand: loudest(here) })
 }
 

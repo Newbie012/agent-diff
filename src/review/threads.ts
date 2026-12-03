@@ -51,6 +51,7 @@ export type Thread = {
   readonly layerKey?: string
   readonly layerLines?: LayerLines
   readonly layerOutdated?: boolean
+  readonly layerFile?: string
   readonly doing?: ThreadDoing
 }
 

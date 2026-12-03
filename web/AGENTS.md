@@ -545,7 +545,8 @@ A comment or a mark made in a ranged layer belongs to it (`src/lib/layer-threads
 comment is sent with `comment send --layer <address>`, its lines counted in the layer's diff. adiff
 places every thread at the head, so the diff of a ranged layer draws only the threads written in it
 (`layerAt` is the layer's `at`) and draws them at `layerLines`, the lines they were written on,
-with their gutter marks there; files mode draws them where adiff places them. A mark always names
+with their gutter marks there, in `layerFile` when a rewrite moved the file they were written on;
+files mode draws them where adiff places them. A mark always names
 the layer (`file review --layer`) with the blob on screen, the file at the layer's ref, and reads
 only that layer's `read`, never a mark made in files mode. A file the layer's `partly` lists has
 blocks the reviewer already read, maybe before a rebuild or under another path: its rail row says

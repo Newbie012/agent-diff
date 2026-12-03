@@ -1,6 +1,7 @@
-import { Effect } from "effect"
-import type { Layer } from "../domain/layers/index.ts"
-import type { Worktree } from "../service/git/index.ts"
+import { Effect, Option } from "effect"
+import type { Layer, Range } from "../domain/layers/index.ts"
+import { parsePatches } from "../domain/patch/index.ts"
+import { Git, type Version, type Worktree } from "../service/git/index.ts"
 import { placedInLayer, type Anchored } from "./placing.ts"
 import { heldLayers } from "./stack.ts"
 
@@ -18,6 +19,7 @@ export type WrittenAnchor = Anchored & {
 export type InLayer = {
   readonly layerAt: string
   readonly layerKey?: string
+  readonly layerFile?: string
   readonly layerLines: LayerLines
   readonly layerOutdated?: boolean
 }
@@ -38,15 +40,46 @@ const keyed = (anchor: WrittenAnchor, layer: Layer | undefined): { readonly laye
   return key === undefined ? {} : { layerKey: key }
 }
 
+const versionOf =
+  (path: string) =>
+  (blob: Option.Option<string>): ReadonlyArray<Version> =>
+    Option.isSome(blob) ? [{ path, blob: blob.value }] : []
+
+const movedTo = Effect.fn("Review.Layered.movedTo")(function* (worktree: Worktree, anchor: WrittenAnchor, range: Range) {
+  const git = yield* Git
+  const commit = anchor.side === "new" ? range.at : range.from
+  if (Option.isSome(yield* git.kept(worktree, `${commit}:${anchor.path}`))) return Option.none<string>()
+  const written = yield* git.kept(worktree, anchor.version ?? "")
+  if (Option.isNone(written)) return Option.none<string>()
+  const changed = parsePatches(yield* git.between(worktree, range.from, range.at, 0))
+  const there = (path: string) => Effect.map(git.kept(worktree, `${commit}:${path}`), versionOf(path))
+  const shown = yield* Effect.forEach(
+    changed.filter((patch) => patch.status !== "deleted").map((patch) => patch.path),
+    there,
+    { concurrency: 8 },
+  )
+  const [pair] = yield* git.paired(worktree, [{ path: anchor.path, blob: written.value }], shown.flat())
+  return Option.fromNullishOr(pair?.to)
+})
+
+const placedAt = (worktree: Worktree, anchor: WrittenAnchor, range: Range) =>
+  Effect.gen(function* () {
+    const moved = yield* movedTo(worktree, anchor, range)
+    const path = Option.getOrElse(moved, () => anchor.path)
+    const placed = yield* placedInLayer(worktree, { ...anchor, path }, range)
+    return { placed, moved }
+  })
+
 const placedOne = (worktree: Worktree, layers: ReadonlyArray<Layer>) => (written: Written) => {
   const { anchor } = written
   const layer = layerHolding(layers, anchor)
   const asWritten: InLayer = { layerAt: anchor.at ?? "", ...keyed(anchor, layer), layerLines: linesOf(anchor) }
   if (layer?.range === undefined) return Effect.succeed([written.id, asWritten] as const)
-  return Effect.map(placedInLayer(worktree, anchor, layer.range), (placed) => {
-    if (placed.outdated) return [written.id, { ...asWritten, layerOutdated: true }] as const
+  return Effect.map(placedAt(worktree, anchor, layer.range), ({ placed, moved }) => {
+    const filed = Option.match(moved, { onNone: () => asWritten, onSome: (layerFile) => ({ ...asWritten, layerFile }) })
+    if (placed.outdated) return [written.id, { ...filed, layerOutdated: true }] as const
     const layerLines = { side: anchor.side, start: placed.start, end: placed.end }
-    return [written.id, { ...asWritten, layerLines }] as const
+    return [written.id, { ...filed, layerLines }] as const
   })
 }
 

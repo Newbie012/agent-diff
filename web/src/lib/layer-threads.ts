@@ -30,7 +30,8 @@ const isWrittenIn = (thread: ReviewThread, layer: ReviewLayer) =>
 /**
  * The threads a diff draws. adiff places every thread at the branch's head, but a stacked layer
  * reads its own diff: there only the threads written in it show, on the lines they were written
- * on. Elsewhere every thread shows where adiff places it.
+ * on, in the file the layer shows now when a rewrite moved theirs. Elsewhere every thread shows
+ * where adiff places it.
  */
 const getLayerThreads = (
   threads: ReviewThread[],
@@ -45,6 +46,7 @@ const getLayerThreads = (
               {
                 ...thread,
                 ...thread.layerLines,
+                file: thread.layerFile ?? thread.file,
                 isMovedPast: false,
                 isOutdated: thread.isLayerOutdated,
               },

@@ -198,6 +198,8 @@ export interface ReviewThread {
   isLayerOutdated: boolean
   /** The lines it was written on in that layer's own diff, which `start` and `end` are not. */
   layerLines: { side: 'old' | 'new'; start: number; end: number } | null
+  /** The path the layer shows its file under now, when a rewrite moved the file it was written on. */
+  layerFile: string | null
   state: string
   unread: number
   /** What the agent says it is doing on the thread it took, until it answers. */
