@@ -704,6 +704,10 @@
   dir: ""
   intents:
     - a-phone-diff-wraps-its-lines
+"@eliya-oss/agent-diff@0.1.0-alpha.243":
+  dir: ""
+  intents:
+    - a-chain-of-branches-read-live
 "@eliya-oss/agent-diff@0.1.0-alpha.25":
   dir: ""
   intents:
