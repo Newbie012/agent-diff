@@ -1,11 +1,15 @@
 import { describe, expect, test } from "@effect/vitest"
 import { TestDriver } from "../index.ts"
 import {
+  COMMENTED,
   MODEL_FILE,
   RENAMED_MODEL_FILE,
   TESTS,
   WIDE,
+  commentedThenMoved,
+  diffOf,
   layerOf,
+  listedIn,
   markRead,
   pairedByGit,
   partlyReadTests,
@@ -124,5 +128,50 @@ describe("when the agent rebuilds a stack moving a file the reviewer read to a n
         },
       }),
     ])
+  })
+})
+
+describe("when the agent rebuilds a stack moving a file the reviewer commented on in a sublayer to a new path", () => {
+  test("then comment list places the thread on the moved file, on the lines it was written on", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+
+    // ACT
+    const stack = await commentedThenMoved(driver)
+
+    // ASSERT
+    expect(await listedIn(driver, stack)).toEqual([
+      expect.objectContaining({
+        file: MODEL_FILE,
+        layerFile: RENAMED_MODEL_FILE,
+        layerLines: { side: "new", start: 3, end: 3 },
+      }),
+    ])
+  })
+
+  test("then the terminal shows the thread in the moved file's diff in that sublayer, under the line it was written on", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    await commentedThenMoved(driver)
+
+    // ACT
+    await driver.screen.open(WIDE)
+
+    // ASSERT
+    const diff = diffOf(await driver.screen.getFrame())
+    expect(diff).toContain(COMMENTED)
+    expect(diff.indexOf(COMMENTED)).toBeGreaterThan(diff.indexOf("readonly team: string"))
+  })
+
+  test("then layers show counts the open thread on the moved file's part of that sublayer", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+
+    // ACT
+    const stack = await commentedThenMoved(driver)
+
+    // ASSERT
+    const parts = (await layerOf(driver, stack, "1"))?.parts ?? []
+    expect(parts.map(({ path, open }) => ({ path, open }))).toContainEqual({ path: RENAMED_MODEL_FILE, open: 1 })
   })
 })

@@ -35,6 +35,7 @@ export type StagedComment = {
   readonly layerAt?: string
   readonly layerKey?: string
   readonly layerOutdated?: boolean
+  readonly layerFile?: string
   readonly written?: { readonly start: number; readonly end: number }
   readonly unread?: number
   readonly takenAt?: string
@@ -398,6 +399,7 @@ export const movedPast = (comment: Pick<StagedComment, "outside" | "outdated" | 
 
 const asWritten = (entry: StagedComment): StagedComment => ({
   ...entry,
+  file: entry.layerFile ?? entry.file,
   start: entry.written?.start ?? entry.start,
   end: entry.written?.end ?? entry.end,
   outside: false,

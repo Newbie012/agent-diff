@@ -130,6 +130,7 @@ const threadSchema = v.object({
   layerAt: v.optional(v.string()),
   layerKey: v.optional(v.string()),
   layerOutdated: v.optional(v.boolean(), false),
+  layerFile: v.optional(v.string()),
   layerLines: v.optional(
     v.object({ side: v.picklist(['old', 'new']), start: v.number(), end: v.number() }),
   ),
@@ -198,6 +199,7 @@ const toThread = (thread: AdiffThread): ReviewThread => ({
   layerKey: thread.layerKey ?? null,
   isLayerOutdated: thread.layerOutdated,
   layerLines: thread.layerLines ?? null,
+  layerFile: thread.layerFile ?? null,
   state: thread.state,
   unread: thread.unread,
   doing: thread.doing,

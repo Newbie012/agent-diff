@@ -59,6 +59,7 @@ export type Partly = {
 
 export type Layer = {
   readonly address: string
+  readonly parts?: ReadonlyArray<{ readonly path: string; readonly open: number }>
   readonly read?: ReadonlyArray<string>
   readonly partly?: ReadonlyArray<Partly>
 }
@@ -277,3 +278,32 @@ export const readThenMoved = async (driver: TestDriver): Promise<{ stack: Create
   await driver.app.runLayersSet(again.worktree, stackOf(again))
   return { stack: again, reviewed }
 }
+
+export const commentedThenMoved = async (driver: TestDriver): Promise<CreatedStack> => {
+  const stack = await driver.branch.createStack({ name: "team-invitations", commits: modelUnder(MODEL_FILE, TEAM_MODEL) })
+  await driver.app.runLayersSet(stack.worktree, stackOf(stack))
+  await driver.app.runComment({ branch: stack.name, file: MODEL_FILE, start: 3, end: 3, body: COMMENTED, layer: "1" })
+  const again = await driver.branch.rebuildStack(stack, modelUnder(RENAMED_MODEL_FILE, TEAM_MODEL_RENAMED_INSIDE))
+  await driver.app.runLayersSet(again.worktree, stackOf(again))
+  return again
+}
+
+export type Listed = {
+  readonly file: string
+  readonly layerFile?: string
+  readonly layerOutdated?: boolean
+  readonly layerLines?: { readonly side: string; readonly start: number; readonly end: number }
+}
+
+export const listedIn = async (driver: TestDriver, stack: CreatedStack): Promise<ReadonlyArray<Listed>> => {
+  const listed = await driver.app.run(["comment", "list", "--worktree", stack.worktree])
+  return (listed.envelope as { comments: ReadonlyArray<Listed> }).comments
+}
+
+export const COMMENTED = "why a team, not an id"
+
+export const diffOf = (frame: string): string =>
+  frame
+    .split("\n")
+    .map((line) => line.split("│").slice(3, -3).join("│"))
+    .join("\n")

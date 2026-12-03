@@ -67,6 +67,7 @@ export type PendingComment = {
   readonly layerAt?: string | undefined
   readonly layerKey?: string | undefined
   readonly layerOutdated?: boolean | undefined
+  readonly layerFile?: string | undefined
 }
 
 export type Written = readonly [CommentRequest, ...ReadonlyArray<CommentRequest>]
@@ -266,6 +267,7 @@ const writtenIn = (layered: ReadonlyMap<string, InLayer>, comment: PendingCommen
     layerAt: found.layerAt,
     ...(found.layerKey === undefined ? {} : { layerKey: found.layerKey }),
     ...(found.layerOutdated === true ? { layerOutdated: true } : {}),
+    ...(found.layerFile === undefined ? {} : { layerFile: found.layerFile }),
     written: { start: found.layerLines.start, end: found.layerLines.end },
   }
 }
