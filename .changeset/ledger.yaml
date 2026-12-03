@@ -708,6 +708,10 @@
   dir: ""
   intents:
     - a-chain-of-branches-read-live
+"@eliya-oss/agent-diff@0.1.0-alpha.244":
+  dir: ""
+  intents:
+    - remember-since-or-full
 "@eliya-oss/agent-diff@0.1.0-alpha.25":
   dir: ""
   intents:
