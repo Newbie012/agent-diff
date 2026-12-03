@@ -57,7 +57,6 @@ export type Group = { readonly title: string; readonly note?: string; readonly m
 export const chainOf = (groups: ReadonlyArray<Group> = []): LayersInput => ({
   summary: "Team invitations as a chain of two branches.",
   chain: {
-    base: "master",
     ...(groups.length === 0 ? {} : { groups }),
     branches: [
       { branch: MODEL_BRANCH, title: MODEL_TITLE },
