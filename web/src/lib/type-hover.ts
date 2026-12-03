@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 
+const BLOB = /^(?:[0-9a-f]{7,64})?$/u
 const TYPED_FILE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u
 const WORD = /[\p{ID_Start}$_][\p{ID_Continue}$‌‍]*/gu
 
@@ -9,6 +10,8 @@ const typeHoverSchema = v.object({
   path: v.pipe(v.string(), v.minLength(1)),
   line: v.pipe(v.number(), v.integer(), v.minValue(1)),
   column: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  /** The version on screen, by its git blob: a layer of a stack shows the file as it was there. */
+  blob: v.optional(v.pipe(v.string(), v.regex(BLOB)), ''),
 })
 
 type TypeHoverRequest = v.InferOutput<typeof typeHoverSchema>

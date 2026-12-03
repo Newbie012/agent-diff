@@ -18,11 +18,16 @@ interface Position {
   offset: number
 }
 
+/** A position, and the copy of the version on screen when tsserver should read that, not disk. */
+type Asked = Position & { from?: string | undefined }
+
 interface TsServer {
   worktree: string
   child: ChildProcessWithoutNullStreams
   pending: Map<number, PromiseWithResolvers<unknown>>
-  opened: Map<string, number>
+  /** Each open file, by the version tsserver holds: its mtime, or the copy it was read from. */
+  opened: Map<string, string>
+  turn: Promise<unknown>
   buffer: Buffer
   seq: number
   idle: NodeJS.Timeout | undefined
@@ -157,6 +162,7 @@ const spawnTsServer = (worktree: string): TsServer | null => {
     child: startChild(worktree, script),
     pending: new Map(),
     opened: new Map(),
+    turn: Promise.resolve(null),
     buffer: Buffer.alloc(0),
     seq: 0,
     idle: undefined,
@@ -220,33 +226,61 @@ const request = (server: TsServer, command: string, args: Record<string, unknown
   })
 }
 
-const ensureOpen = async (server: TsServer, file: string) => {
-  const mtime = statSync(file).mtimeMs
+/** Whether tsserver must read the file again: it holds another version, or opened it from disk. */
+const isStale = (known: string | undefined, stamp: string, isCopy: boolean) =>
+  known === undefined ? isCopy : known !== stamp
+
+/**
+ * The file as tsserver should read it: from disk, or from `from`, a copy of the version on screen
+ * when that is not the one on disk. Each change of version is read again before the question.
+ */
+const ensureOpen = async (server: TsServer, { file, from }: Asked) => {
+  const stamp = from ?? String(statSync(file).mtimeMs)
   const known = server.opened.get(file)
 
-  server.opened.set(file, mtime)
+  server.opened.set(file, stamp)
 
   if (known === undefined) {
     send(server, 'open', { file, projectRootPath: server.worktree })
-
-    return
   }
 
-  if (known !== mtime) {
-    await request(server, 'reload', { file, tmpfile: file })
+  if (isStale(known, stamp, from !== undefined)) {
+    await request(server, 'reload', { file, tmpfile: from ?? file })
   }
 }
 
-const ask = async (worktree: string, command: string, at: Position) => {
+/** Runs after every question sent before it, so each finds its file at the version it asked about. */
+const inTurn = async <Value>(server: TsServer, work: () => Promise<Value>) => {
+  const before = server.turn
+  const done = Promise.withResolvers<null>()
+
+  server.turn = done.promise
+
+  try {
+    await before
+
+    return await work()
+  } finally {
+    done.resolve(null)
+  }
+}
+
+/**
+ * One question at a time per tsserver, each after its file is at the version asked about, so a
+ * hover on one version is never answered from another a second hover just read.
+ */
+const ask = (worktree: string, command: string, asked: Asked) => {
   const server = getServer(worktree)
 
   if (server === null) {
     return null
   }
 
-  await ensureOpen(server, at.file)
+  return inTurn(server, async () => {
+    await ensureOpen(server, asked)
 
-  return request(server, command, { ...at })
+    return request(server, command, { file: asked.file, line: asked.line, offset: asked.offset })
+  })
 }
 
 const stopTsServers = () => {
@@ -258,4 +292,4 @@ const stopTsServers = () => {
 process.once('exit', stopTsServers)
 
 export { ask }
-export type { Position }
+export type { Asked, Position }

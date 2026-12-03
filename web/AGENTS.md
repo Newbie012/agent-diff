@@ -399,8 +399,13 @@ widens the context to the whole file if the line is folded away (opening it in p
 layer's fold hides it), and puts the diff cursor on the line. Otherwise the location is plain text. Removed lines, other languages, strings and comments
 show no card, and nothing shows while the answer is on its way or when there is none.
 
-How it works: the page asks `loadTypeHover` (`place`, `branch`, `path`, `line`, `column`)
-only on hover, and cancels the request when the pointer leaves. The server finds the worktree the
+How it works: the page asks `loadTypeHover` (`place`, `branch`, `path`, `line`, `column`, and
+`blob`, the version on screen) only on hover, and cancels the request when the pointer leaves. A
+layer of a stack shows a file as that layer left it, whose lines are not the worktree's: when `blob`
+is not the file on disk, the server copies that blob out of git (`shown-version.server.ts`) and has
+tsserver read the file from the copy, and from disk again for the next hover that shows the
+worktree's version, one question at a time, so line 301 of a layer is never answered from line 301
+of the worktree. The server finds the worktree the
 branch is checked out in, the same files `adiff patch show` reads, and needs a `tsconfig*.json` or
 `jsconfig*.json` between the file and the worktree root. It asks a `tsserver` child process, from
 the worktree's own `node_modules/typescript` when there is one, else the page's own. tsserver picks the
@@ -408,7 +413,7 @@ project the way an editor does, following a solution-style `tsconfig.json` to th
 that holds the file. One tsserver runs per worktree and holds every project it has opened; it stops
 after 10 minutes without a hover, which frees its memory (about 1 GB for a large frontend). It
 only reads: no automatic type acquisition, no emit, no logs. Answers are kept per worktree, branch
-head, file mtime, line and column. Each hover waits at most 5 seconds; an answer that comes later
+head, file mtime or shown blob, line and column. Each hover waits at most 5 seconds; an answer that comes later
 is still kept, so the next hover on that name is instant. The first hover on a large repo starts
 TypeScript, which can take 20 seconds, and shows nothing until it is ready. Any failure (no
 worktree, no config, no TypeScript, a crash) shows no card and logs nothing.

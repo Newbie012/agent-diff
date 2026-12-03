@@ -5,9 +5,9 @@ import { READ_ONLY_GIT } from './git-env.server.ts'
 
 /**
  * One git that reads, run without stopping the server: the page's server is one thread, and a
- * git it waits on holds every other review's request until it ends.
+ * git it waits on holds every other review's request until it ends. Its output as git wrote it.
  */
-const readGit = async (root: string, args: readonly string[]) => {
+const readGitBytes = async (root: string, args: readonly string[]) => {
   const child = spawn('git', ['-C', root, ...args], {
     env: READ_ONLY_GIT,
     stdio: ['ignore', 'pipe', 'ignore'],
@@ -25,9 +25,15 @@ const readGit = async (root: string, args: readonly string[]) => {
     throw new Error(`git ${args[0] ?? ''} failed in ${root}`)
   }
 
-  return Buffer.concat(chunks).toString('utf8').trim()
+  return Buffer.concat(chunks)
+}
+
+const readGit = async (root: string, args: readonly string[]) => {
+  const bytes = await readGitBytes(root, args)
+
+  return bytes.toString('utf8').trim()
 }
 
 const readHead = (root: string) => readGit(root, ['rev-parse', 'HEAD'])
 
-export { readGit, readHead }
+export { readGit, readGitBytes, readHead }
