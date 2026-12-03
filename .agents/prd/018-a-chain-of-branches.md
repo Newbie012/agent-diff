@@ -88,6 +88,10 @@ wiring. Each layer reads its files in group order, and the rail names each group
   its layer was set at, and `layers show` names that layer under `moved`, with `now` empty, and
   reports the chain `stale`. The layer above a branch that no longer resolves still follows its own
   branch: it starts where that branch met the commit the missing one was set at.
+- **A long-running adiff reads a moved branch at its new commit.** `adiff serve` and the terminal
+  keep what git can never change (a diff between two fixed objects, the blob a fixed commit holds at a path, where
+  two fixed commits meet) and each branch's commit only while its ref files are unchanged, so a
+  read after a branch moves answers as a fresh `adiff` would.
 - **The page reads a chain again when any of its branches moves.** The page's stream watches every
   branch a layer names, as it watches the head, so a lower branch's new commit redraws the review.
 - **A lower branch not merged up yet is named.** When branch N−1 has commits branch N does not,
