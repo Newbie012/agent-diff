@@ -6,6 +6,7 @@ import { watchCommits } from '@/lib/review-commits.server'
 import { watchReview } from '@/lib/review-folder.server'
 import { findReviewAddress } from '@/lib/review-link.server'
 import { getReviewStamp, PARTS } from '@/lib/review-parts.server'
+import { getLayerRefs } from '@/lib/review.server'
 import { getRealWorktree, watchWorktree } from '@/lib/worktree.server'
 
 const NOT_FOUND = 404
@@ -39,14 +40,14 @@ const pollStamp = (address: Address, tell: () => void) => {
 const NOTHING_TO_STOP = () => undefined
 
 /**
- * Tells the page to read the diff again: when the branch head or the base the link names moves,
- * and when the worktree's uncommitted files change, so an agent's edit shows before it commits.
+ * Tells the page to read the diff again: when the branch head, the base the link names or a ref a
+ * layer names moves, and when the worktree's uncommitted files change, so an agent's edit shows before it commits.
  */
 const watchMoves = (address: Address, moved: () => void) => {
   const worktree = getRealWorktree(address)
 
   const stops = [
-    watchCommits(address, moved),
+    watchCommits(address, moved, () => getLayerRefs(address)),
     (worktree === null ? null : watchWorktree(worktree, moved)) ?? NOTHING_TO_STOP,
   ]
 

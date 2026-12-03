@@ -183,6 +183,22 @@ export const placedAll = Effect.fn("Review.Placing.placedAll")(function* (
   return anchors.map((anchor) => (byPath.has(anchor.path) ? placeOne(anchor, read) : unplaced(anchor)))
 })
 
+export const placedInLayer = Effect.fn("Review.Placing.placedInLayer")(function* (
+  worktree: Worktree,
+  anchor: Anchored & { readonly at?: string | undefined },
+  range: { readonly from: string; readonly at: string },
+) {
+  const git = yield* Git
+  if (anchor.at === range.at) return standing(anchor)
+  const commit = anchor.side === "new" ? range.at : range.from
+  const version = yield* git.kept(worktree, `${commit}:${anchor.path}`)
+  if (Option.isNone(version)) return { ...unplaced(anchor), outdated: true } satisfies Placed
+  if (anchor.version === undefined || anchor.version === version.value) return standing(anchor)
+  const lines = keptOf(yield* git.fileAt(worktree, commit, anchor.path))
+  const diff = parsePatches(yield* git.between(worktree, anchor.version, version.value, 0))[0]
+  return diff === undefined ? standing(anchor) : placedThrough(anchor, { version, lines }, diff)
+})
+
 export const versionAt = Effect.fn("Review.Placing.versionAt")(function* (
   worktree: Worktree,
   range: { readonly from: string; readonly at: string },

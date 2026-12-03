@@ -16,6 +16,7 @@ export const heldOf = (drafts: ReadonlyArray<ReportedDraft>): ReadonlyArray<Stag
     snippet: draft.snippet,
     rewritten: draft.unread,
     ...(draft.layerAt === undefined ? {} : { layerAt: draft.layerAt }),
+    ...(draft.layerKey === undefined ? {} : { layerKey: draft.layerKey }),
     ...(draft.layerLines === undefined ? {} : { written: { start: draft.layerLines.start, end: draft.layerLines.end } }),
   }))
 

@@ -278,6 +278,23 @@ A layers document whose layers carry [ranges](#range), each starting where the o
 so a stack of pull requests reads as one review. A document is a stack or a slice of the branch's
 diff, never both.
 
+### Layer key
+
+The name a ranged layer is known by across rewrites of its commits: its `ref` as written, which in a
+[chain](#chain) is the branch. Read marks and comments belong to a ranged layer by its key, so they
+hold when the commit under the name changes.
+
+### Chain
+
+A [stack](#stack) named as a base and the branches above it in order, which adiff works out again on
+every read: layer N is what branch N adds over branch N−1. It never goes stale, because it names
+branches, not commits ([PRD 018](018-a-chain-of-branches.md)).
+
+### Group
+
+A named pattern over file paths in a [chain](#chain), such as specs or wiring. Each layer of the
+chain reads its files group by group, under each group's title.
+
 ### Quiet line
 
 A changed [row](#row) inside a [hunk](#hunk) the open layer shows, which another layer claims. It

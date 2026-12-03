@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 
 import { partlySchema, stackSinceSchema, toLayerSince } from './read-blocks.ts'
+import { groupSchema, movedSchema, stackEndSchema } from './stack-schemas.ts'
 import type { LayerFields, ReviewLayer, ReviewThread, ReviewTicket } from './view-types.ts'
 
 const standSchema = v.picklist(['filed', 'waiting', 'answered', 'asked', 'settled', 'gone'])
@@ -51,6 +52,8 @@ const layerSchema = v.object({
   /** A sublayer's ticket, by its number, and its place under that ticket from 1. */
   ticket: v.optional(v.number()),
   sublayer: v.optional(v.number()),
+  key: v.optional(v.string()),
+  groups: v.optional(v.array(groupSchema), []),
   /** In a stack: the commit the layer ends at and where it starts, as named and as resolved. */
   ref: v.optional(v.string()),
   parent: v.optional(v.string()),
@@ -75,18 +78,6 @@ const ticketSchema = v.object({
   open: v.optional(v.number(), 0),
   stand: v.optional(standSchema, 'gone'),
 })
-
-/** A layer whose ref resolves to another commit than the one the order recorded. */
-const movedSchema = v.object({
-  address: v.string(),
-  title: v.string(),
-  ref: v.string(),
-  was: v.string(),
-  now: v.string(),
-})
-
-/** The stack's last ref stops short of the branch's head. */
-const stackEndSchema = v.object({ ref: v.string(), at: v.string(), head: v.string() })
 
 const layersReportSchema = v.object({
   stale: v.optional(v.boolean(), false),
@@ -137,6 +128,8 @@ const threadSchema = v.object({
   layers: v.array(v.number()),
   /** Written in a stacked layer: the commit that layer ended at, and the lines in its own diff. */
   layerAt: v.optional(v.string()),
+  layerKey: v.optional(v.string()),
+  layerOutdated: v.optional(v.boolean(), false),
   layerLines: v.optional(
     v.object({ side: v.picklist(['old', 'new']), start: v.number(), end: v.number() }),
   ),
@@ -202,6 +195,8 @@ const toThread = (thread: AdiffThread): ReviewThread => ({
   layers: thread.layers,
   layerAddress: null,
   layerAt: thread.layerAt ?? null,
+  layerKey: thread.layerKey ?? null,
+  isLayerOutdated: thread.layerOutdated,
   layerLines: thread.layerLines ?? null,
   state: thread.state,
   unread: thread.unread,
@@ -218,6 +213,7 @@ const toLayer = (
     address,
     ticket,
     sublayer,
+    key,
     ref,
     parent,
     at,
@@ -232,7 +228,7 @@ const toLayer = (
   range:
     ref === undefined || at === undefined || from === undefined
       ? null
-      : { ref, parent: parent ?? '', at, from },
+      : { key: key ?? ref, ref, parent: parent ?? '', at, from },
   ticket: ticket ?? null,
   sublayer: sublayer ?? null,
   isDone: done,

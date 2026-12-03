@@ -1,6 +1,6 @@
 import { fileKey, getName, layerKey, READ_LAYERS, ticketKey } from './review-tree.ts'
 import type { TreeRow } from './review-tree.ts'
-import type { LayerRange } from './view-types.ts'
+import type { LayerRange } from './stack-types.ts'
 
 interface LayerGroup {
   kind: 'layer'

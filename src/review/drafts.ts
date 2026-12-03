@@ -39,6 +39,7 @@ export type ReportedDraft = {
   readonly wroteBy: "reviewer" | "agent"
   readonly unread: boolean
   readonly layerAt?: string
+  readonly layerKey?: string
   readonly layerLines?: LayerLines
 }
 
@@ -56,11 +57,12 @@ export type Dispatched = {
   readonly held: number
 }
 
-const writtenInLayer = (draft: StoredDraft): Pick<ReportedDraft, "layerAt" | "layerLines"> =>
+const writtenInLayer = (draft: StoredDraft): Pick<ReportedDraft, "layerAt" | "layerKey" | "layerLines"> =>
   draft.anchor.at === undefined
     ? {}
     : {
         layerAt: draft.anchor.at,
+        ...(draft.anchor.layer === undefined ? {} : { layerKey: draft.anchor.layer }),
         layerLines: { side: draft.anchor.side, start: draft.anchor.start, end: draft.anchor.end },
       }
 
@@ -97,7 +99,7 @@ const anchoredIn = Effect.fn("Review.Draft.anchoredIn")(function* (worktree: Wor
   const { patch, anchor: written } = yield* anchorWith(worktree, request, range)
   if (range === undefined) return written
   const version = yield* versionAt(worktree, range, patch, written.side)
-  const inLayer = { ...written, at: range.at }
+  const inLayer = { ...written, at: range.at, ...(range.key === undefined ? {} : { layer: range.key }) }
   return Option.match(version, { onNone: () => inLayer, onSome: (kept) => ({ ...inLayer, version: kept }) })
 })
 

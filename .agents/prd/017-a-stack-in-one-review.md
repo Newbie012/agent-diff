@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-12-01
+- **Last updated:** 2026-12-03
 
 ## Problem Statement
 
@@ -114,8 +114,9 @@ base on the command surface, the terminal and the page.
   client draws it there while `start` and `end` say where it sits at the head. Replies, answers and
   settling work by id, as for any comment.
 - **A thread written in a ranged layer belongs to that layer.** It counts in that layer's `open`
-  and `stand` in `layers show`, and in its part of the file, and in no other layer's, while that
-  layer still ends at the commit the comment was written on. It counts there by the lines it was
+  and `stand` in `layers show`, and in its part of the file, and in no other layer's: the layer
+  with the [key](CONTEXT.md#layer-key) it was written under, whatever commit that layer ends at now
+  ([PRD 018](018-a-chain-of-branches.md)). It counts there by the lines it was
   written on in that layer's diff, so a later layer that rewrites those lines, which leaves the
   comment with no line at the head, still leaves it counted in its own layer. A comment written in
   files mode belongs to no ranged layer.
@@ -260,8 +261,8 @@ base on the command surface, the terminal and the page.
   reviewer who asks.
 - **Mixing sliced and ranged layers.** Refused for now. Revisit if an agent needs a reading order
   over part of a stack's final diff.
-- **Branches as refs that move after `layers set`.** Recorded and reported as stale; following a
-  branch automatically waits until stale stacks turn out to be common.
+- **Branches as refs that move after `layers set`.** A document records them and reports them as
+  stale. A [chain](018-a-chain-of-branches.md) follows them on every read instead.
 
 ## Testing Decisions
 

@@ -415,6 +415,27 @@ it to its own, so a file two pull requests both write reads whole in each of the
   between. `stackEnd` says the last ref stops short of the branch's head. Once a ref moves, `stale`
   is true and `moved` names the layers to set again.
 
+A stack of branches, each based on the one below and fixes merged up, is better set as a chain:
+adiff works it out again on every read, so it never goes stale and you never set it again after a
+push. Set it once, from the worktree of the top branch:
+
+```bash
+adiff layers set --worktree . --file - <<'JSON'
+{"summary": "Team invitations, three pull requests.",
+ "chain": {"base": "main",
+  "groups": [{"title": "What it must do", "match": "\\.spec\\.ts$"}, {"title": "The logic", "match": "^src/"}],
+  "branches": [{"branch": "invitations-model", "title": "Invitation model"},
+               {"branch": "invitations-mail", "title": "Send the email"},
+               {"branch": "team-invitations", "title": "Accept flow"}]}}
+JSON
+```
+
+- Layer N shows what branch N adds over branch N−1, from where the two last met, so merge commits
+  never show. `behind` names a layer whose branch below has commits not merged up yet.
+- Each layer's `key` is its branch. A file the reviewer read stays read across rebuilds and
+  amends, and a comment carries `layerKey`: fix it on that branch, and merge the fix up.
+- `groups` order each layer's files: a file goes to the first group whose `match` its path matches.
+
 Rules that make a layers worth reading:
 
 - **Order is the point.** Layer 1 is what the reader must understand before layer 2 makes sense.

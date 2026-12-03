@@ -16,11 +16,16 @@ const getStackedLayer = (
 const isSameCommit = (one: string, other: string) =>
   one !== '' && other !== '' && (one.startsWith(other) || other.startsWith(one))
 
-/** A thread written in this stacked layer, while the layer still ends where it was written. */
+/**
+ * A thread written in this stacked layer: by the layer's key when adiff names one, which holds
+ * across rewrites, else while the layer still ends where it was written.
+ */
 const isWrittenIn = (thread: ReviewThread, layer: ReviewLayer) =>
   layer.range !== null &&
   thread.layerLines !== null &&
-  isSameCommit(thread.layerAt ?? '', layer.range.at)
+  (thread.layerKey === null
+    ? isSameCommit(thread.layerAt ?? '', layer.range.at)
+    : thread.layerKey === layer.range.key)
 
 /**
  * The threads a diff draws. adiff places every thread at the branch's head, but a stacked layer
@@ -36,13 +41,27 @@ const getLayerThreads = (
     : threads.flatMap((thread) =>
         thread.layerLines === null || layer === undefined || !isWrittenIn(thread, layer)
           ? []
-          : [{ ...thread, ...thread.layerLines, isMovedPast: false, isOutdated: false }],
+          : [
+              {
+                ...thread,
+                ...thread.layerLines,
+                isMovedPast: false,
+                isOutdated: thread.isLayerOutdated,
+              },
+            ],
       )
+
+/** A note held in this stacked layer: by key when adiff names one, else by the commit it was at. */
+const isHeldIn = (draft: HeldNote, layer: ReviewLayer) =>
+  draft.layerKey === undefined
+    ? isSameCommit(draft.layerAt ?? '', layer.range?.at ?? '')
+    : draft.layerKey === layer.range?.key
 
 interface HeldNote {
   file: string
   end: number
   layerAt?: string | undefined
+  layerKey?: string | undefined
   layerLines?: { end: number } | undefined
 }
 
@@ -57,7 +76,7 @@ const getLayerDrafts = <Note extends HeldNote>(
   layer?.range === undefined || layer.range === null
     ? [...drafts]
     : drafts.flatMap((draft) =>
-        draft.layerLines === undefined || !isSameCommit(draft.layerAt ?? '', layer.range?.at ?? '')
+        draft.layerLines === undefined || !isHeldIn(draft, layer)
           ? []
           : [{ ...draft, end: draft.layerLines.end }],
       )

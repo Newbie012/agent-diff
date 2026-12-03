@@ -199,6 +199,14 @@ const commitNow = Effect.fn("Review.Vouch.commitNow")(function* (worktree: Workt
   return Option.getOrElse(yield* git.commitOf(worktree.path, range.ref), () => range.at)
 })
 
+const startNow = Effect.fn("Review.Vouch.startNow")(function* (worktree: Worktree, range: MarkedRange, commit: string) {
+  const git = yield* Git
+  const below = yield* git.commitOf(worktree.path, range.parent)
+  if (Option.isNone(below)) return range.from
+  const met = yield* git.sharedWith(yield* git.repoOf(worktree.path), below.value, commit)
+  return met.length > 0 ? met : below.value
+})
+
 type Pairing = "paired" | "unpaired"
 
 const diffNow = Effect.fn("Review.Vouch.diffNow")(function* (
@@ -207,7 +215,7 @@ const diffNow = Effect.fn("Review.Vouch.diffNow")(function* (
   { commit, pairing }: { readonly commit: string; readonly pairing: Pairing },
 ) {
   const git = yield* Git
-  const from = Option.getOrElse(yield* git.commitOf(worktree.path, range.parent), () => range.from)
+  const from = yield* startNow(worktree, range, commit)
   const read = pairing === "paired" ? git.between : git.betweenUnpaired
   return parsePatches(yield* read(worktree, from, commit, CONTEXT))
 })

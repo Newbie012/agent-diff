@@ -102,6 +102,11 @@ const dirOf = (state: TuiState, at: number): string => {
   return parts.slice(0, -1).join("/")
 }
 
+const groupOf = (state: TuiState, layerIndex: number, at: number): string | undefined => {
+  const path = state.patches[at]?.path ?? ""
+  return state.layers[layerIndex]?.groups?.find((one) => one.files.includes(path))?.title
+}
+
 const fileRows = (
   state: TuiState,
   layerIndex: number,
@@ -109,7 +114,14 @@ const fileRows = (
 ): ReadonlyArray<LayerRow> => {
   const rows: Array<LayerRow> = []
   let held: string | undefined
+  let group: string | undefined
   for (const at of shownFiles(state, layerIndex)) {
+    const title = groupOf(state, layerIndex, at)
+    if (title !== undefined && title !== group) {
+      rows.push({ index: layerIndex, kind: "group", text: clip(title, room.dir), lead: false })
+      held = undefined
+    }
+    group = title
     const dir = dirOf(state, at)
     if (dir !== held && dir.length > 0) {
       rows.push({ index: layerIndex, kind: "dir", text: shortDir(dir, room.dir), lead: false })

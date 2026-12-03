@@ -58,6 +58,42 @@ const watchedRefs = (address: Address) =>
     ? [branchRef(address)]
     : [branchRef(address), `${address.base}^{commit}`]
 
+/**
+ * The patterns `git for-each-ref` takes for the refs a stack's layers name: a branch, a remote's
+ * branch, a tag, or a full ref name. A commit named by its hash matches none, and never moves.
+ */
+const getLayerPatterns = (names: readonly string[]) =>
+  names.flatMap((name) => {
+    if (name === '' || isOption(name)) {
+      return []
+    }
+
+    const whole = name.startsWith('refs/') ? [name] : []
+
+    return [`refs/heads/${name}`, `refs/remotes/${name}`, `refs/tags/${name}`, ...whole]
+  })
+
+const LIST_REFS = ['for-each-ref', '--format=%(refname) %(objectname)']
+
+const toPairs = (listed: string) =>
+  listed
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => {
+      const [ref = '', sha = ''] = line.split(' ')
+
+      return [ref, sha] as const
+    })
+
+/** Each ref a stack's layers name that git has, with its commit. A chain's branches move apart. */
+const readLayerRefs = async (address: Address, names: readonly string[]) => {
+  const patterns = getLayerPatterns(names)
+
+  return patterns.length === 0
+    ? []
+    : toPairs(await readOrEmpty(address, [...LIST_REFS, ...patterns]))
+}
+
 /** How often the stream asks git where the branch and its base are. */
 const COMMITS_MS = 2000
 
@@ -75,10 +111,15 @@ const hasMoved = (seen: Map<string, string>, read: readonly (readonly [string, s
 }
 
 /**
- * Tells `moved` when the branch head, or the base the link names, resolves to another commit. Each
- * check runs git without stopping the server, and a check still running skips the next.
+ * Tells `moved` when the branch head, the base the link names, or a ref a layer names resolves to
+ * another commit. A chain's lower branch moves without the head, and its layer's diff with it.
+ * Each check runs git without stopping the server, and a check still running skips the next.
  */
-const watchCommits = (address: Address, tell: () => void) => {
+const watchCommits = (
+  address: Address,
+  tell: () => void,
+  layerRefs: () => readonly string[] = () => [],
+) => {
   const refs = watchedRefs(address)
   const seen = new Map<string, string>()
   const kept = { isBusy: false, isStopped: false }
@@ -90,9 +131,12 @@ const watchCommits = (address: Address, tell: () => void) => {
 
     kept.isBusy = true
 
-    const read = await Promise.all(
-      refs.map(async (ref) => [ref, await readRef(address, ref)] as const),
-    )
+    const [branch, layers] = await Promise.all([
+      Promise.all(refs.map(async (ref) => [ref, await readRef(address, ref)] as const)),
+      readLayerRefs(address, layerRefs()),
+    ])
+
+    const read = [...branch, ...layers]
 
     kept.isBusy = false
 
@@ -111,4 +155,4 @@ const watchCommits = (address: Address, tell: () => void) => {
   }
 }
 
-export { readReviewCommits, watchCommits }
+export { getLayerPatterns, LIST_REFS, readReviewCommits, watchCommits }

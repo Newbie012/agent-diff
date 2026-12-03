@@ -5,6 +5,7 @@ import { ThreadOpen, UnknownComment } from "./error.ts"
 import { startingWith } from "./ids.ts"
 import type { BranchReading } from "./branches.ts"
 import { placedAll, type Placed } from "./placing.ts"
+import { inLayers, type InLayer } from "./layered.ts"
 import { isMovedPast, isOpen, louderOf, sectionOf, standOf, type ThreadSection, type ThreadStand } from "../domain/review/index.ts"
 
 export const ASK_LEAD = "About this branch, not about this line."
@@ -47,7 +48,9 @@ export type Thread = {
   readonly settled: boolean
   readonly layers?: ReadonlyArray<number>
   readonly layerAt?: string
+  readonly layerKey?: string
   readonly layerLines?: LayerLines
+  readonly layerOutdated?: boolean
   readonly doing?: ThreadDoing
 }
 
@@ -100,6 +103,7 @@ type Conversation = {
   readonly read: Readonly<Record<string, number>>
   readonly taken: Readonly<Record<string, string>>
   readonly doing: Readonly<Record<string, ThreadDoing>>
+  readonly layered: ReadonlyMap<string, InLayer>
 }
 
 const choicesOf = (entry: StoredAnswer): { readonly choices?: ReadonlyArray<string> } =>
@@ -178,19 +182,7 @@ const factsOf = (gathered: Gathered, conversation: Conversation) => {
   }
 }
 
-type LayerLines = {
-  readonly side: string
-  readonly start: number
-  readonly end: number
-}
-
-const writtenIn = (
-  anchor: { readonly side: string; readonly start: number; readonly end: number },
-  at: string,
-): { readonly layerAt: string; readonly layerLines: LayerLines } => ({
-  layerAt: at,
-  layerLines: { side: anchor.side, start: anchor.start, end: anchor.end },
-})
+type LayerLines = InLayer["layerLines"]
 
 const threadOf = (held: Held, replies: ReadonlyArray<Held>, conversation: Conversation): Thread => {
   const { comment, batch } = held
@@ -223,7 +215,7 @@ const threadOf = (held: Held, replies: ReadonlyArray<Held>, conversation: Conver
     answers: mine.map(answerOf),
     turns,
     settled,
-    ...(comment.anchor.at === undefined ? {} : writtenIn(comment.anchor, comment.anchor.at)),
+    ...conversation.layered.get(comment.id),
     ...(doing === undefined ? {} : { doing }),
   }
 }
@@ -278,6 +270,7 @@ export const list = Effect.fn("Review.Thread.list")(function* (reading: BranchRe
   const roots = batches.flatMap((batch) => batch.comments).filter((comment) => comment.replyTo === undefined)
   const placed = yield* placedAll(worktree, patches, roots.map((comment) => comment.anchor))
   const places = new Map(roots.map((comment, at) => [comment.id, placed[at] ?? { ...comment.anchor, placed: false, outdated: false, reworded: false }]))
+  const layered = yield* inLayers(worktree, roots)
   return threadsIn(batches, {
     answers: yield* store.answers(worktree.path),
     settled: current.settled,
@@ -288,6 +281,7 @@ export const list = Effect.fn("Review.Thread.list")(function* (reading: BranchRe
     read: current.read,
     taken: current.taken ?? {},
     doing: current.doing,
+    layered,
   })
 })
 

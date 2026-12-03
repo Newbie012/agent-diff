@@ -35,6 +35,7 @@ export type Between = {
   readonly parent: string
   readonly from: string
   readonly at: string
+  readonly key?: string
 }
 
 const wholeBetween = Effect.fn("Review.Diff.wholeBetween")(function* (worktree: Worktree, range: Between) {

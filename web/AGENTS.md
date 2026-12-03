@@ -528,6 +528,10 @@ names the layer and its commits (`range-bar.tsx`: "Layer 1.2 Send the email 40de
 refs in its tooltip), and says when that layer's ref moved. The rail's notice says "Layer 2's ref
 moved" from `moved`, ahead of the stale one, and "The stack stops short of the branch" from
 `stackEnd`, each with Reorder. Files mode stays the branch's whole diff, exactly as without layers.
+A chain (PRD 018) is a stack adiff works out again on every read, so its layers' `at` and
+`from` change as the branches move; each layer keeps its `key`, its branch, and a thread belongs to
+the layer whose `key` is its `layerKey` (else the one at its `layerAt`). A chain's `groups` head
+each layer's files in the rail (`LayerFiles` in `review-layer-card.tsx`), in the order adiff gives.
 A comment or a mark made in a ranged layer belongs to it (`src/lib/layer-threads.ts`). A new
 comment is sent with `comment send --layer <address>`, its lines counted in the layer's diff. adiff
 places every thread at the head, so the diff of a ranged layer draws only the threads written in it

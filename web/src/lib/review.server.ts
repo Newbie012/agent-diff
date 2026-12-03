@@ -4,6 +4,7 @@ import { getProgress } from './adiff-progress.server.ts'
 import { getLayers, getThreads } from './adiff.server.ts'
 import type { Address } from './adiff.server.ts'
 import { createCoalesced } from './coalesce.ts'
+import { getLayerPatterns, LIST_REFS } from './review-commits.server.ts'
 import { isJustRead, isStillRead, noteRead, signOf } from './review-folder.server.ts'
 import {
   getReviewFile,
@@ -201,7 +202,7 @@ const getBranchHead = (address: Address) => {
  * names is at, so a base that moves under a kept outline is a move as a new head is. The base is
  * read in the branch's worktree, where `HEAD~3` counts back from the branch, as adiff reads it.
  */
-const getReadCommits = (address: Address) => {
+const getBranchCommits = (address: Address) => {
   if (address.base === undefined || address.base.startsWith('-')) {
     return getBranchHead(address)
   }
@@ -219,8 +220,36 @@ const getReadCommits = (address: Address) => {
   }
 }
 
+/** The refs the kept outline's layers start and end at: a chain's branches, which move apart. */
+const getLayerRefs = (address: Address) => [
+  ...new Set(
+    (outlines.get(outlineKey(address))?.layers ?? []).flatMap((layer) =>
+      layer.range === null ? [] : [layer.range.ref, layer.range.parent],
+    ),
+  ),
+]
+
+const listLayerRefs = (address: Address) => {
+  const patterns = getLayerPatterns(getLayerRefs(address))
+
+  try {
+    return patterns.length === 0
+      ? ''
+      : git(getWorktree(address) ?? address.repo, [...LIST_REFS, ...patterns])
+          .toString()
+          .trim()
+  } catch {
+    return ''
+  }
+}
+
+/** The branch's commits, and each layer ref's, so a lower branch that moves is a move too. */
+const getReadCommits = (address: Address) =>
+  [getBranchCommits(address), listLayerRefs(address)].join('\n')
+
 export {
   getBranchHead,
+  getLayerRefs,
   getReviewOutline,
   keptOutline,
   startOutline,

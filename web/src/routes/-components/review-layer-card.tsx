@@ -234,11 +234,21 @@ const FileRow = ({ path, props }: { path: string; props: FilesProps }) => {
 const LayerFiles = (props: FilesProps) => {
   const isPart = (props.block.layers[props.group.index]?.ticket ?? null) !== null
 
-  const rows = props.group.files.map((path, at) => ({
-    path,
-    folder: getFolder(path),
-    isNewFolder: at === 0 || getFolder(props.group.files[at - 1] ?? '') !== getFolder(path),
-  }))
+  const groups = props.block.layers[props.group.index]?.groups ?? []
+  const groupOf = (path: string) => groups.find((group) => group.files.includes(path))
+
+  const rows = props.group.files.map((path, at) => {
+    const before = props.group.files[at - 1]
+    const group = groupOf(path)
+    const isNewGroup = group !== undefined && (before === undefined || groupOf(before) !== group)
+
+    return {
+      path,
+      folder: getFolder(path),
+      group: isNewGroup ? group : undefined,
+      isNewFolder: at === 0 || isNewGroup || getFolder(before ?? '') !== getFolder(path),
+    }
+  })
 
   return (
     <ul
@@ -247,8 +257,16 @@ const LayerFiles = (props: FilesProps) => {
         isPart ? 'ps-3.5 max-md:ms-3 max-md:me-1' : 'ps-1.5 max-md:mx-1',
       )}
     >
-      {rows.map(({ path, folder, isNewFolder }) => (
+      {rows.map(({ path, folder, group, isNewFolder }) => (
         <div className='contents' key={path}>
+          {group === undefined ? null : (
+            <li
+              className='ps-1.5 pt-2.5 pb-0.5 text-2xs font-medium text-muted-foreground'
+              title={group.note ?? group.title}
+            >
+              <span className='truncate'>{group.title}</span>
+            </li>
+          )}
           {isNewFolder && folder !== '' ? (
             <li
               className='flex items-center gap-1.5 ps-4 pt-2 pb-0.5 font-mono text-2xs text-subtle'

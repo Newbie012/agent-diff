@@ -1,6 +1,6 @@
 import type { Patch } from "../domain/patch/index.ts"
 import type { Between, Moved, ReportedLayer, StackEnd } from "../review/index.ts"
-import { onStack, rangedLayer, type StagedComment, type TuiState, writtenLayer } from "./state.ts"
+import { onStack, rangedLayer, type StagedComment, type TuiState, writtenLayer, writtenUnder } from "./state.ts"
 
 const SHORT = 7
 
@@ -11,20 +11,26 @@ export const rangeSaid = (layer: Pick<ReportedLayer, "from" | "at"> | undefined)
 
 export const writtenIn = (state: TuiState): { readonly range?: Between } => {
   const layer = rangedLayer(state)
-  if (layer?.at === undefined || layer.from === undefined) return {}
-  return { range: { parent: layer.parent ?? "", from: layer.from, at: layer.at } }
+  return rangeOf(layer)
 }
 
-export const heldIn = (state: TuiState): Pick<StagedComment, "layerAt" | "written"> => {
+const rangeOf = (layer: ReportedLayer | undefined): { readonly range?: Between } => {
+  if (layer?.at === undefined || layer.from === undefined) return {}
+  const key = layer.key === undefined ? {} : { key: layer.key }
+  return { range: { parent: layer.parent ?? "", from: layer.from, at: layer.at, ...key } }
+}
+
+export const heldIn = (state: TuiState): Pick<StagedComment, "layerAt" | "layerKey" | "written"> => {
   const layer = rangedLayer(state)
-  return layer?.at === undefined ? {} : { layerAt: layer.at }
+  if (layer?.at === undefined) return {}
+  return { layerAt: layer.at, ...(layer.key === undefined ? {} : { layerKey: layer.key }) }
 }
 
-export const rangeWritten = (state: TuiState, entry: Pick<StagedComment, "layerAt">): { readonly range?: Between } => {
-  const layer = state.layers.find((one) => entry.layerAt !== undefined && one.at === entry.layerAt)
-  if (layer?.at === undefined || layer.from === undefined) return {}
-  return { range: { parent: layer.parent ?? "", from: layer.from, at: layer.at } }
-}
+export const rangeWritten = (
+  state: TuiState,
+  entry: Pick<StagedComment, "layerAt" | "layerKey">,
+): { readonly range?: Between } =>
+  rangeOf(state.layers.find((one) => entry.layerAt !== undefined && one.at !== undefined && writtenUnder(one, entry)))
 
 export const isRanged = (layer: Pick<ReportedLayer, "from" | "at"> | undefined): boolean => rangeSaid(layer).length > 0
 

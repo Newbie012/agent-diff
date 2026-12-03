@@ -112,6 +112,7 @@ const draftSchema = v.object({
   wroteBy: v.picklist(['reviewer', 'agent']),
   /** The commit a stacked layer ended at when the note was held in it. */
   layerAt: v.optional(v.string()),
+  layerKey: v.optional(v.string()),
   /** The side and lines the note was held on in that layer's own diff. */
   layerLines: v.optional(
     v.object({ side: v.picklist(['old', 'new']), start: v.number(), end: v.number() }),

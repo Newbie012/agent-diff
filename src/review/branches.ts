@@ -4,7 +4,7 @@ import { parsePatches, type Patch } from "../domain/patch/index.ts"
 import { AT_ONCE, Git, type Worktree } from "../service/git/index.ts"
 import { Store, type StoredLayers } from "../service/store/index.ts"
 import { BranchMoved, UnknownBase, UnknownBranch, UnknownWorktree } from "./error.ts"
-import { bottomIn, isStacked, movedIn } from "./stack.ts"
+import { bottomIn, following, isStacked, movedIn } from "./stack.ts"
 import { topLevelOf } from "./tickets.ts"
 
 export const realOf = (worktree: string): Effect.Effect<string, UnknownWorktree> =>
@@ -157,7 +157,7 @@ export const reading = Effect.fn("Review.Branch.reading")(function* (
 
 const staleNow = Effect.fn("Review.Branch.staleNow")(function* (worktree: Worktree, layers: StoredLayers) {
   if (!isStacked(layers.layers)) return layers.head !== worktree.head
-  return (yield* movedIn(worktree, layers)).length > 0
+  return (yield* movedIn(worktree, yield* following(worktree, layers))).length > 0
 })
 
 const waitingOn = Effect.fn("Review.Branch.waitingOn")(function* (worktree: Worktree) {
