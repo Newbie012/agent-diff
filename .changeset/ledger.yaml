@@ -745,6 +745,10 @@
   dir: ""
   intents:
     - a-comment-follows-its-moved-file
+"@eliya-oss/agent-diff@0.1.0-alpha.252":
+  dir: ""
+  intents:
+    - a-file-is-compared-only-with-its-own-versions
 "@eliya-oss/agent-diff@0.1.0-alpha.26":
   dir: ""
   intents:

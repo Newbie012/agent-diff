@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.252
+
+### Fixed
+
+- **Layers** — a partly read file is no longer listed as changed since read from another file that happens to share one of its blocks, such as a closing `});`. A version read counts only when git's rename detection pairs it with the file.
+
 ## 0.1.0-alpha.251
 
 ### Fixed
