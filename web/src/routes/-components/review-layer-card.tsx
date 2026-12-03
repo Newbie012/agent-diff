@@ -218,7 +218,7 @@ const FileRow = ({ path, props }: { path: string; props: FilesProps }) => {
           <Check aria-hidden className='size-3 shrink-0 text-success' strokeWidth={3} />
         ) : null}
         {since === undefined ? null : <SinceMark since={since} />}
-        <NewBlocks partly={partly} />
+        <NewBlocks partly={partly} since={since} />
         {isRead || since !== undefined || partly !== undefined ? null : (
           <RowSize file={file} part={layer?.parts.find((one) => one.path === path)} />
         )}

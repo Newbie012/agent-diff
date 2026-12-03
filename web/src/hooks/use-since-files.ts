@@ -7,7 +7,7 @@ import { withReadBlocks } from '@/lib/read-blocks'
 import { setSinceMode } from '@/lib/review-prefs-store'
 import type { SinceMode } from '@/lib/review-prefs-store'
 import { loadSinceFile } from '@/lib/review-read.functions'
-import { isChangedIn } from '@/lib/since-review'
+import { getMechanicalKinds, isChangedIn } from '@/lib/since-review'
 import type { RenderedReviewFile, ReviewLayer, ReviewOutline, SinceReview } from '@/lib/view-types'
 
 interface SinceInput {
@@ -142,6 +142,14 @@ const useSinceFiles = ({
 }
 
 /**
+ * A partly read file opens on its full diff, which its new-block count is about, unless every
+ * change since the version read is a rename or an import: then the change since shows only those.
+ */
+const opensOnBlocks = (layer: ReviewLayer, path: string) =>
+  layer.partly.some((one) => one.path === path) &&
+  getMechanicalKinds(layer.since.find((one) => one.path === path)) === null
+
+/**
  * The files a stacked layer shows: its own diff's, each with its rows once in, over the branch's.
  * A file only the layer changes joins them. Each has its blob at the layer's ref, which a mark in
  * the layer is made on.
@@ -228,7 +236,7 @@ export const useShownFiles = (
     selected,
     layer,
     current: isRanged ? stacked.fileFor(selected) : branchPicked,
-    opensFull: (path) => isRanged && open.partly.some((one) => one.path === path),
+    opensFull: (path) => isRanged && opensOnBlocks(open, path),
   })
 
   const branchFiles = outline.files.map((file) =>
