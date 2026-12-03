@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 
 import { ask } from './tsserver.server.ts'
-import type { Position } from './tsserver.server.ts'
+import type { Asked } from './tsserver.server.ts'
 
 const tagSchema = v.object({
   name: v.string(),
@@ -29,7 +29,7 @@ const definitionSchema = v.array(
 const toText = (parts: string | { text: string }[]) =>
   typeof parts === 'string' ? parts : parts.map((part) => part.text).join('')
 
-const getQuickInfo = async (worktree: string, at: Position) => {
+const getQuickInfo = async (worktree: string, at: Asked) => {
   const parsed = v.safeParse(quickInfoSchema, await ask(worktree, 'quickinfo', at))
 
   if (!parsed.success) {
@@ -46,7 +46,7 @@ const getQuickInfo = async (worktree: string, at: Position) => {
   }
 }
 
-const getDefinition = async (worktree: string, at: Position) => {
+const getDefinition = async (worktree: string, at: Asked) => {
   const parsed = v.safeParse(definitionSchema, await ask(worktree, 'definition', at))
   const [first] = parsed.success ? parsed.output : []
 

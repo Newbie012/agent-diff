@@ -5,7 +5,9 @@ import { readHead } from './git-head.server.ts'
 import { highlightTypeScript } from './highlight.server.ts'
 import { getDefinition, getQuickInfo } from './quick-info.server.ts'
 import { findReviewAddress } from './review-link.server.ts'
-import type { Position } from './tsserver.server.ts'
+import { copyOf, findShown, sourceOf } from './shown-version.server.ts'
+import type { Shown } from './shown-version.server.ts'
+import type { Asked } from './tsserver.server.ts'
 import { isTypedPath } from './type-hover.ts'
 import type { TypeHover, TypeHoverRequest } from './type-hover.ts'
 import { getWorktree } from './worktree.server.ts'
@@ -89,7 +91,7 @@ const dedent = (lines: string[]) => {
   return lines.map((line) => line.slice(indent))
 }
 
-const readDeclaration = (info: QuickInfo, found: Definition) => {
+const readDeclaration = (info: QuickInfo, found: Definition, shown: Shown) => {
   const context = found?.context ?? null
 
   if (!DECLARED.has(info.kind) || found === null || context === null) {
@@ -99,20 +101,24 @@ const readDeclaration = (info: QuickInfo, found: Definition) => {
   try {
     const { from, to } = context
 
-    const lines = readFileSync(found.file, 'utf8')
+    const lines = readFileSync(sourceOf(found.file, shown), 'utf8')
       .split('\n')
       .slice(from - 1, to)
 
-    const shown = lines.length > SOURCE_LINES ? [...lines.slice(0, SOURCE_LINES), '  …'] : lines
+    const kept = lines.length > SOURCE_LINES ? [...lines.slice(0, SOURCE_LINES), '  …'] : lines
 
-    return lines.length === 0 ? null : dedent(shown).join('\n')
+    return lines.length === 0 ? null : dedent(kept).join('\n')
   } catch {
     return null
   }
 }
 
-const toHover = (root: string, info: QuickInfo, found: Definition): TypeHover => {
-  const display = readDeclaration(info, found) ?? info.display
+const toHover = (
+  root: string,
+  info: QuickInfo,
+  { found, shown }: { found: Definition; shown: Shown },
+): TypeHover => {
+  const display = readDeclaration(info, found, shown) ?? info.display
 
   return {
     display,
@@ -123,7 +129,7 @@ const toHover = (root: string, info: QuickInfo, found: Definition): TypeHover =>
   }
 }
 
-const lookUp = async (root: string, at: Position) => {
+const lookUp = async (root: string, at: Asked, shown: Shown) => {
   const info = await getQuickInfo(root, at)
 
   if (info === null || info.display === '') {
@@ -132,10 +138,12 @@ const lookUp = async (root: string, at: Position) => {
 
   const found = await getDefinition(root, at)
 
-  const shown =
-    info.kind === 'alias' && found !== null ? ((await getQuickInfo(root, found)) ?? info) : info
+  const said =
+    info.kind === 'alias' && found !== null
+      ? ((await getQuickInfo(root, { ...found, from: copyOf(found.file, shown) })) ?? info)
+      : info
 
-  return toHover(root, shown, found)
+  return toHover(root, said, { found, shown })
 }
 
 const forget = async (key: string, lookup: Promise<TypeHover | null>) => {
@@ -195,12 +203,21 @@ const findHover = async (request: TypeHoverRequest) => {
   }
 
   const { root, file } = found
-  const stamp = [await getHead(root), statSync(file).mtimeMs].join('|')
+  const shown = await findShown(root, file, request.blob)
+  const version = shown === null ? statSync(file).mtimeMs : request.blob
+  const stamp = [await getHead(root), version].join('|')
   const key = [root, stamp, request.path, request.line, request.column].join('|')
 
   const lookup =
     hovers.get(key) ??
-    keep(key, lookUp(root, { file, line: request.line, offset: request.column + 1 }))
+    keep(
+      key,
+      lookUp(
+        root,
+        { file, line: request.line, offset: request.column + 1, from: copyOf(file, shown) },
+        shown,
+      ),
+    )
 
   return { lookup }
 }

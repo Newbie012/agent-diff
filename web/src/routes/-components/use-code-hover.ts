@@ -27,7 +27,14 @@ const findCode = (event: MouseEvent, file: RenderedReviewFile) => {
 const useCodeHover = ({ place, branch, file }: CodeHoverInput) => {
   const hover = useTypeHover((at, signal) =>
     loadTypeHover({
-      data: { place, branch, path: file?.path ?? '', line: at.line, column: at.column },
+      data: {
+        place,
+        branch,
+        path: file?.path ?? '',
+        line: at.line,
+        column: at.column,
+        blob: file?.blob ?? '',
+      },
       signal,
     }),
   )
