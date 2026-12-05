@@ -3,7 +3,14 @@ import { TestDriver } from "./index.ts"
 
 const five = ["const keep = 0", "const first = 1", "const second = 2", "const third = 3", "const fourth = 4"]
 
-const renamed = ["const keep = 0", "const renamedFirst = 1", "const second = 2", "const third = 3", "const fourth = 4"]
+const replacedByTwo = [
+  "const keep = 0",
+  "type SomethingElseEntirely = string",
+  "type AnotherThingAltogether = number",
+  "const second = 2",
+  "const third = 3",
+  "const fourth = 4",
+]
 
 const files = [{ path: "src/api.ts", before: ["const keep = 0"], after: five }]
 
@@ -14,7 +21,7 @@ const movedPast = async (driver: TestDriver): Promise<void> => {
   await driver.screen.writeComment("why second")
   await driver.screen.pressKeys(["k"])
   await driver.screen.writeComment("why first")
-  await driver.branch.changeAndCommit(branch, "src/api.ts", renamed, "rename first")
+  await driver.branch.changeAndCommit(branch, "src/api.ts", replacedByTwo, "first replaced by two types")
   await driver.screen.pressKeys(["r"])
 }
 
@@ -50,7 +57,7 @@ describe("when the reviewer marks a file whose open threads include one the bran
     const frame = await driver.screen.getFrame()
     expect(frame).toContain("src/api.ts still holds 2 open threads")
     expect(frame).toContain("why first · not in the diff")
-    expect(frame).toContain("why second · line 3")
+    expect(frame).toContain("why second · line 4")
     expect(frame).toContain("Settle them and mark the file read")
   })
 })

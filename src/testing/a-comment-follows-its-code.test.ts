@@ -120,20 +120,83 @@ describe("when the agent edits the line a comment was written against", () => {
   })
 })
 
-describe("when the agent rewrites the line a comment was written against", () => {
-  test("then no comment is drawn against the line that took its place", async () => {
+const titled = [
+  'describe("when the reviewer opens a branch", () => {',
+  '  test("then it works", async () => {',
+  "    expect(opened).toBe(true)",
+  "  })",
+  "})",
+]
+
+const onTheTitle = scenario({
+  name: "a review with a comment on a test title the agent then rewrites",
+  world: {
+    branch: { files: [{ path: "src/api.test.ts", before: [titled[0] ?? ""], after: titled }] },
+  },
+  steps: [openTheBranch(), goDownALine(), leaveAComment("name what the pane shows")],
+})
+
+describe("when the agent rewrites the test title a comment was written against", () => {
+  test("then the comment shows under the new test title", async () => {
+    // ARRANGE
+    await using review = await reviewing(onTheTitle)
+    await review.andThen(
+      theAgentRewrites({
+        file: "src/api.test.ts",
+        lines: titled.map((line) =>
+          line.includes("then it works") ? '  test("then the files pane lists the changed file", async () => {' : line,
+        ),
+        message: "the title names the pane",
+      }),
+      readTheBranchAgain(),
+    )
+
+    // ACT
+    const seen = await review.sees()
+
+    // ASSERT
+    const rows = await seen.diff()
+    expect(under(rows, "then the files pane lists the changed file")).toBe("name what the pane shows")
+  })
+})
+
+describe("when the agent edits a commented line and adds a line above it in one change", () => {
+  test("then the comment shows under the edited line, not under the added line", async () => {
     // ARRANGE
     await using review = await afterTheAgent(
       [
-        "const added = 9",
         "const keep = 0",
-        "const renamedFirst = 1",
-        "const second = 2",
+        "const first = 1",
+        "type SomethingElseEntirely = string",
+        "const second = 22",
         "const third = 3",
         "const fourth = 4",
       ],
-      "a line rewritten",
+      "a line added and the next edited",
     )
+
+    // ACT
+    const seen = await review.sees()
+
+    // ASSERT
+    const rows = await seen.diff()
+    expect(under(rows, "const second = 22")).toBe("why second")
+  })
+})
+
+const replacedByTwo = [
+  "const keep = 0",
+  "type SomethingElseEntirely = string",
+  "type AnotherThingAltogether = number",
+  "const second = 2",
+  "const third = 3",
+  "const fourth = 4",
+]
+
+describe("when the agent replaces a commented line with two lines unlike it", () => {
+  test("then no comment is drawn against the lines that took the commented line's place", async () => {
+    // ARRANGE
+    await using review = await afterTheAgent(["const added = 9", ...replacedByTwo], "a line replaced by two")
 
     // ACT
     const seen = await review.sees()
@@ -145,10 +208,7 @@ describe("when the agent rewrites the line a comment was written against", () =>
 
   test("then the review panel says the comment is not in the diff", async () => {
     // ARRANGE
-    await using review = await afterTheAgent(
-      ["const keep = 0", "const renamedFirst = 1", "const second = 2", "const third = 3", "const fourth = 4"],
-      "a line rewritten",
-    )
+    await using review = await afterTheAgent(replacedByTwo, "a line replaced by two")
 
     // ACT
     await review.andThen(moveToTheOtherPane(), goDownALine(), openWhatTheBranchMovedPast())

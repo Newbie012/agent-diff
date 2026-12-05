@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-09-03
+- **Last updated:** 2026-12-05
 
 ## Problem Statement
 
@@ -79,18 +79,26 @@ Reading the diff from git ([PRD 001](001-branch-discovery.md)); drawing it
   [outdated](CONTEXT.md#outdated). Nothing is rewritten in the store: what the reviewer wrote is a
   record, and where it sits is read from the diff in hand.
 - **A comment whose lines were changed or deleted is outdated, and sits where the change is.** The
-  thread is placed at the start of the lines that replaced its code, or on the line after a
-  deletion, and `comment list` reports `outdated: true` with the snippet it was written on. It is
+  thread is placed on the line that took its line's place, at the start of the lines that replaced
+  its code when no single line did, or on the line after a deletion, and `comment list` reports
+  `outdated: true` with the snippet it was written on. It is
   never placed on a line elsewhere that merely reads the same: a comment on a check deleted from one
   method was once reported on a near-identical line in the method below, which put the reviewer's
   point on code it was never about.
-- **The terminal draws an outdated thread only on a line that is still recognisably its line.** A
-  line the agent edited, at most one character changed per four and only where the snippet's first
-  line carries eight characters or more, still takes its comment in the diff, marked outdated, and
-  the review panel quotes the code it was written on. Asking for `seed: (driver, network)` to become
-  `seed: ({ driver, network })` is the whole point of a review. Any other outdated thread is listed
-  with the comments the branch moved past, with its old code quoted, rather than drawn against code
-  it was never about.
+- **A line replaced one for one keeps its comment.** When git's diff shows a run of lines replaced
+  by the same number of lines, each old line became the new line at the same place in the run, and a
+  comment on it moves there, marked outdated, with the review panel quoting the code it was written
+  on. A test whose title the agent rewrote still carries the comment that asked for the new title.
+  The size of the edit does not matter: the diff already says which line took its place. A line the
+  agent put back to what the base holds is no longer a change in the branch's diff, so its thread is
+  listed with the comments the branch moved past.
+- **A line replaced by more or fewer lines keeps its comment only where one of them still reads
+  like it.** adiff looks among the lines that replaced the run, and nowhere else, for the commented
+  line as written, or with at most one character changed per four where the line carries eight
+  characters or more. Asking for `seed: (driver, network)` to become `seed: ({ driver, network })`
+  is the whole point of a review, and the comment stays on that line when the agent also adds a line
+  above it. An outdated thread with no such line is listed with the comments the branch moved past,
+  with its old code quoted.
 - **An anchor whose version is lost is looked for only inside its own scope.** A comment written
   before adiff kept versions, whose contents git no longer holds, falls back to the snippet: the
   exact run, then its first line, then a near match, each only among the lines in the same enclosing
@@ -141,8 +149,13 @@ Behaviors that must be covered:
 - Two comments in one file, with lines added above one and between them, are each drawn against the
   code they were written against.
 - A comment on a line the agent edited by a few characters is drawn against the edited line.
-- A comment whose line the agent rewrote outright is drawn against no line, and the review panel
-  says it is not in the diff.
+- A comment on a test title the agent rewrote is drawn against the new title.
+- A comment on a line the agent edited, with a new line added above it in the same change, is drawn
+  against the edited line.
+- A comment on a line the agent put back to what the base holds is listed with the comments the
+  branch moved past.
+- A comment whose line the agent replaced with two lines unlike it is drawn against no line, and the
+  review panel says it is not in the diff.
 - A comment shifted by lines added above it is listed at its new line and not outdated.
 - A comment whose lines were deleted is listed where they were, outdated, with its snippet, and
   never on a near-identical line in another method.
