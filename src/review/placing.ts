@@ -3,6 +3,7 @@ import {
   followed,
   foundInScope,
   isNear,
+  lineOn,
   parsePatches,
   WHOLE_FILE,
   type Patch,
@@ -96,6 +97,7 @@ type Read = {
   readonly nows: ReadonlyMap<string, Now>
   readonly written: ReadonlyMap<string, Option.Option<string>>
   readonly diffs: ReadonlyMap<string, Patch | undefined>
+  readonly shown: ReadonlyMap<string, Patch>
 }
 
 const nowFor = (anchor: Anchored, read: Read): Option.Option<Now> => {
@@ -106,16 +108,26 @@ const nowFor = (anchor: Anchored, read: Read): Option.Option<Now> => {
 const placedWithout = (anchor: Anchored, now: Now): Placed =>
   anchor.snippet.trim().length === 0 ? standing(anchor) : searched(anchor, now)
 
-const placedThrough = (anchor: Anchored, now: Now, diff: Patch): Placed => {
-  const moved = followed(diff, anchor, now.lines.length)
-  return { ...moved, placed: true, reworded: moved.outdated && rewordedAt(anchor, now.lines, moved.start, moved.end) }
+const changesLine = (shown: Patch | undefined, side: Side, start: number, end: number): boolean =>
+  shown === undefined ||
+  shown.rows.some(
+    (row) =>
+      row.kind !== "context" &&
+      Option.match(lineOn(row, side), { onNone: () => false, onSome: (line) => line >= start && line <= end }),
+  )
+
+const placedThrough = (anchor: Anchored, now: Now, diff: Patch, shown?: Patch): Placed => {
+  const moved = followed(diff, anchor, now.lines)
+  const paired = moved.paired && changesLine(shown, anchor.side, moved.start, moved.end)
+  const reworded = moved.outdated && (paired || rewordedAt(anchor, now.lines, moved.start, moved.end))
+  return { start: moved.start, end: moved.end, outdated: moved.outdated, placed: true, reworded }
 }
 
 const placedFrom = (anchor: Anchored, now: Now, was: string, read: Read): Placed => {
   const version = Option.getOrElse(now.version, () => was)
   if (was === version) return standing(anchor)
   const diff = read.diffs.get(pairOf(was, version))
-  return diff === undefined ? standing(anchor) : placedThrough(anchor, now, diff)
+  return diff === undefined ? standing(anchor) : placedThrough(anchor, now, diff, read.shown.get(anchor.path))
 }
 
 const placeOne = (anchor: Anchored, read: Read): Placed => {
@@ -150,7 +162,7 @@ const writtenOf = Effect.fn("Review.Placing.writtenOf")(function* (worktree: Wor
   return new Map(yield* Effect.forEach(names, keptOne, { concurrency: 8 }))
 })
 
-const pairsOf = (shown: ReadonlyArray<Anchored>, read: Omit<Read, "diffs">) =>
+const pairsOf = (shown: ReadonlyArray<Anchored>, read: Pick<Read, "nows" | "written">) =>
   shown.flatMap((anchor) => {
     const was = read.written.get(writtenName(anchor)) ?? Option.none()
     const now = read.nows.get(keyOf(anchor))?.version ?? Option.none()
@@ -179,7 +191,7 @@ export const placedAll = Effect.fn("Review.Placing.placedAll")(function* (
   const nows = yield* nowsOf(worktree, byPath, shown)
   const written = yield* writtenOf(worktree, shown)
   const diffs = yield* diffsOf(worktree, pairsOf(shown, { nows, written }))
-  const read: Read = { nows, written, diffs }
+  const read: Read = { nows, written, diffs, shown: byPath }
   return anchors.map((anchor) => (byPath.has(anchor.path) ? placeOne(anchor, read) : unplaced(anchor)))
 })
 
