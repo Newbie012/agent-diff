@@ -753,6 +753,12 @@
   dir: ""
   intents:
     - a-line-replaced-one-for-one-keeps-its-comment
+"@eliya-oss/agent-diff@0.1.0-alpha.254":
+  dir: ""
+  intents:
+    - a-comment-box-keeps-up-with-typing
+    - a-reply-box-closes-as-the-reply-shows
+    - a-review-reloads-without-reading-again
 "@eliya-oss/agent-diff@0.1.0-alpha.26":
   dir: ""
   intents:
