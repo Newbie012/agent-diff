@@ -66,7 +66,10 @@ keep there. Every git the page runs, and the adiff it starts, gets `GIT_OPTIONAL
 (`git-env.server.ts`), so polling `git status` never holds index.lock while an agent commits. Every file is drawn from that one patch, cached by a
 fingerprint of its rows, so the first file is in the outline and its neighbours are prefetched when
 the browser is idle. A review whose outline the server already holds carries it in the page, so a
-warm review draws with the page itself.
+warm review draws with the page itself. The page then asks for a fresh outline, and the server
+answers it with the one it holds while nothing that outline was read from has moved: adiff's files,
+the worktree, the branch head, the layers' refs and the merge base (`isKeptCurrent` in
+`review.server.ts`). Reloading a review nothing changed in reads nothing again.
 
 Live updates: the page keeps an event stream open (`/review/events`). adiff's `serve`
 watch sends `changed` with `what` changed, from any process: `comments` (a comment or an answer),

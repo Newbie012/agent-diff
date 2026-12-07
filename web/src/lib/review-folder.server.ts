@@ -106,28 +106,14 @@ const signOf = (address: Address, head: string) => {
   ].join('\n')
 }
 
-/** How long a whole read answers the next request for a fresh one, when nothing moved since. */
-const JUST_READ_MS = 2000
-
-const justRead = new Map<string, { sign: string; at: number }>()
+const signsRead = new Map<string, { sign: string }>()
 
 const noteRead = (key: string, sign: string) => {
-  justRead.set(key, { sign, at: Date.now() })
-}
-
-/**
- * A page that opens asks for the outline it can have at once, then for a fresh one. When the first
- * had to be read, the second would read the same thing again, seconds of adiff on a large branch,
- * so a whole read that has just ended answers it while the head and adiff's files are as they were.
- */
-const isJustRead = (key: string, sign: string) => {
-  const read = justRead.get(key)
-
-  return read !== undefined && Date.now() - read.at < JUST_READ_MS && read.sign === sign
+  signsRead.set(key, { sign })
 }
 
 /** Nothing the outline was read from has moved since: the head, adiff's files and the worktree. */
-const isStillRead = (key: string, sign: string) => justRead.get(key)?.sign === sign
+const isStillRead = (key: string, sign: string) => signsRead.get(key)?.sign === sign
 
 /** Tells `onChange` what changed in the review, as adiff's watch names it, until the watch is lost. */
 const watchReview = (
@@ -135,13 +121,4 @@ const watchReview = (
   handlers: { onChange: (what: string[]) => void; onLost: () => void },
 ) => watch(['--repo', address.repo, '--branch', address.branch], handlers)
 
-export {
-  getAdiffRoot,
-  getReviewFolder,
-  getReviewKey,
-  isJustRead,
-  isStillRead,
-  noteRead,
-  signOf,
-  watchReview,
-}
+export { getAdiffRoot, getReviewFolder, getReviewKey, isStillRead, noteRead, signOf, watchReview }

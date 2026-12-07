@@ -4,8 +4,8 @@ import { getProgress } from './adiff-progress.server.ts'
 import { getLayers, getThreads } from './adiff.server.ts'
 import type { Address } from './adiff.server.ts'
 import { createCoalesced } from './coalesce.ts'
-import { getLayerPatterns, LIST_REFS } from './review-commits.server.ts'
-import { isJustRead, isStillRead, noteRead, signOf } from './review-folder.server.ts'
+import { getLayerPatterns, LIST_REFS, readReviewCommits } from './review-commits.server.ts'
+import { isStillRead, noteRead, signOf } from './review-folder.server.ts'
 import {
   getReviewFile,
   keepReviews,
@@ -128,19 +128,35 @@ const readOutline = (address: Address, { isWhole = true, isFresh = true } = {}) 
   return isFresh ? read() : read.current()
 }
 
-const getReviewOutline = (
+/** A commit git gives that is not the one the outline was read at. An unknown one never moved. */
+const isOther = (now: string, read: string) => now !== '' && read !== '' && !now.startsWith(read)
+
+/**
+ * The kept outline still answers a fresh ask while nothing it was read from has moved: adiff's
+ * files, the worktree, the branch head and the layers' refs, and where the branch meets its base,
+ * which moves when the branch it is stacked on does.
+ */
+const isKeptCurrent = async (address: Address, kept: ReviewOutline) => {
+  if (!isStillRead(outlineKey(address), signOf(address, getReadCommits(address)))) {
+    return false
+  }
+
+  const now = await readReviewCommits(address, kept.base.label ?? '')
+
+  return !isOther(now.head, kept.head.sha) && !isOther(now.base, kept.base.sha)
+}
+
+const getReviewOutline = async (
   address: Address,
   { isFresh, isWhole }: { isFresh: boolean; isWhole: boolean },
 ): Promise<ReviewOutline> => {
   const kept = outlines.get(outlineKey(address))
 
-  const isKeptEnough =
-    !isFresh ||
-    (isWhole && isJustRead(outlineKey(address), signOf(address, getReadCommits(address))))
+  if (kept !== undefined && (!isFresh || (isWhole && (await isKeptCurrent(address, kept))))) {
+    return kept
+  }
 
-  return isKeptEnough && kept !== undefined
-    ? Promise.resolve(kept)
-    : readOutline(address, { isWhole, isFresh })
+  return readOutline(address, { isWhole, isFresh })
 }
 
 const startOutline = (address: Address) => {

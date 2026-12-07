@@ -94,6 +94,9 @@ everything it tells an agent to run is an adiff command.
   while shown, it asks git for the branch head and the merge base. When either differs from the
   ones the outline on screen was read at, it reads the whole review again, so a move the stream
   missed reaches the reviewer anyway.
+- **Reloading a review that nothing changed in reads nothing again.** A fresh ask for the outline
+  is answered from the one the server holds while adiff's files, the worktree, the branch head, the
+  layers' refs and the merge base are all as they were when it was read.
 - **A file never shows rows of another version quietly.** While the rows on screen are of an older
   version than the review's, the file's header says "Reading the new version…", and the page asks
   for the new rows again with a growing wait until they come. After three failed reads the header
