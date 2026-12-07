@@ -181,10 +181,12 @@ const SheetFoot = ({
               onReply(false)
             }}
             onSubmit={async (body) => {
+              onReply(false)
+
               const isSent = await props.actions.handleReply(root, body)
 
-              if (isSent) {
-                onReply(false)
+              if (!isSent) {
+                onReply(true)
               }
 
               return isSent

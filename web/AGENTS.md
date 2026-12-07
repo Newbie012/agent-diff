@@ -689,7 +689,9 @@ typed is kept outside the comment box (`src/lib/draft-store.ts`, also in `sessio
 and lines for a new comment, per thread for a reply, per entry in the review panel, so a box drawn
 again comes back with its text and the focus. Cancelling a new comment drops its text. Sending keeps
 the text in the box and in the kept draft until adiff has the comment, so a send that fails leaves
-it there to send again; the box stays open while it sends, its send button off. Reword on a held
+it there to send again; the box stays open while it sends, its send button off. A reply's box
+closes as its reply shows, since the card already holds the text, and opens again with the text
+when adiff turns the reply down. Reword on a held
 note starts from the note's text. The picked lines follow their rows by line (`new:12`, or `old:40`
 for a row with no new line; `use-line-selection.ts`), so rows added above them never move the pick
 or the comment it makes. A new comment sends the first and last picked rows (`comment send --from
