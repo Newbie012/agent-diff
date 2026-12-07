@@ -66,7 +66,10 @@ keep there. Every git the page runs, and the adiff it starts, gets `GIT_OPTIONAL
 (`git-env.server.ts`), so polling `git status` never holds index.lock while an agent commits. Every file is drawn from that one patch, cached by a
 fingerprint of its rows, so the first file is in the outline and its neighbours are prefetched when
 the browser is idle. A review whose outline the server already holds carries it in the page, so a
-warm review draws with the page itself.
+warm review draws with the page itself. The page then asks for a fresh outline, and the server
+answers it with the one it holds while nothing that outline was read from has moved: adiff's files,
+the worktree, the branch head, the layers' refs and the merge base (`isKeptCurrent` in
+`review.server.ts`). Reloading a review nothing changed in reads nothing again.
 
 Live updates: the page keeps an event stream open (`/review/events`). adiff's `serve`
 watch sends `changed` with `what` changed, from any process: `comments` (a comment or an answer),
@@ -689,7 +692,9 @@ typed is kept outside the comment box (`src/lib/draft-store.ts`, also in `sessio
 and lines for a new comment, per thread for a reply, per entry in the review panel, so a box drawn
 again comes back with its text and the focus. Cancelling a new comment drops its text. Sending keeps
 the text in the box and in the kept draft until adiff has the comment, so a send that fails leaves
-it there to send again; the box stays open while it sends, its send button off. Reword on a held
+it there to send again; the box stays open while it sends, its send button off. A reply's box
+closes as its reply shows, since the card already holds the text, and opens again with the text
+when adiff turns the reply down. Reword on a held
 note starts from the note's text. The picked lines follow their rows by line (`new:12`, or `old:40`
 for a row with no new line; `use-line-selection.ts`), so rows added above them never move the pick
 or the comment it makes. A new comment sends the first and last picked rows (`comment send --from
@@ -699,7 +704,10 @@ On a phone the new comment is a card above the keyboard: a "Line 5" chip, the fi
 button, the text and a round send button (`look='phone'` on `CommentForm`). Closed, it slides away
 over 220ms (`useLeaving`) and takes taps until it is gone, so the second tap of a double tap on
 Send never picks a line under it. On a wide screen the box makes room and comes in, and leaves the
-same way. A comment or an answer keeps its single line breaks when drawn (`remark-breaks`).
+same way. A comment or an answer keeps its single line breaks when drawn (`remark-breaks`). A
+comment box grows with its text through CSS `field-sizing: content`, and sets its own height only
+in a browser without it: setting it by hand lays out the whole diff around the box on every key,
+which made typing on a 1,000-line file lag on a slow machine.
 
 ## Pasting text
 

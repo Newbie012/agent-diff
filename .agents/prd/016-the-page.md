@@ -94,6 +94,9 @@ everything it tells an agent to run is an adiff command.
   while shown, it asks git for the branch head and the merge base. When either differs from the
   ones the outline on screen was read at, it reads the whole review again, so a move the stream
   missed reaches the reviewer anyway.
+- **Reloading a review that nothing changed in reads nothing again.** A fresh ask for the outline
+  is answered from the one the server holds while adiff's files, the worktree, the branch head, the
+  layers' refs and the merge base are all as they were when it was read.
 - **A file never shows rows of another version quietly.** While the rows on screen are of an older
   version than the review's, the file's header says "Reading the new version…", and the page asks
   for the new rows again with a growing wait until they come. After three failed reads the header
@@ -168,7 +171,8 @@ everything it tells an agent to run is an adiff command.
   says why in a reviewer's words, not in the advice adiff gives an agent: a file that left the
   diff, lines no longer in it, a base adiff cannot find, a comment that is gone. The box a
   comment or a reply was typed in keeps its text until `comment send` or `comment reply` answers,
-  and keeps it when adiff turns the write down, so nothing typed is lost. On a phone, what adiff
+  and keeps it when adiff turns the write down, so nothing typed is lost. A reply's box closes as
+  the reply shows, and opens again with its text when adiff turns the reply down. On a phone, what adiff
   turned down shows on whichever screen is open.
 - **The page names a layer by its address.** A mark in one layer sends `file review --layer` the
   layer's `address` from `layers show` (`3`, or `2.2` for a sublayer), never its place in the list.

@@ -25,7 +25,17 @@ interface CommentFormProps {
 
 const MAX_TEXT_HEIGHT = 176
 
+/**
+ * Where the browser sizes a box to its text (`field-sizing`), it does so only when the text needs
+ * it. Setting the height by hand lays out the whole diff around the box on every key.
+ */
+const isSizedByBrowser = () => typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content')
+
 const fitHeight = (node: HTMLTextAreaElement) => {
+  if (isSizedByBrowser()) {
+    return
+  }
+
   node.style.height = 'auto'
   node.style.height = `${String(Math.min(node.scrollHeight, MAX_TEXT_HEIGHT))}px`
 }
@@ -38,11 +48,11 @@ const focusAtEnd = (node: HTMLTextAreaElement) => {
 const LOOKS = {
   card: {
     form: 'grid cursor-text gap-2 rounded-xl border border-border bg-composer px-3 pt-2.5 pb-2 transition-colors duration-150 ease-out focus-within:border-muted-foreground hover:border-subtle',
-    text: 'max-h-44 min-h-6 resize-none overflow-y-auto bg-transparent text-sm/6 text-foreground outline-none placeholder:text-subtle',
+    text: 'field-sizing-content max-h-44 min-h-6 resize-none overflow-y-auto bg-transparent text-sm/6 text-foreground outline-none placeholder:text-subtle',
   },
   phone: {
     form: 'flex cursor-text flex-wrap items-end gap-1',
-    text: 'max-h-44 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent pb-2.5 text-base text-foreground outline-none placeholder:text-subtle',
+    text: 'field-sizing-content max-h-44 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent pb-2.5 text-base text-foreground outline-none placeholder:text-subtle',
   },
 } as const
 
