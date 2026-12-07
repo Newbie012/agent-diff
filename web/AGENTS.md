@@ -701,7 +701,10 @@ On a phone the new comment is a card above the keyboard: a "Line 5" chip, the fi
 button, the text and a round send button (`look='phone'` on `CommentForm`). Closed, it slides away
 over 220ms (`useLeaving`) and takes taps until it is gone, so the second tap of a double tap on
 Send never picks a line under it. On a wide screen the box makes room and comes in, and leaves the
-same way. A comment or an answer keeps its single line breaks when drawn (`remark-breaks`).
+same way. A comment or an answer keeps its single line breaks when drawn (`remark-breaks`). A
+comment box grows with its text through CSS `field-sizing: content`, and sets its own height only
+in a browser without it: setting it by hand lays out the whole diff around the box on every key,
+which made typing on a 1,000-line file lag on a slow machine.
 
 ## Pasting text
 
