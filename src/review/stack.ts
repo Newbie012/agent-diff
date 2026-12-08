@@ -154,13 +154,19 @@ const diffOf = Effect.fn("Review.Stack.diffOf")(function* (worktree: Worktree, l
   return parsePatches(yield* git.between(worktree, layer.range.from, layer.range.at, context))
 })
 
+const rangeKey = (layer: Layer): string => (layer.range === undefined ? "" : `${layer.range.from}..${layer.range.at}`)
+
+const firstOfEachRange = (layers: ReadonlyArray<Layer>): ReadonlyArray<Layer> => {
+  const keys = layers.map(rangeKey)
+  return layers.filter((_, at) => keys.indexOf(keys[at] ?? "") === at)
+}
+
 export const diffsOf = Effect.fn("Review.Stack.diffsOf")(function* (
   worktree: Worktree,
   layers: ReadonlyArray<Layer>,
   context: number,
 ) {
-  const rangeKey = (layer: Layer): string => (layer.range === undefined ? "" : `${layer.range.from}..${layer.range.at}`)
-  const firsts = layers.filter((layer, at) => layers.findIndex((other) => rangeKey(other) === rangeKey(layer)) === at)
+  const firsts = firstOfEachRange(layers)
   const read = yield* Effect.forEach(firsts, (layer) => diffOf(worktree, layer, context), { concurrency: AT_ONCE })
   const byKey = new Map(firsts.map((layer, at) => [rangeKey(layer), read[at] ?? []]))
   return layers.map((layer) => byKey.get(rangeKey(layer)) ?? [])
