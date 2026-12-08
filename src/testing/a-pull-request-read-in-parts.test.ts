@@ -353,17 +353,18 @@ describe("when an agent writes sliced on sublayers that each name a ref of their
     // ARRANGE
     await using driver = await TestDriver.create()
     const stack = await driver.branch.createStack(pullRequests)
-    const marked = {
+    const asShown = { sliced: true }
+    const marked: LayersInput = {
       layers: [
         {
           title: INVITATIONS,
           layers: [
-            { title: MODEL_TITLE, ref: stack.commits[0] ?? "", sliced: true },
-            { title: ACCEPT_TITLE, ref: stack.commits[1] ?? "", sliced: true },
+            { title: MODEL_TITLE, ref: stack.commits[0] ?? "", ...asShown },
+            { title: ACCEPT_TITLE, ref: stack.commits[1] ?? "", ...asShown },
           ],
         },
       ],
-    } as LayersInput
+    }
 
     // ACT
     const written = await driver.app.runLayersSet(stack.worktree, marked)
