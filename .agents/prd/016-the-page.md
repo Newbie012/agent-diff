@@ -88,7 +88,9 @@ everything it tells an agent to run is an adiff command.
   `{"id", "unwatch": true}`.
   It ends it as soon as the browser lets the review go, by closing, reloading or dropping the
   stream, and writes nothing to that stream after, so a page left open for a day holds one watch
-  per open review and no more.
+  per open review and no more. A review tab hidden for 10 seconds lets its stream go and opens it
+  again when it is shown, so tabs left in the background hold none of the browser's six connections
+  to the page.
 - **`serve` does not report a commit, so the page checks the branch head itself** every two
   seconds, and the base when the link names one, and watches the worktree's files, and reads the
   diff again when any of them moved. Each check is a git that runs without holding the page's

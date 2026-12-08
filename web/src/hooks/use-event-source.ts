@@ -2,13 +2,15 @@ import { useEffect, useRef } from 'react'
 
 /** The handler run when the stream comes back, as events may have been missed while it was down. */
 const AGAIN = 'reconnected'
-/** Away this long, the stream is opened anew on return: a phone has likely dropped it. */
-const AWAY_MS = 15_000
+/** Hidden this long, the stream is let go: a browser keeps six connections to a host over HTTP/1.1, and an idle tab must not hold one. */
+const LET_GO_MS = 10_000
 
 /**
- * Listens to a server's event stream by name, handing each handler the event's data. A phone that sleeps drops the stream, and Safari may
- * close it for good, so it opens anew whenever the page is shown again; every opening after the
- * first runs the `reconnected` handler, since what changed meanwhile was never sent.
+ * Listens to a server's event stream by name, handing each handler the event's data. A tab hidden
+ * for ten seconds closes its stream, so tabs left open in the background do not take up the
+ * browser's few connections to the page; a phone that sleeps drops it anyway, and Safari may close
+ * it for good. The stream opens when the page is shown, and every opening after the first runs the
+ * `reconnected` handler, since what changed meanwhile was never sent.
  */
 export const useEventSource = (
   url: string,
@@ -21,10 +23,19 @@ export const useEventSource = (
   })
 
   useEffect(() => {
-    const state = { events: null as EventSource | null, opens: 0, hiddenAt: 0 }
+    const state = {
+      events: null as EventSource | null,
+      opens: 0,
+      letGo: undefined as ReturnType<typeof setTimeout> | undefined,
+    }
+
+    const close = () => {
+      state.events?.close()
+      state.events = null
+    }
 
     const connect = () => {
-      state.events?.close()
+      close()
 
       const events = new EventSource(url)
 
@@ -46,20 +57,23 @@ export const useEventSource = (
     }
 
     const wake = (event: Event) => {
+      clearTimeout(state.letGo)
+
       if (document.visibilityState === 'hidden') {
-        state.hiddenAt = Date.now()
+        state.letGo = setTimeout(close, LET_GO_MS)
 
         return
       }
 
       const isRestored = event instanceof PageTransitionEvent && event.persisted
-      const isAway = state.hiddenAt > 0 && Date.now() - state.hiddenAt > AWAY_MS
 
-      if (isRestored || isAway || state.events?.readyState === EventSource.CLOSED) {
+      if (isRestored || state.events === null || state.events.readyState === EventSource.CLOSED) {
         connect()
       }
+    }
 
-      state.hiddenAt = 0
+    if (document.visibilityState === 'hidden') {
+      state.letGo = setTimeout(close, LET_GO_MS)
     }
 
     connect()
@@ -67,9 +81,10 @@ export const useEventSource = (
     globalThis.addEventListener('pageshow', wake)
 
     return () => {
+      clearTimeout(state.letGo)
       document.removeEventListener('visibilitychange', wake)
       globalThis.removeEventListener('pageshow', wake)
-      state.events?.close()
+      close()
     }
   }, [url])
 }

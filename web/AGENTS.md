@@ -95,10 +95,11 @@ that does not need a fresh read takes the one under way instead (`current`): a p
 while the read its own request started still runs waits for that read, not for a second one after
 it. Without
 `serve` the stream falls back to comparing a stamp every 4 seconds, and then names every answer. A
-phone drops the stream while it sleeps: when the page comes back after 15 seconds away, or finds the
-stream closed, it opens it anew, and every reconnect reads the whole review again, since what
-changed meanwhile was never sent
-(`use-event-source.ts`). The page does not trust the stream alone: when it is shown again, and
+tab hidden for 10 seconds closes its stream, because a browser keeps only six connections to one
+host over HTTP/1.1 and six review tabs left open in the background would hold all of them, so every
+read from a seventh would wait. A phone drops the stream while it sleeps anyway. When the page is
+shown again and finds the stream closed, it opens it anew, and every reconnect reads the whole
+review again, since what changed meanwhile was never sent (`use-event-source.ts`). The page does not trust the stream alone: when it is shown again, and
 every 30 seconds while shown, it asks for the branch head and the merge base (`loadReviewCommits`,
 two async gits), and when either differs from the outline's `head.sha` or `base.sha` it reads the
 whole review again, as on `moved` (`use-review-stream.ts`). The server ends a stream once, on whichever comes first of the browser
