@@ -6,6 +6,21 @@ const AGAIN = 'reconnected'
 const LET_GO_MS = 10_000
 
 /**
+ * Whether a page shown again needs a new stream: restored from the back-forward cache, away long
+ * enough for a phone to have left a dead one, or with none open.
+ */
+const isStale = (
+  event: Event,
+  { events, hiddenAt }: { events: EventSource | null; hiddenAt: number },
+) => {
+  const isRestored = event instanceof PageTransitionEvent && event.persisted
+  const isAway = hiddenAt > 0 && Date.now() - hiddenAt >= LET_GO_MS
+  const isGone = events === null || events.readyState === EventSource.CLOSED
+
+  return isRestored || isAway || isGone
+}
+
+/**
  * Listens to a server's event stream by name, handing each handler the event's data. A tab hidden
  * for ten seconds closes its stream, so tabs left open in the background do not take up the
  * browser's few connections to the page. A phone that sleeps may suspend that timer and leave a dead
@@ -63,14 +78,6 @@ export const useEventSource = (
       state.letGo = setTimeout(close, LET_GO_MS)
     }
 
-    const isStale = (event: Event) => {
-      const isRestored = event instanceof PageTransitionEvent && event.persisted
-      const isAway = state.hiddenAt > 0 && Date.now() - state.hiddenAt >= LET_GO_MS
-      const isGone = state.events === null || state.events.readyState === EventSource.CLOSED
-
-      return isRestored || isAway || isGone
-    }
-
     const wake = (event: Event) => {
       clearTimeout(state.letGo)
 
@@ -80,7 +87,7 @@ export const useEventSource = (
         return
       }
 
-      if (isStale(event)) {
+      if (isStale(event, state)) {
         connect()
       }
 
