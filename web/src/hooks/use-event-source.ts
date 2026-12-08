@@ -94,11 +94,8 @@ export const useEventSource = (
       state.hiddenAt = 0
     }
 
-    if (document.visibilityState === 'hidden') {
-      hide()
-    }
-
     connect()
+    wake(new Event('visibilitychange'))
     document.addEventListener('visibilitychange', wake)
     globalThis.addEventListener('pageshow', wake)
 
