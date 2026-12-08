@@ -97,7 +97,7 @@ its snippet match ([PRD 002](002-diff-and-anchoring.md)); the inbox and the hand
   range, the handle that left it, the body, every reply in the thread with its own handle, the
   commit it was left on, and whether the forge calls the thread outdated.
 - **Remarks are fetched, never delivered.** They live in a snapshot beside the branch's inbox,
-  replaced whole on every fetch. `comment take` cannot return one; the only thing that reaches the
+  replaced whole when a fetch finds something new. `comment take` cannot return one; the only thing that reaches the
   agent is a comment.
 - **A fetch that finds nothing new writes nothing.** When the pull request holds the same remarks
   at the same branch head, the snapshot and the triage stay as they are on disk, so a page watching

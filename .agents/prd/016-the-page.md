@@ -83,7 +83,7 @@ everything it tells an agent to run is an adiff command.
   again only the answers `what` names: `comments` reads the comments, `state` the progress and the
   comments, `layers` the layers. `watch` moves only the line saying who is listening. `other` reads
   drafts, remarks and the pull request. A read that changes nothing tells the page nothing: adiff
-  writes a file in the store only when its bytes differ from the ones on disk, so a page reading
+  rewrites a snapshot in the store only when its bytes differ from the ones on disk, so a page reading
   the remarks again is not told to read them a third time. The page ends a watch with
   `{"id", "unwatch": true}`.
   It ends it as soon as the browser lets the review go, by closing, reloading or dropping the
