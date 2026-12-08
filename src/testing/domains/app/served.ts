@@ -95,6 +95,13 @@ export class ServedAdiff {
     await this.settledOn(id, quietMs)
   }
 
+  async changesWhile(id: number, act: () => Promise<unknown>, quietMs = 600): Promise<ReadonlyArray<Served>> {
+    const from = this.heard.length
+    await act()
+    await this.settledOn(id, quietMs)
+    return this.heard.slice(from).filter((line) => line.id === id && line.event === "changed")
+  }
+
   close(): void {
     this.child.stdin.end()
     this.child.kill()

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util"
 import { Effect, Option } from "effect"
 import {
   anchorFor,
@@ -9,7 +10,7 @@ import {
 } from "../domain/patch/index.ts"
 import { Forge, type ForgeRemark } from "../service/forge/index.ts"
 import type { Worktree } from "../service/git/index.ts"
-import { Store, type StoredRemark } from "../service/store/index.ts"
+import { Store, type StoredRemark, type StoredRemarks } from "../service/store/index.ts"
 import { NothingSaid, RemarkTaken, UnknownRemark } from "./error.ts"
 import { startingWith } from "./ids.ts"
 import type { BranchReading } from "./branches.ts"
@@ -155,6 +156,24 @@ const shownOf = (
   }
 }
 
+const sameSnapshot = (was: StoredRemarks, head: string, held: ReadonlyArray<StoredRemark>): boolean =>
+  was.version === VERSION && was.head === head && isDeepStrictEqual(was.remarks, held)
+
+const savedIfNew = Effect.fn("Review.Remark.savedIfNew")(function* (
+  worktree: Worktree,
+  held: ReadonlyArray<StoredRemark>,
+) {
+  const store = yield* Store
+  const before = yield* store.remarks(worktree.path).pipe(Effect.orElseSucceed(() => Option.none<StoredRemarks>()))
+  if (Option.exists(before, (was) => sameSnapshot(was, worktree.head, held))) return
+  yield* store.saveRemarks(worktree.path, {
+    version: VERSION,
+    head: worktree.head,
+    read: new Date().toISOString(),
+    remarks: held,
+  })
+})
+
 export const fetch = Effect.fn("Review.Remark.fetch")(function* (repo: string, reading: BranchReading) {
   const store = yield* Store
   const forge = yield* Forge
@@ -162,12 +181,7 @@ export const fetch = Effect.fn("Review.Remark.fetch")(function* (repo: string, r
   const found = yield* forge.remarks(repo, worktree.branch)
   const once = new Map(found.map((one) => [one.id, one]))
   const held = [...once.values()].map(heldOf)
-  yield* store.saveRemarks(worktree.path, {
-    version: VERSION,
-    head: worktree.head,
-    read: new Date().toISOString(),
-    remarks: held,
-  })
+  yield* savedIfNew(worktree, held)
   const known = new Set(held.map((one) => one.id))
   const kept = (was: Readonly<Record<string, string>>): Readonly<Record<string, string>> =>
     Object.fromEntries(Object.entries(was).filter(([id]) => known.has(id)))

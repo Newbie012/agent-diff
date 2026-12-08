@@ -173,10 +173,16 @@ const encoded = <A, I>(schema: Schema.Codec<A, I>) => {
     Effect.mapError(encode(value), unwritable(path))
 }
 
+const holdsAlready = (path: string, body: string): Effect.Effect<boolean> =>
+  Effect.promise(() => readFile(path, "utf8").then((was) => was === body, () => false))
+
+const wroteIfDifferent = (path: string, body: string): Effect.Effect<void, StoreUnwritable> =>
+  Effect.flatMap(holdsAlready(path, body), (same) => (same ? Effect.void : wrote(path, body)))
+
 const writes = <A, I>(schema: Schema.Codec<A, I>, space?: number) => {
   const encode = encoded(schema)
   return (path: string, value: A): Effect.Effect<void, StoreUnwritable> =>
-    Effect.flatMap(encode(path, value), (wire) => wrote(path, JSON.stringify(wire, undefined, space)))
+    Effect.flatMap(encode(path, value), (wire) => wroteIfDifferent(path, JSON.stringify(wire, undefined, space)))
 }
 
 const appends = <A, I>(schema: Schema.Codec<A, I>) => {
