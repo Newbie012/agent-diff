@@ -60,7 +60,7 @@ export type Dispatched = {
   readonly held: number
 }
 
-const writtenInLayer = (draft: StoredDraft): Pick<ReportedDraft, "layerAt" | "layerKey" | "layerLines"> =>
+const writtenInLayer = (draft: StoredDraft): Pick<ReportedDraft, "layerAt" | "layerKey" | "layerLines" | "writtenAddress"> =>
   draft.anchor.at === undefined
     ? {}
     : {
