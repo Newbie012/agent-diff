@@ -71,7 +71,7 @@ answers it with the one it holds while nothing that outline was read from has mo
 the worktree, the branch head, the layers' refs and the merge base (`isKeptCurrent` in
 `review.server.ts`). Reloading a review nothing changed in reads nothing again.
 
-Live updates: the page keeps an event stream open (`/review/events`). adiff's `serve`
+Live updates: while the review is shown, the page keeps an event stream open (`/review/events`). adiff's `serve`
 watch sends `changed` with `what` changed, from any process: `comments` (a comment or an answer),
 `state` (a mark, a read, a settle), `layers`, `watch` (a listening agent's look, twice a second) or
 `other` (drafts, remarks). A 2-second check of the branch head, and of the base when the link
@@ -97,9 +97,10 @@ it. Without
 `serve` the stream falls back to comparing a stamp every 4 seconds, and then names every answer. A
 tab hidden for 10 seconds closes its stream, because a browser keeps only six connections to one
 host over HTTP/1.1 and six review tabs left open in the background would hold all of them, so every
-read from a seventh would wait. A phone drops the stream while it sleeps anyway. When the page is
-shown again and finds the stream closed, it opens it anew, and every reconnect reads the whole
-review again, since what changed meanwhile was never sent (`use-event-source.ts`). The page does not trust the stream alone: when it is shown again, and
+read from a seventh would wait. A phone drops the stream while it sleeps anyway, or leaves a dead one
+reading as open. When the page is shown again after 10 seconds away, or finds the stream closed, it
+opens it anew, and every reconnect reads the whole review again, since what changed meanwhile was
+never sent (`use-event-source.ts`). The page does not trust the stream alone: when it is shown again, and
 every 30 seconds while shown, it asks for the branch head and the merge base (`loadReviewCommits`,
 two async gits), and when either differs from the outline's `head.sha` or `base.sha` it reads the
 whole review again, as on `moved` (`use-review-stream.ts`). The server ends a stream once, on whichever comes first of the browser

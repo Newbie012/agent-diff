@@ -2,7 +2,7 @@
 "@eliya-oss/agent-diff": patch
 ---
 
-fix(page): a review no longer hangs on "Reading …" when six other review tabs are open.
+fix(page): a review no longer hangs on "Reading …" when six other review tabs are left in the background.
 
 <details><summary>What held it up</summary>
 

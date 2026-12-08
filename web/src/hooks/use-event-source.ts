@@ -8,9 +8,10 @@ const LET_GO_MS = 10_000
 /**
  * Listens to a server's event stream by name, handing each handler the event's data. A tab hidden
  * for ten seconds closes its stream, so tabs left open in the background do not take up the
- * browser's few connections to the page; a phone that sleeps drops it anyway, and Safari may close
- * it for good. The stream opens when the page is shown, and every opening after the first runs the
- * `reconnected` handler, since what changed meanwhile was never sent.
+ * browser's few connections to the page. A phone that sleeps may suspend that timer and leave a dead
+ * stream reading as open, so a page shown after ten seconds away always opens the stream anew. Each
+ * opening after the first runs the `reconnected` handler, since what changed meanwhile was never
+ * sent.
  */
 export const useEventSource = (
   url: string,
@@ -26,6 +27,7 @@ export const useEventSource = (
     const state = {
       events: null as EventSource | null,
       opens: 0,
+      hiddenAt: 0,
       letGo: undefined as ReturnType<typeof setTimeout> | undefined,
     }
 
@@ -60,19 +62,25 @@ export const useEventSource = (
       clearTimeout(state.letGo)
 
       if (document.visibilityState === 'hidden') {
+        state.hiddenAt = Date.now()
         state.letGo = setTimeout(close, LET_GO_MS)
 
         return
       }
 
       const isRestored = event instanceof PageTransitionEvent && event.persisted
+      const isAway = state.hiddenAt > 0 && Date.now() - state.hiddenAt >= LET_GO_MS
+      const isGone = state.events === null || state.events.readyState === EventSource.CLOSED
 
-      if (isRestored || state.events === null || state.events.readyState === EventSource.CLOSED) {
+      if (isRestored || isAway || isGone) {
         connect()
       }
+
+      state.hiddenAt = 0
     }
 
     if (document.visibilityState === 'hidden') {
+      state.hiddenAt = Date.now()
       state.letGo = setTimeout(close, LET_GO_MS)
     }
 
