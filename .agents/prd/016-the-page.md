@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-12-03
+- **Last updated:** 2026-12-08
 
 ## Problem Statement
 
@@ -82,7 +82,10 @@ everything it tells an agent to run is an adiff command.
   watch per open review and acts on each `{"id", "event": "changed", "what": [...]}`. It reads
   again only the answers `what` names: `comments` reads the comments, `state` the progress and the
   comments, `layers` the layers. `watch` moves only the line saying who is listening. `other` reads
-  drafts, remarks and the pull request. The page ends a watch with `{"id", "unwatch": true}`.
+  drafts, remarks and the pull request. A read that changes nothing tells the page nothing: adiff
+  writes a file in the store only when its bytes differ from the ones on disk, so a page reading
+  the remarks again is not told to read them a third time. The page ends a watch with
+  `{"id", "unwatch": true}`.
   It ends it as soon as the browser lets the review go, by closing, reloading or dropping the
   stream, and writes nothing to that stream after, so a page left open for a day holds one watch
   per open review and no more.

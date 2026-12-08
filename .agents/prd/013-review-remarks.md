@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-08-24
+- **Last updated:** 2026-12-08
 
 ## Problem Statement
 
@@ -99,6 +99,9 @@ its snippet match ([PRD 002](002-diff-and-anchoring.md)); the inbox and the hand
 - **Remarks are fetched, never delivered.** They live in a snapshot beside the branch's inbox,
   replaced whole on every fetch. `comment take` cannot return one; the only thing that reaches the
   agent is a comment.
+- **A fetch that finds nothing new writes nothing.** When the pull request holds the same remarks
+  at the same branch head, the snapshot and the triage stay as they are on disk, so a page watching
+  the branch through `adiff serve` hears of no change and does not read the pull request again.
 - **A remark belongs to the pull request it was left on.** A branch reads its own pull request's
   threads and no other branch's, so a stack of three is three sets of remarks.
 - **A thread the forge reports as resolved is not fetched.** The forge is the record for
@@ -165,6 +168,8 @@ Behaviors that must be covered:
 - A branch with no pull request lists nothing and does not fail.
 - A forge that refuses names the forge and exits non-zero.
 - A second fetch replaces the snapshot rather than adding to it.
+- A second fetch that finds the same remarks reaches a watching page as no change, and one that
+  finds a new remark reaches it as `other`.
 - Accepting hands the agent a comment quoting the handle, anchored at the remark's code.
 - Accepting the same remark twice is refused.
 - Accepting a remark the diff cannot show anchors to the file with the quoted hunk.
