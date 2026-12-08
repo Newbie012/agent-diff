@@ -96,10 +96,10 @@ export const list = Effect.fn("Review.Draft.list")(function* (worktree: Worktree
   const held = yield* store.drafts(worktree.path)
   const places = yield* atHead(worktree, held)
   const drafts = held.map((one, at) => reported(one, seen, places[at]))
-  const addresses = yield* addressesOf(worktree, drafts.map((one) => ({ ...one, about: "line" as const })))
+  const addresses = yield* addressesOf(worktree, drafts)
   return drafts.map((one, at): ReportedDraft => {
     const address = addresses[at]
-    return address === undefined ? one : { ...one, layerAddress: address }
+    return address === undefined ? one : Object.assign({}, one, { layerAddress: address })
   })
 })
 

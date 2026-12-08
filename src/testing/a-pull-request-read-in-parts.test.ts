@@ -517,7 +517,7 @@ describe("when a ticket names a parent and no ref", () => {
 })
 
 describe("when layers show reports a ranged ticket", () => {
-  test("then the ticket counts the files and lines of its pull request's whole diff, all covered, under its ref's key", async () => {
+  test("then the ticket counts the files, lines and covered hunks of its pull request's whole diff, under its ref's key", async () => {
     // ARRANGE
     await using driver = await TestDriver.create()
     const stack = await driver.branch.createStack(pullRequests)
@@ -532,7 +532,7 @@ describe("when layers show reports a ranged ticket", () => {
       address: "1",
       files: ["src/invite.test.ts", "src/invite.ts", "src/mail.ts"],
       added: 8,
-      covered: 8,
+      covered: 3,
       key: stack.commits[0],
       at: stack.commits[0],
     })
