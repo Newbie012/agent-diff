@@ -1058,7 +1058,7 @@ const narrowed = (shown: ShownPatch, layer: ReportedLayer | undefined): ShownPat
 
 type Slice = { readonly files: ReadonlyArray<string>; readonly spans: ReadonlyArray<ReadonlyArray<Span>> }
 
-type StoredShow = { readonly between: Between; readonly slice?: Slice }
+type StoredShow = { readonly commits: Between; readonly slice?: Slice }
 
 const ticketStart = (places: ReadonlyArray<Place>, layers: ReadonlyArray<Layer>, address: string): number => {
   const at = places.findIndex((place) => place.sublayer === 1 && String(place.number) === address)
@@ -1081,8 +1081,8 @@ const addressed = (layers: Layers, address: string): Addressed => {
 const showOf = (layers: ReadonlyArray<Layer>, layer: Layer, own: boolean): Option.Option<StoredShow> => {
   const range = layer.range
   if (range === undefined) return Option.none()
-  const between: Between = { parent: range.parent, from: range.from, at: range.at, key: range.ref }
-  return Option.some(own && layer.sliced === true ? { between, slice: sliceOf(layers, layer) } : { between })
+  const commits: Between = { parent: range.parent, from: range.from, at: range.at, key: range.ref }
+  return Option.some(own && layer.sliced === true ? { commits, slice: sliceOf(layers, layer) } : { commits })
 }
 
 const storedRange = Effect.fn("Review.Layers.storedRange")(function* (worktree: Worktree, address: string) {
@@ -1107,7 +1107,7 @@ export const patchOf = Effect.fn("Review.Layers.patchOf")(function* (
 ) {
   const worktree = based.worktree
   const stored = yield* storedRange(worktree, address)
-  if (Option.isSome(stored)) return slicedPatch(yield* between(based, stored.value.between, showing), stored.value.slice)
+  if (Option.isSome(stored)) return slicedPatch(yield* between(based, stored.value.commits, showing), stored.value.slice)
   const held = yield* read({ worktree, patches: yield* patchesIn(worktree) })
   if (held.layers.length === 0) return yield* new NoLayers({ worktree: worktree.path })
   const layer = held.layers[yield* positionAt(held, address)]
