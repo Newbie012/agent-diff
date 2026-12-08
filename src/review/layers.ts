@@ -1070,18 +1070,26 @@ const sliceOf = (layers: ReadonlyArray<Layer>, layer: Layer): Slice => ({
   spans: layers.map((one) => (one.sliced === true && one.range?.ref === layer.range?.ref ? spansOfLayer(one) : [])),
 })
 
+type Addressed = { readonly layer: Layer | undefined; readonly own: boolean }
+
+const addressed = (layers: Layers, address: string): Addressed => {
+  const places = placesOf(layers.layers.length, layers.tickets ?? [])
+  const own = places.findIndex((place) => place.address === address)
+  return { layer: layers.layers[own === -1 ? ticketStart(places, layers.layers, address) : own], own: own !== -1 }
+}
+
+const showOf = (layers: ReadonlyArray<Layer>, layer: Layer, own: boolean): Option.Option<StoredShow> => {
+  const range = layer.range
+  if (range === undefined) return Option.none()
+  const between: Between = { parent: range.parent, from: range.from, at: range.at, key: range.ref }
+  return Option.some(own && layer.sliced === true ? { between, slice: sliceOf(layers, layer) } : { between })
+}
+
 const storedRange = Effect.fn("Review.Layers.storedRange")(function* (worktree: Worktree, address: string) {
   const found = yield* storedLayers(worktree)
   if (Option.isNone(found) || !isStacked(found.value.layers)) return Option.none<StoredShow>()
-  const layers = found.value.layers
-  const places = placesOf(layers.length, found.value.tickets ?? [])
-  const own = places.findIndex((place) => place.address === address)
-  const layer = layers[own === -1 ? ticketStart(places, layers, address) : own]
-  const range = layer?.range
-  if (layer === undefined || range === undefined) return Option.none<StoredShow>()
-  const between: Between = { parent: range.parent, from: range.from, at: range.at, key: range.ref }
-  if (own === -1 || layer.sliced !== true) return Option.some<StoredShow>({ between })
-  return Option.some<StoredShow>({ between, slice: sliceOf(layers, layer) })
+  const { layer, own } = addressed(found.value, address)
+  return layer === undefined ? Option.none<StoredShow>() : showOf(found.value.layers, layer, own)
 })
 
 const slicedPatch = (shown: ShownPatch, slice: Slice | undefined): ShownPatch =>
