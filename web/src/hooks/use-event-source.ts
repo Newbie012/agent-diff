@@ -58,21 +58,29 @@ export const useEventSource = (
       state.events = events
     }
 
-    const wake = (event: Event) => {
-      clearTimeout(state.letGo)
+    const hide = () => {
+      state.hiddenAt = Date.now()
+      state.letGo = setTimeout(close, LET_GO_MS)
+    }
 
-      if (document.visibilityState === 'hidden') {
-        state.hiddenAt = Date.now()
-        state.letGo = setTimeout(close, LET_GO_MS)
-
-        return
-      }
-
+    const isStale = (event: Event) => {
       const isRestored = event instanceof PageTransitionEvent && event.persisted
       const isAway = state.hiddenAt > 0 && Date.now() - state.hiddenAt >= LET_GO_MS
       const isGone = state.events === null || state.events.readyState === EventSource.CLOSED
 
-      if (isRestored || isAway || isGone) {
+      return isRestored || isAway || isGone
+    }
+
+    const wake = (event: Event) => {
+      clearTimeout(state.letGo)
+
+      if (document.visibilityState === 'hidden') {
+        hide()
+
+        return
+      }
+
+      if (isStale(event)) {
         connect()
       }
 
@@ -80,8 +88,7 @@ export const useEventSource = (
     }
 
     if (document.visibilityState === 'hidden') {
-      state.hiddenAt = Date.now()
-      state.letGo = setTimeout(close, LET_GO_MS)
+      hide()
     }
 
     connect()
