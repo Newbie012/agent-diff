@@ -759,6 +759,10 @@
     - a-comment-box-keeps-up-with-typing
     - a-reply-box-closes-as-the-reply-shows
     - a-review-reloads-without-reading-again
+"@eliya-oss/agent-diff@0.1.0-alpha.255":
+  dir: ""
+  intents:
+    - a-pull-request-read-in-parts
 "@eliya-oss/agent-diff@0.1.0-alpha.26":
   dir: ""
   intents:
