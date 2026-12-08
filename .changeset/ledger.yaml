@@ -767,6 +767,10 @@
   dir: ""
   intents:
     - a-pull-request-read-again-with-nothing-new
+"@eliya-oss/agent-diff@0.1.0-alpha.257":
+  dir: ""
+  intents:
+    - a-hidden-review-tab-lets-go-of-its-stream
 "@eliya-oss/agent-diff@0.1.0-alpha.26":
   dir: ""
   intents:
