@@ -532,10 +532,16 @@ A stack (PRD 017) reads each pull request as its author wrote it. A layer that `
 (`src/lib/layer-rows.server.ts`, `src/hooks/use-layer-files.ts`). The rail lists every file adiff
 names for it, in the branch's diff or not, with the counts of its `parts`. Opening the layer reads
 its files once (`loadLayerFiles`), and each file's rows as it opens (`loadLayerFile`), the next one
-prefetched as for the branch. The server keeps both by the range's two commits, never by the head
-or the address: a range's diff never changes, and an order that moves a ref names other commits,
-which read anew. A file the stack writes in two parts reads whole in each, as that part changed it,
-so nothing in it folds as another layer's and the Other layers switch hides. Over the file a bar
+prefetched as for the branch. The server keeps both by the range's two commits and the layer's
+address, never by the head: a range's diff never changes, an order that moves a ref names other
+commits, which read anew, and the sublayers of a ticket that carries the range (`sliced` on each)
+share its commits while each reads only its own files of that diff. adiff tags their rows with the
+sublayers whose spans hold them, so another part's rows fold as another layer's do, and a thread or
+a held note shows only in the sublayer adiff names in its `layerAddress`. The rows no part names
+come as one more sublayer of the ticket, `unclaimed`, which the page draws as it draws the `not in
+any layer` layer. A file the stack writes in two pull requests of their own reads whole in each, as
+that pull request changed it, so nothing in it folds. The Other layers switch hides in any stacked
+layer, a part of a ranged ticket included. Over the file a bar
 names the layer and its commits (`range-bar.tsx`: "Layer 1.2 Send the email 40de546..b60d23b", the
 refs in its tooltip), and says when that layer's ref moved. The rail's notice says "Layer 2's ref
 moved" from `moved`, ahead of the stale one, and "The stack stops short of the branch" from

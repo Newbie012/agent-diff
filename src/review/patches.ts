@@ -36,7 +36,14 @@ export type Between = {
   readonly from: string
   readonly at: string
   readonly key?: string
+  readonly address?: string
 }
+
+export const layerOfRange = (range: Between): { readonly at: string; readonly layer?: string; readonly address?: string } => ({
+  at: range.at,
+  ...(range.key === undefined ? {} : { layer: range.key }),
+  ...(range.address === undefined ? {} : { address: range.address }),
+})
 
 const wholeBetween = Effect.fn("Review.Diff.wholeBetween")(function* (worktree: Worktree, range: Between) {
   const git = yield* Git

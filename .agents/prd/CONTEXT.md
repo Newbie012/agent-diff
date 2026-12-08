@@ -255,13 +255,17 @@ layers describes code that has since changed.
 ### Ticket
 
 A layer that holds [sublayers](#sublayer). It has a title and a note, and its code lives in its
-sublayers. One ticket is one piece of work too big to read as a single pull request. It takes a
-whole number in the reading order, like a plain layer: 2.
+sublayers. One ticket is one piece of work too big to read as a single pull request, or, when it
+carries a [range](#range), one pull request read in parts. It takes a whole number in the reading
+order, like a plain layer: 2.
 
 ### Sublayer
 
 A layer inside a [ticket](#ticket), sized to read like one pull request. It has a title, a note and
-spans, as a plain layer has, and it holds no layers of its own. It is numbered under its ticket:
+spans, as a plain layer has, and it holds no layers of its own. Under a ticket with a
+[range](#range), a sublayer is one of that pull request's parts: it carries no range of its own, and
+its spans slice the ticket's diff as a plain layer's slice the branch's, and the rows no part names
+read in one last part titled `not in any layer`. It is numbered under its ticket:
 2.1, 2.2. Where the screen counts sublayers it says "part" ("part 2 of 3", "1/3 parts"), which is
 the screen's word only. In this glossary a [part](#part) is one file's lines in one layer.
 
@@ -269,7 +273,8 @@ the screen's word only. In this glossary a [part](#part) is one file's lines in 
 
 The commits a layer explains, named by its `ref`, the commit it ends at, and its `parent`, the
 commit it starts from. A layer with a range shows its own diff, `parent..ref`, instead of a slice of
-the branch's diff. `layers set` records each name with the commit it resolved to: `at` for the
+the branch's diff. A [ticket](#ticket) may carry the range instead of its sublayers, which then read
+slices of that one diff. `layers set` records each name with the commit it resolved to: `at` for the
 `ref`, `from` for the `parent`.
 
 ### Stack

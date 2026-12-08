@@ -7,7 +7,7 @@ import {
   type Split,
   type Ticket,
 } from "../domain/layers/index.ts"
-import type { Patch } from "../domain/patch/index.ts"
+import { treeOrder, type Patch } from "../domain/patch/index.ts"
 import type { ThreadStand } from "../domain/review/index.ts"
 
 type Sublayer = {
@@ -19,6 +19,13 @@ type Sublayer = {
   readonly vanished: ReadonlyArray<string>
   readonly read?: ReadonlyArray<string>
   readonly done?: boolean
+  readonly sliced?: boolean
+  readonly unclaimed?: boolean
+  readonly key?: string
+  readonly ref?: string
+  readonly parent?: string
+  readonly at?: string
+  readonly from?: string
 }
 
 export type ReportedTicket = {
@@ -42,6 +49,11 @@ export type ReportedTicket = {
   readonly sublayersDone?: number
   readonly open?: number
   readonly stand?: ThreadStand
+  readonly key?: string
+  readonly ref?: string
+  readonly parent?: string
+  readonly at?: string
+  readonly from?: string
 }
 
 type Told = {
@@ -50,6 +62,7 @@ type Told = {
   readonly reported: ReadonlyArray<Sublayer>
   readonly outdated: ReadonlyArray<OutdatedSpan>
   readonly stacked?: boolean
+  readonly diffs?: ReadonlyArray<ReadonlyArray<Patch>>
 }
 
 const unique = (paths: ReadonlyArray<string>): ReadonlyArray<string> => [...new Set(paths)]
@@ -70,7 +83,28 @@ const summed = (held: ReadonlyArray<Sublayer>): Pick<Sublayer, "covered" | "part
   partial: sum(held.map((one) => one.partial)),
 })
 
-const rolled = (told: Told, ticket: Ticket, number: number): ReportedTicket => {
+type RangeOf = Pick<ReportedTicket, "key" | "ref" | "parent" | "at" | "from">
+
+const rangeOf = (layer: Sublayer | undefined): RangeOf =>
+  layer?.ref === undefined || layer.at === undefined
+    ? {}
+    : { key: layer.key ?? layer.ref, ref: layer.ref, parent: layer.parent ?? "", at: layer.at, from: layer.from ?? "" }
+
+const wholeDiff = (told: Told, ticket: Ticket, summary: ReportedTicket): ReportedTicket => {
+  const first = told.reported[ticket.first]
+  if (told.stacked !== true || first?.sliced !== true) return summary
+  const diff = told.diffs?.[ticket.first] ?? []
+  const gap = coverage(diff, under(summary.layers, told.layers.layers).filter((one) => one.unclaimed !== true))
+  return Object.assign({}, summary, rangeOf(first), {
+    files: treeOrder(diff.map((patch) => patch.path)),
+    added: sum(diff.map((patch) => patch.added)),
+    removed: sum(diff.map((patch) => patch.removed)),
+    covered: gap.covered,
+    partial: gap.partial,
+  })
+}
+
+const rolledUp = (told: Told, ticket: Ticket, number: number): ReportedTicket => {
   const positions = positionsOf(ticket)
   const held = under(positions, told.reported)
   const gap = told.stacked === true ? summed(held) : coverage(told.patches, under(positions, told.layers.layers))
@@ -81,7 +115,7 @@ const rolled = (told: Told, ticket: Ticket, number: number): ReportedTicket => {
     title: ticket.title,
     note: ticket.note,
     layers: positions,
-    sublayers: positions.length,
+    sublayers: held.filter((one) => one.unclaimed !== true).length,
     files: unique(held.flatMap((one) => one.files)),
     added: sum(held.map((one) => one.added)),
     removed: sum(held.map((one) => one.removed)),
@@ -94,6 +128,8 @@ const rolled = (told: Told, ticket: Ticket, number: number): ReportedTicket => {
   }
 }
 
+const rolled = (told: Told, ticket: Ticket, number: number): ReportedTicket => wholeDiff(told, ticket, rolledUp(told, ticket, number))
+
 export const ticketsOf = (told: Told): ReadonlyArray<ReportedTicket> => {
   const tickets = told.layers.tickets ?? []
   const places = placesOf(told.layers.layers.length, tickets)
@@ -104,6 +140,7 @@ export const topLevelOf = (layers: Pick<Layers, "tickets"> & { readonly layers: 
   placesOf(layers.layers.length, layers.tickets ?? []).at(-1)?.number ?? 0
 
 const readThroughout = (held: ReadonlyArray<Sublayer>, path: string): boolean =>
+  held.some((one) => one.files.includes(path)) &&
   held.every((one) => !one.files.includes(path) || one.read?.includes(path) === true)
 
 export const ticketsRead = (
@@ -112,10 +149,10 @@ export const ticketsRead = (
 ): ReadonlyArray<ReportedTicket> =>
   tickets.map((ticket) => {
     const held = under(ticket.layers, layers)
-    const done = held.filter((one) => one.done === true).length
+    const done = held.filter((one) => one.done === true)
     return Object.assign({}, ticket, {
       read: ticket.files.filter((path) => readThroughout(held, path)),
-      done: done === held.length,
-      sublayersDone: done,
+      done: done.length === held.length,
+      sublayersDone: done.filter((one) => one.unclaimed !== true).length,
     })
   })

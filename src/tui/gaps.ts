@@ -230,9 +230,18 @@ const spansFor = (state: TuiState, path: string): ReadonlyArray<Span2> =>
 const readsOwnDiff = (state: TuiState): boolean =>
   state.stack.length > 0 && state.layers[state.layerIndex]?.at !== undefined
 
+const readsWholeDiff = (state: TuiState): boolean =>
+  readsOwnDiff(state) && state.layers[state.layerIndex]?.sliced !== true
+
+const claimants = (state: TuiState): ReadonlyArray<ReadonlyArray<Span2>> => {
+  const open = state.layers[state.layerIndex]
+  if (open?.sliced !== true) return state.layers.map((one) => one.spans)
+  return state.layers.map((one) => (one.sliced === true && one.key === open.key ? one.spans : []))
+}
+
 const claimOf = (state: TuiState, base: Patch): Claim | undefined => {
   if (state.rail !== "layers" || state.layers.length === 0) return undefined
-  if (state.layers[state.layerIndex] === undefined || readsOwnDiff(state)) return undefined
+  if (state.layers[state.layerIndex] === undefined || readsWholeDiff(state)) return undefined
   const mineSpans = spansFor(state, base.path)
   const places = placedPatch(base)
   const mine = (row: Row): boolean => {
@@ -244,7 +253,7 @@ const claimOf = (state: TuiState, base: Patch): Claim | undefined => {
     if (placed === undefined) return "no layer claims them"
     return saidOf(
       state,
-      state.layers.findIndex((one) => holdsRow(one.spans, base.path, placed)),
+      claimants(state).findIndex((spans) => holdsRow(spans, base.path, placed)),
     )
   }
   const holds = (hunk: Hunk): boolean => hunk.rows.some((row) => row.kind !== "context" && mine(row))

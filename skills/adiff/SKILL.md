@@ -394,7 +394,8 @@ it to its own, so a file two pull requests both write reads whole in each of the
 ```
 
 - Every layer that holds code carries a `ref`, or none does. Mixing them is refused as
-  `MixedLayers`. A layer that holds sublayers carries no `ref`; its sublayers do.
+  `MixedLayers`. A layer that holds sublayers carries a `ref` for all of them, or each of its
+  sublayers carries its own.
 - A layer starts at the `ref` of the layer before it. The first starts at the nearest branch below
   its own `ref`, the default branch when there is none, and becomes the review's base unless the
   reviewer set one. Give the first layer a `parent` when the stack starts somewhere else. A later layer whose `parent`
@@ -414,6 +415,45 @@ it to its own, so a file two pull requests both write reads whole in each of the
 - `layers show` answers each layer's `ref`, `parent`, `at` and `from`, the commits its range runs
   between. `stackEnd` says the last ref stops short of the branch's head. Once a ref moves, `stale`
   is true and `moved` names the layers to set again.
+
+One pull request of the stack can read in parts. Give the `ref` (and the `parent`, if any) to the
+layer that holds the sublayers, and give each sublayer spans and no `ref`. The sublayers then slice
+that pull request's diff by their spans, as plain layers slice a branch's, so a pull request of one
+commit reads as its types, its logic, its wiring and its tests:
+
+```json
+{
+  "layers": [
+    {
+      "title": "Team invitations",
+      "ref": "invites-1",
+      "layers": [
+        { "title": "The invitation type", "spans": [{ "path": "src/invite.ts", "start": 1, "end": 3 }] },
+        {
+          "title": "Sending the email",
+          "spans": [
+            { "path": "src/mail.ts", "start": 1, "end": 2 },
+            { "path": "src/invite.test.ts", "start": 1, "end": 3 }
+          ]
+        }
+      ]
+    },
+    { "title": "Accept flow", "ref": "invites-2" }
+  ]
+}
+```
+
+- Count span lines in the pull request's diff, `adiff patch show --layer 1`. `uncovered` names the
+  rows no sublayer holds, with the address of the layer that carries the `ref`: give each one to a
+  sublayer. Until you do, they wait for the reviewer in one more sublayer, "not in any layer".
+  `layers show` lists that sublayer with `unclaimed: true`. Leave it out when you set the layers
+  again: adiff works it out anew, and drops it if you write it.
+- `layers show` marks each sublayer `sliced: true`. Leave it out when you write the document back:
+  adiff works it out from where the `ref` sits, and ignores it if you write it.
+- That layer is one link of the stack: the next layer starts at its `ref`. A sublayer that also
+  names a `ref` or a `parent` is refused as `MalformedLayers`.
+- A comment written in such a sublayer carries that sublayer's `layerAddress`, and its lines are
+  in the pull request's diff, as for any layer of the stack.
 
 A stack of branches, each based on the one below and fixes merged up, is better set as a chain:
 adiff works it out again on every read, so it never goes stale and you never set it again after a

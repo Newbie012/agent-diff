@@ -12,7 +12,7 @@ const getLayerAsk = (layer: ReviewLayer | undefined): LayerAsk | null =>
     : { layer: layer.address, from: layer.range.from, at: layer.range.at }
 
 /**
- * A stacked layer's own files, without rows, read once per range when the rail opens the layer.
+ * A stacked layer's own files, without rows, read once per layer and range when the rail opens it.
  * A range names fixed commits, so a new order that moves a layer's ref reads it again.
  */
 const useLayerFiles = ({
@@ -26,7 +26,7 @@ const useLayerFiles = ({
 }) => {
   const [read, setRead] = useState<ReadonlyMap<string, RenderedReviewFile[]>>(new Map())
   const asked = useRef(new Set<string>())
-  const key = ask === null ? null : `${ask.from}..${ask.at}`
+  const key = ask === null ? null : `${ask.layer}|${ask.from}..${ask.at}`
 
   useEffect(() => {
     if (ask === null || key === null || asked.current.has(key)) {

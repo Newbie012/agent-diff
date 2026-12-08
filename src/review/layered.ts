@@ -14,6 +14,7 @@ export type LayerLines = {
 export type WrittenAnchor = Anchored & {
   readonly at?: string | undefined
   readonly layer?: string | undefined
+  readonly address?: string | undefined
 }
 
 export type InLayer = {
@@ -22,6 +23,7 @@ export type InLayer = {
   readonly layerFile?: string
   readonly layerLines: LayerLines
   readonly layerOutdated?: boolean
+  readonly writtenAddress?: string
 }
 
 type Written = { readonly id: string; readonly anchor: WrittenAnchor }
@@ -73,7 +75,12 @@ const placedAt = (worktree: Worktree, anchor: WrittenAnchor, range: Range) =>
 const placedOne = (worktree: Worktree, layers: ReadonlyArray<Layer>) => (written: Written) => {
   const { anchor } = written
   const layer = layerHolding(layers, anchor)
-  const asWritten: InLayer = { layerAt: anchor.at ?? "", ...keyed(anchor, layer), layerLines: linesOf(anchor) }
+  const asWritten: InLayer = {
+    layerAt: anchor.at ?? "",
+    ...keyed(anchor, layer),
+    layerLines: linesOf(anchor),
+    ...(anchor.address === undefined ? {} : { writtenAddress: anchor.address }),
+  }
   if (layer?.range === undefined) return Effect.succeed([written.id, asWritten] as const)
   return Effect.map(placedAt(worktree, anchor, layer.range), ({ placed, moved }) => {
     const filed = Option.match(moved, { onNone: () => asWritten, onSome: (layerFile) => ({ ...asWritten, layerFile }) })

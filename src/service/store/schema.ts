@@ -12,6 +12,7 @@ const Anchor = Schema.Struct({
   version: Schema.optionalKey(Schema.String),
   at: Schema.optionalKey(Schema.String),
   layer: Schema.optionalKey(Schema.String),
+  address: Schema.optionalKey(Schema.String),
 })
 
 export const StoredComment = Schema.Struct({
@@ -170,6 +171,8 @@ const StoredLayer = Schema.Struct({
   title: Schema.String,
   blocks: Schema.Array(Schema.Union([Prose, Code])),
   range: Schema.optionalKey(StoredRange),
+  sliced: Schema.optionalKey(Schema.Boolean),
+  unclaimed: Schema.optionalKey(Schema.Boolean),
 })
 
 const StoredTicket = Schema.Struct({

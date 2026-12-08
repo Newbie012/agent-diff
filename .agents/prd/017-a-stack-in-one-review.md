@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-12-03
+- **Last updated:** 2026-12-08
 
 ## Problem Statement
 
@@ -53,6 +53,9 @@ base on the command surface, the terminal and the page.
    ranges leave a gap, with a reason that names the layer, so that I can fix the document.
 5. As a reviewer, when an agent force-pushes a pull request of the stack, I want that layer's read
    marks to lapse and the layers to read as stale, so that I know what to read again.
+6. As a reviewer, I want one pull request of a stack read as several titled parts, its types, its
+   logic, its wiring and its tests, so that a pull request of one commit does not read as one
+   long diff.
 
 ## Implementation Decisions
 
@@ -84,7 +87,41 @@ base on the command surface, the terminal and the page.
   `parent` without a `ref` is refused as `MalformedLayers`.
 - **A document is stacked or sliced, never both.** When any layer carries a `ref`, every layer that
   holds code must carry one, or `layers set` refuses with `MixedLayers`, naming the layers without
-  one. A ticket carries none; its sublayers do.
+  one. A ticket carries one for all its sublayers, or each of its sublayers carries its own.
+- **A ticket may carry the range of one pull request, and its sublayers read that pull request in
+  parts.** A ticket with `ref` and `parent` is one link of the stack, as a ranged layer is: the
+  rules above (`MixedLayers`, `StackGap`, `stackEnd`, `moved`) see the ticket, name it by its
+  address and title, and never its sublayers. Its sublayers carry no range of their own: each has
+  spans, in the ticket's diff's line numbers, and reads the rows of the ticket's diff its spans
+  hold, as a plain layer reads the rows of the branch's diff its spans hold (PRD 006, the
+  [side](CONTEXT.md#side) rule included). `layers set` refuses a sublayer that carries a `ref` or a
+  `parent` under a ticket that carries one, as `MalformedLayers`, naming the sublayer and the ticket
+  by address and title. In `layers set` and `layers show` every sublayer of such a ticket, and the
+  ticket in `tickets`, gives back the ticket's `ref`, `parent`, `at`, `from` and `key`, and each
+  sublayer adds `sliced: true`. adiff decides `sliced` from the document's shape alone: `layers
+  set` ignores a `sliced` written in the document, so a sublayer with its own `ref` stays a pull
+  request of its own. A sublayer's `files` are the files of the ticket's diff its spans name, and
+  its `added`, `removed`, `covered` and `partial` count the rows its spans hold. The ticket's
+  `files`, `added` and `removed` are its whole diff's, and its `covered` and `partial` the hunks its
+  sublayers cover together. `uncovered` names the rows of the ticket's diff no sublayer holds, with
+  the ticket's `address`. `layers set` keeps those rows in one more sublayer at the end of the
+  ticket, titled `not in any layer` and marked `unclaimed: true`, so the terminal and the page reach
+  them in layers mode as they reach any other part. It does not count toward the ticket's
+  `covered`, nor in its `sublayers` and `sublayersDone`, so "part 2 of 3" counts the parts the
+  agent named. `layers set` drops a sublayer the document marks `unclaimed` or titles
+  `not in any layer`, and works the remainder out again. `patch show --layer <ticket>` answers the ticket's diff;
+  `patch show --layer <ticket>.<n>` answers that diff's files sublayer `n` names, each row tagged in
+  `layers` with the sublayers whose spans hold it. A comment, a held note and a read mark in such a
+  sublayer are made in the ticket's diff, at the ticket's `ref`, and belong to the ticket's
+  [key](CONTEXT.md#layer-key), as for any ranged layer. A comment or a held note also keeps the
+  address of the sublayer it was written in, and counts and shows there while that sublayer still
+  names its file and either holds its lines or no sublayer does. Otherwise, as after `layers set`
+  renumbers the parts, it counts in the sublayer whose spans hold its lines, else the first that
+  names its file. `comment list`, `comment take` and `draft list` name that sublayer in
+  `layerAddress`. A read mark in such a sublayer marks the rows its spans hold, so a file two
+  sublayers share reads in one and stays unread in the other until it is marked there. A file with
+  no changed lines to hold (a binary, a pure rename, a mode change, an empty file) is marked whole
+  in the sublayer that names it, as in any ranged layer.
 - **A stack has no gaps.** A layer after the first whose `parent` resolves to another commit than
   the `ref` before it is refused with `StackGap`, naming both layers and both commits. The first
   ranged layer may name any `parent`, for a stack that starts above the review's base. A stack
@@ -311,6 +348,17 @@ base on the command surface, the terminal and the page.
 - A stack of branches gets the stack's bottom as its base, and a base set with `adiff base set`
   wins.
 - Each refusal (`MixedLayers`, `StackGap`, a `ref` that does not resolve) names the layer.
+- The sublayers of a ranged ticket each read their files and rows of the ticket's diff, `uncovered`
+  names a row of it no sublayer holds with the ticket's address, and a `not in any layer` sublayer
+  at the ticket's end holds it, and is left out of the ticket's `sublayers`. A comment written in
+  one anchors at the ticket's `ref` and counts in that sublayer, and in the part that holds its
+  lines once `layers set` renumbers the parts; a held note lists that sublayer's address; a read
+  mark in one leaves a file another sublayer shares unread there; and a binary file in one reads
+  once marked. `layers set` refuses a sublayer with a `ref` under a ranged ticket, ignores a written
+  `sliced` and drops a written `not in any layer` part, and a ranged ticket chains with the layer
+  after it, with `StackGap` between them, and is named once in `moved`. The terminal folds another
+  sublayer's rows in a sublayer's diff and shows a comment or a held note only in the sublayer it
+  was written in.
 
 ## Out of Scope
 

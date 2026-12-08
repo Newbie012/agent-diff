@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect"
 import { WHOLE_FILE, type Side } from "../domain/patch/index.ts"
 import { Git, type Worktree } from "../service/git/index.ts"
-import { codeBlocks, placesOf, type Layer, type Ticket } from "../domain/layers/index.ts"
+import { codeBlocks, placesOf, sliceHolding, spansOf, type Layer, type Ticket } from "../domain/layers/index.ts"
 import {
   Store,
   type Batch,
@@ -10,7 +10,7 @@ import {
 } from "../service/store/index.ts"
 import { UnknownComment } from "./error.ts"
 import { patches as patchesIn, realOf, worktreeAt, type BranchReading } from "./branches.ts"
-import { anchorWith, type Between } from "./patches.ts"
+import { anchorWith, layerOfRange, type Between } from "./patches.ts"
 import { placedAll, versionAt, versionOf } from "./placing.ts"
 import { inLayers, layerHolding, type InLayer } from "./layered.ts"
 
@@ -268,6 +268,7 @@ const writtenIn = (layered: ReadonlyMap<string, InLayer>, comment: PendingCommen
     ...(found.layerKey === undefined ? {} : { layerKey: found.layerKey }),
     ...(found.layerOutdated === true ? { layerOutdated: true } : {}),
     ...(found.layerFile === undefined ? {} : { layerFile: found.layerFile }),
+    ...(found.writtenAddress === undefined ? {} : { writtenAddress: found.writtenAddress }),
     written: { start: found.layerLines.start, end: found.layerLines.end },
   }
 }
@@ -308,7 +309,7 @@ export const submitMany = Effect.fn("Review.Comment.submitMany")(function* (
   const anchoring = Effect.fn("Review.Comment.anchoring")(function* (request: CommentRequest) {
     const { range } = request
     const { patch, anchor: written } = yield* anchorWith(worktree, request, range)
-    const anchored = range === undefined ? written : { ...written, at: range.at, ...(range.key === undefined ? {} : { layer: range.key }) }
+    const anchored = range === undefined ? written : { ...written, ...layerOfRange(range) }
     const version =
       range === undefined ? yield* versionOf(worktree, patch, written.side) : yield* versionAt(worktree, range, patch, written.side)
     return {
@@ -387,14 +388,32 @@ const threadBefore = (
 
 type Over = { readonly at: number; readonly room: number }
 
-const layerWritten = (layers: ReadonlyArray<Layer>, comment: PendingComment): number | undefined => {
-  const holding = layerHolding(layers, { at: comment.layerAt, layer: comment.layerKey })
-  const at = holding === undefined ? -1 : layers.indexOf(holding)
-  return at === -1 ? undefined : at
+const sameRange = (layers: ReadonlyArray<Layer>, holding: Layer): ReadonlyArray<number> =>
+  layers.flatMap((layer, at) => (layer.range?.ref === holding.range?.ref && layer.range?.at === holding.range?.at ? [at] : []))
+
+type Held = { readonly layers: ReadonlyArray<Layer>; readonly tickets: ReadonlyArray<Ticket> }
+
+type AsWritten = { readonly comment: PendingComment; readonly layered: InLayer | undefined }
+
+const linesWritten = ({ comment, layered }: AsWritten) =>
+  layered === undefined
+    ? { path: comment.file, side: comment.side, start: comment.start, end: comment.end }
+    : { ...layered.layerLines, path: layered.layerFile ?? comment.file }
+
+const layerWritten = (held: Held, written: AsWritten): number | undefined => {
+  const { layers } = held
+  const holding = layerHolding(layers, { at: written.comment.layerAt, layer: written.comment.layerKey })
+  if (holding === undefined) return undefined
+  const found = holding.sliced === true ? sameRange(layers, holding) : [layers.indexOf(holding)]
+  const places = placesOf(layers.length, held.tickets)
+  const claims = found.map((at) => ({ address: places[at]?.address ?? "", spans: spansOf(layers.slice(at, at + 1)) }))
+  const at = found[sliceHolding(claims, linesWritten(written), written.layered?.writtenAddress)]
+  return at === undefined || at === -1 ? undefined : at
 }
 
-const layerOver = (layers: ReadonlyArray<Layer>, comment: PendingComment): number | undefined => {
-  if (comment.layerAt !== undefined) return layerWritten(layers, comment)
+const layerOver = (held: Held, comment: PendingComment, written: AsWritten): number | undefined => {
+  if (comment.layerAt !== undefined) return layerWritten(held, written)
+  const layers = held.layers
   const over = layers.flatMap((layer, at) =>
     (layer.range === undefined ? codeBlocks(layer) : [])
       .filter(
@@ -410,8 +429,6 @@ const layerOver = (layers: ReadonlyArray<Layer>, comment: PendingComment): numbe
     undefined,
   )?.at
 }
-
-type Held = { readonly layers: ReadonlyArray<Layer>; readonly tickets: ReadonlyArray<Ticket> }
 
 const layersOn = Effect.fn("Review.Comment.layersOn")(function* (worktree: string) {
   const store = yield* Store
@@ -446,6 +463,14 @@ const atHead = Effect.fn("Review.Comment.atHead")(function* (
   return owed.map((one) => byId.get(one.id) ?? one)
 })
 
+const layeredIn = (resolved: string, batches: ReadonlyArray<Batch>, held: Held) =>
+  Effect.gen(function* () {
+    const comments = batches.flatMap((batch) => batch.comments)
+    if (!held.layers.some((one) => one.sliced === true)) return new Map<string, InLayer>()
+    if (!comments.some((one) => one.anchor.at !== undefined)) return new Map<string, InLayer>()
+    return yield* inLayers(yield* worktreeAt(resolved), comments)
+  }).pipe(Effect.orElseSucceed(() => new Map<string, InLayer>()))
+
 const dressed = Effect.fn("Review.Comment.dressed")(function* (
   resolved: string,
   batches: ReadonlyArray<Batch>,
@@ -455,8 +480,10 @@ const dressed = Effect.fn("Review.Comment.dressed")(function* (
   const owed = yield* atHead(resolved, written).pipe(Effect.orElseSucceed(() => written))
   if (owed.length === 0) return owed
   const held = yield* layersOn(resolved)
+  const asWritten = new Map(written.map((one) => [one.id, one]))
+  const layered = yield* layeredIn(resolved, batches, held)
   const under = (one: PendingComment): PendingComment => {
-    const at = layerOver(held.layers, one)
+    const at = layerOver(held, one, { comment: asWritten.get(one.id) ?? one, layered: layered.get(one.id) })
     return at === undefined ? one : Object.assign({}, one, namedBy(held, at))
   }
   if (owed.every((one) => one.replyTo === undefined)) return owed.map(under)

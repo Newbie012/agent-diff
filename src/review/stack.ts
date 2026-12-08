@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect"
-import { placesOf, type Chain, type Layer, type Range, type Ticket } from "../domain/layers/index.ts"
+import { placesOf, type Chain, type Layer, type Place, type Range, type Ticket } from "../domain/layers/index.ts"
 import { parsePatches } from "../domain/patch/index.ts"
 import { AT_ONCE, Git, type Worktree } from "../service/git/index.ts"
 import { Store } from "../service/store/index.ts"
@@ -35,6 +35,24 @@ const namedLayers = (stacking: Stacking): ReadonlyArray<NamedLayer> => {
   const places = placesOf(stacking.layers.length, stacking.tickets ?? [])
   return stacking.layers.map((layer, at) => ({ address: places[at]?.address ?? String(at + 1), title: layer.title }))
 }
+
+const ticketNamed = (stacking: Stacking, places: ReadonlyArray<Place>, at: number): NamedLayer | undefined => {
+  const ticket = (stacking.tickets ?? []).find((one) => at >= one.first && at < one.first + one.count)
+  if (ticket === undefined) return undefined
+  return { address: String(places[at]?.number ?? ""), title: ticket.title }
+}
+
+const linkNames = (stacking: Stacking): ReadonlyArray<NamedLayer> => {
+  const places = placesOf(stacking.layers.length, stacking.tickets ?? [])
+  const names = namedLayers(stacking)
+  return stacking.layers.map((layer, at) => {
+    const own = names[at] ?? { address: String(at + 1), title: layer.title }
+    return layer.sliced === true ? (ticketNamed(stacking, places, at) ?? own) : own
+  })
+}
+
+const onceEach = <One extends NamedLayer>(found: ReadonlyArray<One>): ReadonlyArray<One> =>
+  found.filter((one, at) => found.findIndex((other) => other.address === one.address) === at)
 
 const said = (layer: NamedLayer): string => `layer ${layer.address}, "${layer.title}"`
 
@@ -107,18 +125,25 @@ const rangeOf = Effect.fn("Review.Stack.rangeOf")(function* (
   return { ref, parent: start.parent, at, from: start.from } satisfies Range
 })
 
+const sameLink = (
+  layer: Layer,
+  name: NamedLayer,
+  before: (NamedLayer & { readonly range: Range }) | undefined,
+): Range | undefined => (layer.sliced === true && before?.address === name.address ? before.range : undefined)
+
 export const stacked = Effect.fn("Review.Stack.stacked")(function* (worktree: Worktree, asking: Asking) {
   if (!asking.asked.some((one) => one.ref !== undefined)) return asking.layers
   const names = namedLayers(asking)
   const missing = names.filter((_, at) => asking.asked[at]?.ref === undefined)
   if (missing.length > 0) return yield* mixed(missing)
+  const links = linkNames(asking)
   const ranged: Array<Layer> = []
-  let before: Ended | undefined
+  let before: (Ended & { readonly range: Range }) | undefined
   for (const [at, layer] of asking.layers.entries()) {
-    const name = names[at] ?? { address: String(at + 1), title: layer.title }
-    const range = yield* rangeOf(worktree, name, asking.asked[at] ?? {}, before)
+    const name = links[at] ?? { address: String(at + 1), title: layer.title }
+    const range = sameLink(layer, name, before) ?? (yield* rangeOf(worktree, name, asking.asked[at] ?? {}, before))
     ranged.push({ ...layer, range })
-    before = { ...name, ref: range.ref, at: range.at }
+    before = { ...name, ref: range.ref, at: range.at, range }
   }
   return ranged
 })
@@ -129,12 +154,22 @@ const diffOf = Effect.fn("Review.Stack.diffOf")(function* (worktree: Worktree, l
   return parsePatches(yield* git.between(worktree, layer.range.from, layer.range.at, context))
 })
 
+const rangeKey = (layer: Layer): string => (layer.range === undefined ? "" : `${layer.range.from}..${layer.range.at}`)
+
+const firstOfEachRange = (layers: ReadonlyArray<Layer>): ReadonlyArray<Layer> => {
+  const keys = layers.map(rangeKey)
+  return layers.filter((_, at) => keys.indexOf(keys[at] ?? "") === at)
+}
+
 export const diffsOf = Effect.fn("Review.Stack.diffsOf")(function* (
   worktree: Worktree,
   layers: ReadonlyArray<Layer>,
   context: number,
 ) {
-  return yield* Effect.forEach(layers, (layer) => diffOf(worktree, layer, context), { concurrency: AT_ONCE })
+  const firsts = firstOfEachRange(layers)
+  const read = yield* Effect.forEach(firsts, (layer) => diffOf(worktree, layer, context), { concurrency: AT_ONCE })
+  const byKey = new Map(firsts.map((layer, at) => [rangeKey(layer), read[at] ?? []]))
+  return layers.map((layer) => byKey.get(rangeKey(layer)) ?? [])
 })
 
 const movedOf = Effect.fn("Review.Stack.movedOf")(function* (worktree: Worktree, layer: Layer, name: NamedLayer) {
@@ -146,13 +181,13 @@ const movedOf = Effect.fn("Review.Stack.movedOf")(function* (worktree: Worktree,
 })
 
 export const movedIn = Effect.fn("Review.Stack.movedIn")(function* (worktree: Worktree, stacking: Stacking) {
-  const names = namedLayers(stacking)
+  const names = linkNames(stacking)
   const found = yield* Effect.forEach(
     stacking.layers,
     (layer, at) => movedOf(worktree, layer, names[at] ?? { address: String(at + 1), title: layer.title }),
     { concurrency: AT_ONCE },
   )
-  return found.flat()
+  return onceEach(found.flat())
 })
 
 export const bottomIn = (layers: ReadonlyArray<Layer>): string =>
@@ -223,11 +258,11 @@ export const behindIn = Effect.fn("Review.Stack.behindIn")(function* (
   stacking: Stacking & { readonly chain?: Chain },
 ) {
   if (stacking.chain === undefined) return []
-  const names = namedLayers(stacking)
+  const names = linkNames(stacking)
   const found = yield* Effect.forEach(
     stacking.layers,
     (layer, at) => behindOf(worktree, layer, names[at] ?? { address: String(at + 1), title: layer.title }),
     { concurrency: AT_ONCE },
   )
-  return found.flat()
+  return onceEach(found.flat())
 })

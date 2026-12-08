@@ -6,8 +6,9 @@ import { startingWith } from "./ids.ts"
 import type { Side } from "../domain/patch/index.ts"
 import type { Worktree } from "../service/git/index.ts"
 import { patches as patchesIn } from "./branches.ts"
-import { anchorWith, type Between } from "./patches.ts"
+import { anchorWith, layerOfRange, type Between } from "./patches.ts"
 import { placedAll, versionAt, type Placed } from "./placing.ts"
+import { addressesOf } from "./layers.ts"
 
 export type DraftRequest = {
   readonly file: string
@@ -41,6 +42,8 @@ export type ReportedDraft = {
   readonly layerAt?: string
   readonly layerKey?: string
   readonly layerLines?: LayerLines
+  readonly writtenAddress?: string
+  readonly layerAddress?: string
 }
 
 type Seen = Readonly<Record<string, string>>
@@ -57,12 +60,13 @@ export type Dispatched = {
   readonly held: number
 }
 
-const writtenInLayer = (draft: StoredDraft): Pick<ReportedDraft, "layerAt" | "layerKey" | "layerLines"> =>
+const writtenInLayer = (draft: StoredDraft): Pick<ReportedDraft, "layerAt" | "layerKey" | "layerLines" | "writtenAddress"> =>
   draft.anchor.at === undefined
     ? {}
     : {
         layerAt: draft.anchor.at,
         ...(draft.anchor.layer === undefined ? {} : { layerKey: draft.anchor.layer }),
+        ...(draft.anchor.address === undefined ? {} : { writtenAddress: draft.anchor.address }),
         layerLines: { side: draft.anchor.side, start: draft.anchor.start, end: draft.anchor.end },
       }
 
@@ -91,7 +95,12 @@ export const list = Effect.fn("Review.Draft.list")(function* (worktree: Worktree
   const seen = (yield* store.state(worktree.path)).seen
   const held = yield* store.drafts(worktree.path)
   const places = yield* atHead(worktree, held)
-  return held.map((one, at) => reported(one, seen, places[at]))
+  const drafts = held.map((one, at) => reported(one, seen, places[at]))
+  const addresses = yield* addressesOf(worktree, drafts)
+  return drafts.map((one, at): ReportedDraft => {
+    const address = addresses[at]
+    return address === undefined ? one : Object.assign({}, one, { layerAddress: address })
+  })
 })
 
 const anchoredIn = Effect.fn("Review.Draft.anchoredIn")(function* (worktree: Worktree, request: DraftRequest) {
@@ -99,7 +108,7 @@ const anchoredIn = Effect.fn("Review.Draft.anchoredIn")(function* (worktree: Wor
   const { patch, anchor: written } = yield* anchorWith(worktree, request, range)
   if (range === undefined) return written
   const version = yield* versionAt(worktree, range, patch, written.side)
-  const inLayer = { ...written, at: range.at, ...(range.key === undefined ? {} : { layer: range.key }) }
+  const inLayer = { ...written, ...layerOfRange(range) }
   return Option.match(version, { onNone: () => inLayer, onSome: (kept) => ({ ...inLayer, version: kept }) })
 })
 
