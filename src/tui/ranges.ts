@@ -11,7 +11,7 @@ const ownDiff = (worktree: Worktree, context: number) => (layer: ReportedLayer):
   layer.at === undefined || layer.from === undefined
     ? Effect.succeed([] as ReadonlyArray<Patch>)
     : Effect.map(Diff.across(worktree, { from: layer.from, at: layer.at }, context), (patches) =>
-        inLayerOrder(layer, patches),
+        inLayerOrder(layer, layer.sliced === true ? patches.filter((patch) => layer.files.includes(patch.path)) : patches),
       )
 
 export const readStack = (

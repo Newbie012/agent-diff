@@ -170,6 +170,7 @@ const StoredLayer = Schema.Struct({
   title: Schema.String,
   blocks: Schema.Array(Schema.Union([Prose, Code])),
   range: Schema.optionalKey(StoredRange),
+  sliced: Schema.optionalKey(Schema.Boolean),
 })
 
 const StoredTicket = Schema.Struct({

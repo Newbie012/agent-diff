@@ -18,11 +18,13 @@ const isSameCommit = (one: string, other: string) =>
 
 /**
  * A thread written in this stacked layer: by the layer's key when adiff names one, which holds
- * across rewrites, else while the layer still ends where it was written.
+ * across rewrites, else while the layer still ends where it was written. The sublayers of a ranged
+ * ticket share its key, so adiff's `layerAddress` says which of them the thread was written in.
  */
 const isWrittenIn = (thread: ReviewThread, layer: ReviewLayer) =>
   layer.range !== null &&
   thread.layerLines !== null &&
+  (thread.layerAddress === null || thread.layerAddress === layer.address) &&
   (thread.layerKey === null
     ? isSameCommit(thread.layerAt ?? '', layer.range.at)
     : thread.layerKey === layer.range.key)

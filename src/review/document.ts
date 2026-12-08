@@ -10,6 +10,7 @@ type LayerInput = {
   readonly layers?: unknown
   readonly ref?: unknown
   readonly parent?: unknown
+  readonly sliced?: boolean
 }
 
 export type Asked = {
@@ -126,9 +127,8 @@ const nests = (entry: LayerInput): boolean => {
 }
 
 const nestingFault = (ticket: LayerInput, said: string): string | undefined => {
-  if (ticket.ref !== undefined || ticket.parent !== undefined) {
-    return `${said} holds sublayers and names a ref, and a layer that holds sublayers names none. Give each of its sublayers its own ref.`
-  }
+  const range = rangeFault(ticket)
+  if (range !== undefined) return `${said} ${range}`
   if (holdsCode(ticket)) {
     return `${said} holds sublayers and code of its own, and a layer that holds sublayers keeps its code in them. Move its spans and blocks into a sublayer.`
   }
@@ -138,11 +138,20 @@ const nestingFault = (ticket: LayerInput, said: string): string | undefined => {
   return `${said} ${holding}, and a layer that holds sublayers needs two or more. Give it a second sublayer, or write it as a plain layer with its own spans.`
 }
 
-const sublayerFault = (sublayer: LayerInput, address: string, above: number): string | undefined => {
-  if (!nests(sublayer)) return layerFault(sublayer, address)
+type Above = { readonly number: number; readonly title: string; readonly ranged: boolean }
+
+const namesRange = (layer: LayerInput): boolean => layer.ref !== undefined || layer.parent !== undefined
+
+const rangedTwiceFault = (sublayer: LayerInput, address: string, above: Above): string =>
+  `layer ${address}, "${titleOf(sublayer) ?? ""}", names a ref under layer ${above.number}, "${above.title}", which names one for all its sublayers. Take the ref and parent off layer ${address} so it slices the diff of layer ${above.number} by its spans, or take them off layer ${above.number} and give each of its sublayers its own.`
+
+const sublayerFault = (sublayer: LayerInput, address: string, above: Above): string | undefined => {
+  if (!nests(sublayer)) {
+    return above.ranged && namesRange(sublayer) ? rangedTwiceFault(sublayer, address, above) : layerFault(sublayer, address)
+  }
   const title = titleOf(sublayer)
   const said = title === undefined ? `layer ${address}` : `layer ${address}, "${title}",`
-  return `${said} holds layers of its own, and sublayers nest one level deep. List them under layer ${above}, beside it.`
+  return `${said} holds layers of its own, and sublayers nest one level deep. List them under layer ${above.number}, beside it.`
 }
 
 const ticketFault = (ticket: LayerInput, number: number): string | undefined => {
@@ -150,15 +159,23 @@ const ticketFault = (ticket: LayerInput, number: number): string | undefined => 
   if (title === undefined) return `layer ${number} needs a title`
   const fault = nestingFault(ticket, `layer ${number}, "${title}",`)
   if (fault !== undefined) return fault
+  const above: Above = { number, title, ranged: namesRange(ticket) }
   return sublayersOf(ticket)
-    .map((one, at) => sublayerFault(inputOf(one), `${number}.${at + 1}`, number))
+    .map((one, at) => sublayerFault(inputOf(one), `${number}.${at + 1}`, above))
     .find((said) => said !== undefined)
 }
 
 const entryFault = (entry: LayerInput, at: number): string | undefined =>
   nests(entry) ? ticketFault(entry, at + 1) : layerFault(entry, String(at + 1))
 
-const layerOf = (layer: LayerInput): Layer => ({ title: titleOf(layer) ?? "", blocks: blocksOf(layer) })
+const layerOf = (layer: LayerInput): Layer => ({
+  title: titleOf(layer) ?? "",
+  blocks: blocksOf(layer),
+  ...(layer.sliced === true ? { sliced: true } : {}),
+})
+
+const slicing = (ticket: LayerInput) => (sublayer: LayerInput): LayerInput =>
+  namesRange(ticket) ? { ...sublayer, ref: ticket.ref, parent: ticket.parent, sliced: true } : sublayer
 
 const askedOf = (layer: LayerInput): Asked => {
   const ref = named(layer.ref)
@@ -176,7 +193,7 @@ const flattened = (entries: ReadonlyArray<LayerInput>): Omit<LayersDocument, "su
       inputs.push(entry)
       continue
     }
-    const held = sublayersOf(entry).map(inputOf)
+    const held = sublayersOf(entry).map(inputOf).map(slicing(entry))
     tickets.push({ title: titleOf(entry) ?? "", note: noteOf(entry), first: inputs.length, count: held.length })
     inputs.push(...held)
   }

@@ -15,6 +15,7 @@ import {
   sharedHunks,
   sharedPaths,
   sideOf,
+  sliceHolding,
   spansOf,
   splitsIn,
   stamped,
@@ -33,6 +34,7 @@ import {
   type Layers,
   type ProseAnchor,
   type Range,
+  type Written,
 } from "../domain/layers/index.ts"
 import { treeOrder, type Patch } from "../domain/patch/index.ts"
 import { AT_ONCE, Git, type Worktree } from "../service/git/index.ts"
@@ -116,6 +118,7 @@ export type ReportedLayer = {
   readonly parent?: string
   readonly at?: string
   readonly from?: string
+  readonly sliced?: boolean
   readonly groups?: ReadonlyArray<GroupedFiles>
   readonly read?: ReadonlyArray<string>
   readonly partly?: ReadonlyArray<PartlyRead>
@@ -313,6 +316,48 @@ const rangedLayer = (
   })
 }
 
+const slicedLayer = (patches: ReadonlyArray<Patch>, layer: Layer, placed: Pick<ReportedLayer, "address">): ReportedLayer => {
+  const present = new Set(patches.map((patch) => patch.path))
+  const named = unique(spansOfLayer(layer).map((span) => span.path))
+  const files = named.filter((path) => present.has(path))
+  const gap = coverage(patches, [layer])
+  return Object.assign(placed, rangeFields(layer.range), linesClaimed(patches, layer), {
+    sliced: true,
+    title: layer.title,
+    note: noteOf(layer),
+    files,
+    spans: spansOfLayer(layer),
+    prose: proseAnchors(layer).filter((anchor) => present.has(anchor.path)),
+    covered: gap.covered,
+    partial: gap.partial,
+    vanished: named.filter((path) => !present.has(path)),
+    unclaimed: false,
+    parts: files.map((path) => partIn(patches, layer, path)),
+  })
+}
+
+const stackedLayer = (patches: ReadonlyArray<Patch>, layer: Layer, placed: Pick<ReportedLayer, "address">, chain?: Chain) =>
+  layer.sliced === true ? slicedLayer(patches, layer, placed) : rangedLayer(patches, layer, placed, chain)
+
+type Link = { readonly address: string; readonly positions: ReadonlyArray<number> }
+
+const linkAddress = (layer: ReportedLayer): string => (layer.sliced === true ? String(layer.ticket ?? "") : layer.address)
+
+const linksIn = (reported: ReadonlyArray<ReportedLayer>): ReadonlyArray<Link> =>
+  unique(reported.map(linkAddress)).map((address) => ({
+    address,
+    positions: reported.flatMap((layer, at) => (linkAddress(layer) === address ? [at] : [])),
+  }))
+
+const linkGap = (read: StackRead, layers: ReadonlyArray<Layer>, link: Link): Coverage => {
+  const first = link.positions[0] ?? 0
+  const diff = read.diffs[first] ?? []
+  const held = layers.filter((_, at) => link.positions.includes(at))
+  const [only] = held
+  if (only === undefined) return { total: 0, covered: 0, partial: 0, missing: [] }
+  return only.sliced === true ? coverage(diff, held) : rangeCoverage(diff, only)
+}
+
 const total = (gaps: ReadonlyArray<Coverage>, key: "total" | "covered" | "partial"): number =>
   gaps.reduce((sum, gap) => sum + gap[key], 0)
 
@@ -329,9 +374,10 @@ const stackFields = (read: StackRead): Pick<LayersReport, "stale" | "advice" | "
 const stackedReportOf = (read: StackRead, layers: Layers, branchHead: string): LayersReport => {
   const places = placesOf(layers.layers.length, layers.tickets ?? [])
   const reported = layers.layers.map((layer, at) =>
-    rangedLayer(read.diffs[at] ?? [], layer, placedAt(places, at), layers.chain),
+    stackedLayer(read.diffs[at] ?? [], layer, placedAt(places, at), layers.chain),
   )
-  const gaps = layers.layers.map((layer, at) => rangeCoverage(read.diffs[at] ?? [], layer))
+  const links = linksIn(reported)
+  const gaps = links.map((link) => linkGap(read, layers.layers, link))
   return {
     version: layers.version,
     parent: Option.getOrUndefined(layers.parent),
@@ -344,14 +390,14 @@ const stackedReportOf = (read: StackRead, layers: Layers, branchHead: string): L
     covered: total(gaps, "covered"),
     partial: total(gaps, "partial"),
     total: total(gaps, "total"),
-    uncovered: gaps.flatMap((gap, at) => gap.missing.map((span) => ({ ...span, address: reported[at]?.address ?? "" }))),
+    uncovered: gaps.flatMap((gap, at) => gap.missing.map((span) => ({ ...span, address: links[at]?.address ?? "" }))),
     shared: 0,
     split: [],
     vanished: unique(reported.flatMap((layer) => layer.vanished)),
     outdated: [],
     layers: reported,
     topLevel: topLevelOf(layers),
-    tickets: ticketsOf({ patches: [], layers, reported, outdated: [], stacked: true }),
+    tickets: ticketsOf({ patches: [], layers, reported, outdated: [], stacked: true, diffs: read.diffs }),
   }
 }
 
@@ -511,7 +557,7 @@ const withRead = (report: LayersReport, reading: Reading): LayersReport => {
   return { ...report, layers, tickets: ticketsRead(report.tickets, layers) }
 }
 
-type Placing = Pick<Thread, "file" | "side" | "start" | "end" | "about" | "layerAt" | "layerKey">
+type Placing = Pick<Thread, "file" | "side" | "start" | "end" | "about" | "layerAt" | "layerKey" | "layerFile" | "layerLines">
 
 const coversThread = (layer: ReportedLayer, thread: Placing): boolean =>
   layer.at === undefined &&
@@ -528,10 +574,17 @@ const readsFile = (layer: ReportedLayer, file: string): boolean => layer.read?.i
 const lastHolding = (layers: ReadonlyArray<ReportedLayer>, file: string, at: number): boolean =>
   layers.every((other, index) => index === at || !claims(other, file) || readsFile(other, file))
 
+const positionsWhere = (layers: ReadonlyArray<ReportedLayer>, holds: (layer: ReportedLayer) => boolean): ReadonlyArray<number> =>
+  layers.flatMap((layer, at) => (holds(layer) ? [at] : []))
+
+const writtenLines = (thread: Placing): Written | undefined =>
+  thread.layerLines === undefined ? undefined : { ...thread.layerLines, path: thread.layerFile ?? thread.file }
+
 const writtenIn = (layers: ReadonlyArray<ReportedLayer>, thread: Placing): ReadonlyArray<number> => {
-  const byKey = thread.layerKey === undefined ? -1 : layers.findIndex((layer) => layer.key === thread.layerKey)
-  const at = byKey === -1 ? layers.findIndex((layer) => layer.at === thread.layerAt) : byKey
-  return at === -1 ? [] : [at + 1]
+  const byKey = thread.layerKey === undefined ? [] : positionsWhere(layers, (layer) => layer.key === thread.layerKey)
+  const found = byKey.length > 0 ? byKey : positionsWhere(layers, (layer) => layer.at === thread.layerAt)
+  const at = found[sliceHolding(found.map((one) => layers[one]?.spans ?? []), writtenLines(thread))]
+  return at === undefined ? [] : [at + 1]
 }
 
 export const layersHolding = (layers: ReadonlyArray<ReportedLayer>, thread: Placing): ReadonlyArray<number> => {
@@ -1003,15 +1056,41 @@ const narrowed = (shown: ShownPatch, layer: ReportedLayer | undefined): ShownPat
   files: shown.files.filter((file) => layer?.files.includes(file.path) === true),
 })
 
+type Slice = { readonly files: ReadonlyArray<string>; readonly spans: ReadonlyArray<ReadonlyArray<Span>> }
+
+type StoredShow = { readonly between: Between; readonly slice?: Slice }
+
+const ticketStart = (places: ReadonlyArray<Place>, layers: ReadonlyArray<Layer>, address: string): number => {
+  const at = places.findIndex((place) => place.sublayer === 1 && String(place.number) === address)
+  return layers[at]?.sliced === true ? at : -1
+}
+
+const sliceOf = (layers: ReadonlyArray<Layer>, layer: Layer): Slice => ({
+  files: unique(spansOfLayer(layer).map((span) => span.path)),
+  spans: layers.map((one) => (one.sliced === true && one.range?.ref === layer.range?.ref ? spansOfLayer(one) : [])),
+})
+
 const storedRange = Effect.fn("Review.Layers.storedRange")(function* (worktree: Worktree, address: string) {
   const found = yield* storedLayers(worktree)
-  if (Option.isNone(found) || !isStacked(found.value.layers)) return Option.none<Between>()
-  const places = placesOf(found.value.layers.length, found.value.tickets ?? [])
-  const at = places.findIndex((place) => place.address === address)
-  const range = found.value.layers[at]?.range
-  if (range === undefined) return Option.none<Between>()
-  return Option.some({ parent: range.parent, from: range.from, at: range.at, key: range.ref } satisfies Between)
+  if (Option.isNone(found) || !isStacked(found.value.layers)) return Option.none<StoredShow>()
+  const layers = found.value.layers
+  const places = placesOf(layers.length, found.value.tickets ?? [])
+  const own = places.findIndex((place) => place.address === address)
+  const layer = layers[own === -1 ? ticketStart(places, layers, address) : own]
+  const range = layer?.range
+  if (layer === undefined || range === undefined) return Option.none<StoredShow>()
+  const between: Between = { parent: range.parent, from: range.from, at: range.at, key: range.ref }
+  if (own === -1 || layer.sliced !== true) return Option.some<StoredShow>({ between })
+  return Option.some<StoredShow>({ between, slice: sliceOf(layers, layer) })
 })
+
+const slicedPatch = (shown: ShownPatch, slice: Slice | undefined): ShownPatch =>
+  slice === undefined
+    ? shown
+    : {
+        ...shown,
+        files: shown.files.filter((file) => slice.files.includes(file.path)).map((file) => taggedFile(slice.spans, file)),
+      }
 
 export const patchOf = Effect.fn("Review.Layers.patchOf")(function* (
   based: Based,
@@ -1020,7 +1099,7 @@ export const patchOf = Effect.fn("Review.Layers.patchOf")(function* (
 ) {
   const worktree = based.worktree
   const stored = yield* storedRange(worktree, address)
-  if (Option.isSome(stored)) return yield* between(based, stored.value, showing)
+  if (Option.isSome(stored)) return slicedPatch(yield* between(based, stored.value.between, showing), stored.value.slice)
   const held = yield* read({ worktree, patches: yield* patchesIn(worktree) })
   if (held.layers.length === 0) return yield* new NoLayers({ worktree: worktree.path })
   const layer = held.layers[yield* positionAt(held, address)]

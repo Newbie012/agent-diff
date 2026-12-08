@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-12-03
+- **Last updated:** 2026-12-08
 
 ## Problem Statement
 
@@ -53,6 +53,9 @@ base on the command surface, the terminal and the page.
    ranges leave a gap, with a reason that names the layer, so that I can fix the document.
 5. As a reviewer, when an agent force-pushes a pull request of the stack, I want that layer's read
    marks to lapse and the layers to read as stale, so that I know what to read again.
+6. As a reviewer, I want one pull request of a stack read as several titled parts, its types, its
+   logic, its wiring and its tests, so that a pull request of one commit does not read as one
+   long diff.
 
 ## Implementation Decisions
 
@@ -84,7 +87,29 @@ base on the command surface, the terminal and the page.
   `parent` without a `ref` is refused as `MalformedLayers`.
 - **A document is stacked or sliced, never both.** When any layer carries a `ref`, every layer that
   holds code must carry one, or `layers set` refuses with `MixedLayers`, naming the layers without
-  one. A ticket carries none; its sublayers do.
+  one. A ticket carries one for all its sublayers, or each of its sublayers carries its own.
+- **A ticket may carry the range of one pull request, and its sublayers read that pull request in
+  parts.** A ticket with `ref` and `parent` is one link of the stack, as a ranged layer is: the
+  rules above (`MixedLayers`, `StackGap`, `stackEnd`, `moved`) see the ticket, name it by its
+  address and title, and never its sublayers. Its sublayers carry no range of their own: each has
+  spans, in the ticket's diff's line numbers, and reads the rows of the ticket's diff its spans
+  hold, as a plain layer reads the rows of the branch's diff its spans hold (PRD 006, the
+  [side](CONTEXT.md#side) rule included). `layers set` refuses a sublayer that carries a `ref` or a
+  `parent` under a ticket that carries one, as `MalformedLayers`, naming the sublayer and the ticket
+  by address and title. In `layers set` and `layers show` every sublayer of such a ticket, and the
+  ticket in `tickets`, gives back the ticket's `ref`, `parent`, `at`, `from` and `key`, and each
+  sublayer adds `sliced: true`. A sublayer's `files` are the files of the ticket's diff its spans
+  name, and its `added`, `removed`, `covered` and `partial` count the rows its spans hold. The
+  ticket's `files`, `added` and `removed` are its whole diff's, and its `covered` and `partial` the
+  hunks its sublayers cover together. `uncovered` names the rows of the ticket's diff no sublayer
+  holds, with the ticket's `address`; those rows show in files mode and in `patch show --layer`
+  for the ticket. `patch show --layer <ticket>` answers the ticket's diff;
+  `patch show --layer <ticket>.<n>` answers that diff's files sublayer `n` names, each row tagged in
+  `layers` with the sublayers whose spans hold it. A comment, a held note and a read mark in such a
+  sublayer are made in the ticket's diff, at the ticket's `ref`, and belong to the ticket's
+  [key](CONTEXT.md#layer-key), as for any ranged layer; a thread counts in the sublayer whose spans
+  hold the lines it was written on, else the first that names its file. A read mark is kept per
+  `ref` and file, so a file two sublayers of the ticket share reads in both once marked in either.
 - **A stack has no gaps.** A layer after the first whose `parent` resolves to another commit than
   the `ref` before it is refused with `StackGap`, naming both layers and both commits. The first
   ranged layer may name any `parent`, for a stack that starts above the review's base. A stack
@@ -260,6 +285,9 @@ base on the command surface, the terminal and the page.
 
 ### Deferred decisions
 
+- **A read mark per part of a ranged ticket's file.** A file two sublayers of one ranged ticket
+  share is marked once for both. Marking each sublayer's rows apart waits for a reviewer who asks.
+
 - **Ranged layers that read the same file at different versions in one screen.** The terminal and
   the page open one layer's diff at a time; comparing two pull requests side by side waits for a
   reviewer who asks.
@@ -311,6 +339,10 @@ base on the command surface, the terminal and the page.
 - A stack of branches gets the stack's bottom as its base, and a base set with `adiff base set`
   wins.
 - Each refusal (`MixedLayers`, `StackGap`, a `ref` that does not resolve) names the layer.
+- The sublayers of a ranged ticket each read their files and rows of the ticket's diff, `uncovered`
+  names a row of it no sublayer holds with the ticket's address, a comment written in one anchors at
+  the ticket's `ref` and counts in that sublayer, `layers set` refuses a sublayer with a `ref` under
+  a ranged ticket, and a ranged ticket chains with the layer after it, with `StackGap` between them.
 
 ## Out of Scope
 

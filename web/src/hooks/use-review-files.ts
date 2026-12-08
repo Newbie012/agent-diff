@@ -21,7 +21,8 @@ interface ReviewFilesInput {
 }
 
 /** What a read is of: the branch's diff, or a stacked layer's, so one never stands in for the other. */
-const scopeOf = (layer: LayerAsk | null) => (layer === null ? '' : `${layer.from}..${layer.at}`)
+const scopeOf = (layer: LayerAsk | null) =>
+  layer === null ? '' : `${layer.layer}|${layer.from}..${layer.at}`
 
 /**
  * The newest rows read for a path, whatever version they are of. A file that changes on disk,

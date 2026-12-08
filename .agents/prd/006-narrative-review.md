@@ -220,7 +220,9 @@ together. So a layer may hold [sublayers](CONTEXT.md#sublayer), and a layer that
   fewer than two sublayers is told to add a second or to write the layer plain, with its own spans.
   A sublayer that holds `layers` is told to list them under its ticket. A ticket that carries spans
   or blocks is told to move them into a sublayer. Each reason names the layer by its address and
-  its title, and the refusal is `MalformedLayers`, as for any other document adiff cannot use.
+  its title, and the refusal is `MalformedLayers`, as for any other document adiff cannot use. A
+  ticket may carry a `ref` and a `parent`, one pull request read in parts; [PRD 017](017-a-stack-in-one-review.md)
+  owns that ticket and its sublayers.
 - **Every layer has an address.** Plain layers and tickets are numbered in the order the document
   lists them: 1, 2, 3. A sublayer is numbered under its ticket: 2.1, 2.2. The `not in any layer`
   layer takes the number after the last. A document with no ticket numbers its layers as before.

@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect"
 import { WHOLE_FILE, type Side } from "../domain/patch/index.ts"
 import { Git, type Worktree } from "../service/git/index.ts"
-import { codeBlocks, placesOf, type Layer, type Ticket } from "../domain/layers/index.ts"
+import { codeBlocks, placesOf, sliceHolding, spansOf, type Layer, type Ticket } from "../domain/layers/index.ts"
 import {
   Store,
   type Batch,
@@ -387,14 +387,20 @@ const threadBefore = (
 
 type Over = { readonly at: number; readonly room: number }
 
+const sameRange = (layers: ReadonlyArray<Layer>, holding: Layer): ReadonlyArray<number> =>
+  layers.flatMap((layer, at) => (layer.range?.ref === holding.range?.ref && layer.range?.at === holding.range?.at ? [at] : []))
+
 const layerWritten = (layers: ReadonlyArray<Layer>, comment: PendingComment): number | undefined => {
   const holding = layerHolding(layers, { at: comment.layerAt, layer: comment.layerKey })
-  const at = holding === undefined ? -1 : layers.indexOf(holding)
+  if (holding === undefined) return undefined
+  const found = holding.sliced === true ? sameRange(layers, holding) : [layers.indexOf(holding)]
+  const written = { path: comment.file, side: comment.side, start: comment.start, end: comment.end }
+  const at = found[sliceHolding(found.map((one) => spansOf(layers.slice(one, one + 1))), written)] ?? -1
   return at === -1 ? undefined : at
 }
 
-const layerOver = (layers: ReadonlyArray<Layer>, comment: PendingComment): number | undefined => {
-  if (comment.layerAt !== undefined) return layerWritten(layers, comment)
+const layerOver = (layers: ReadonlyArray<Layer>, comment: PendingComment, written: PendingComment): number | undefined => {
+  if (comment.layerAt !== undefined) return layerWritten(layers, written)
   const over = layers.flatMap((layer, at) =>
     (layer.range === undefined ? codeBlocks(layer) : [])
       .filter(
@@ -455,8 +461,9 @@ const dressed = Effect.fn("Review.Comment.dressed")(function* (
   const owed = yield* atHead(resolved, written).pipe(Effect.orElseSucceed(() => written))
   if (owed.length === 0) return owed
   const held = yield* layersOn(resolved)
+  const asWritten = new Map(written.map((one) => [one.id, one]))
   const under = (one: PendingComment): PendingComment => {
-    const at = layerOver(held.layers, one)
+    const at = layerOver(held.layers, one, asWritten.get(one.id) ?? one)
     return at === undefined ? one : Object.assign({}, one, namedBy(held, at))
   }
   if (owed.every((one) => one.replyTo === undefined)) return owed.map(under)

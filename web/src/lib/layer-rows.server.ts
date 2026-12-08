@@ -16,8 +16,9 @@ interface LayerAsk {
 const LAYER_PATCHES_KEPT = 24
 
 /**
- * A layer's diff runs between two commits, so it never changes: kept by them, not by the head or
- * the address, which a new order may give to another range. A read that fails is not kept.
+ * A layer's diff runs between two commits, so it never changes: kept by them and the address, not
+ * by the head. The sublayers of a ranged ticket share the ticket's commits and each reads its own
+ * files of that diff, so the address tells them apart. A read that fails is not kept.
  */
 const layerPatches = keepRecent<Promise<Patch>>(LAYER_PATCHES_KEPT)
 
@@ -47,7 +48,7 @@ const readKept = async (address: Address, { ask, key }: { ask: LayerAsk; key: st
 }
 
 const getLayerPatch = (address: Address, ask: LayerAsk) => {
-  const key = `${address.repo}|${ask.from}..${ask.at}`
+  const key = `${address.repo}|${ask.layer}|${ask.from}..${ask.at}`
   const kept = layerPatches.get(key)
 
   if (kept !== undefined) {
@@ -67,7 +68,7 @@ const getLayerFiles = async (address: Address, ask: LayerAsk) => {
 
 /** One file of a stacked layer's own diff, with its rows: the file as that pull request changed it. */
 const getLayerFile = async (address: Address, ask: LayerAsk & { path: string }) => {
-  const key = `${address.repo}|layer|${ask.from}..${ask.at}|${ask.path}`
+  const key = `${address.repo}|layer|${ask.layer}|${ask.from}..${ask.at}|${ask.path}`
   const kept = rendered.get(key)
 
   if (kept !== undefined) {
