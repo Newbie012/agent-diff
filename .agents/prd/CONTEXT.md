@@ -264,7 +264,8 @@ order, like a plain layer: 2.
 A layer inside a [ticket](#ticket), sized to read like one pull request. It has a title, a note and
 spans, as a plain layer has, and it holds no layers of its own. Under a ticket with a
 [range](#range), a sublayer is one of that pull request's parts: it carries no range of its own, and
-its spans slice the ticket's diff as a plain layer's slice the branch's. It is numbered under its ticket:
+its spans slice the ticket's diff as a plain layer's slice the branch's, and the rows no part names
+read in one last part titled `not in any layer`. It is numbered under its ticket:
 2.1, 2.2. Where the screen counts sublayers it says "part" ("part 2 of 3", "1/3 parts"), which is
 the screen's word only. In this glossary a [part](#part) is one file's lines in one layer.
 

@@ -93,7 +93,7 @@ const wholeDiff = (told: Told, ticket: Ticket, summary: ReportedTicket): Reporte
   const first = told.reported[ticket.first]
   if (told.stacked !== true || first?.sliced !== true) return summary
   const diff = told.diffs?.[ticket.first] ?? []
-  const gap = coverage(diff, under(summary.layers, told.layers.layers))
+  const gap = coverage(diff, under(summary.layers, told.layers.layers).filter((one) => one.unclaimed !== true))
   return Object.assign({}, summary, rangeOf(first), {
     files: treeOrder(diff.map((patch) => patch.path)),
     added: sum(diff.map((patch) => patch.added)),

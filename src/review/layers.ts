@@ -11,6 +11,7 @@ import {
   placesOf,
   proseAnchors,
   quietKey,
+  remainderOf,
   quietLayers,
   sharedHunks,
   sharedPaths,
@@ -34,6 +35,7 @@ import {
   type Layers,
   type ProseAnchor,
   type Range,
+  type Ticket,
   type Written,
 } from "../domain/layers/index.ts"
 import { treeOrder, type Patch } from "../domain/patch/index.ts"
@@ -331,7 +333,7 @@ const slicedLayer = (patches: ReadonlyArray<Patch>, layer: Layer, placed: Pick<R
     covered: gap.covered,
     partial: gap.partial,
     vanished: named.filter((path) => !present.has(path)),
-    unclaimed: false,
+    unclaimed: layer.unclaimed === true,
     parts: files.map((path) => partIn(patches, layer, path)),
   })
 }
@@ -352,7 +354,7 @@ const linksIn = (reported: ReadonlyArray<ReportedLayer>): ReadonlyArray<Link> =>
 const linkGap = (read: StackRead, layers: ReadonlyArray<Layer>, link: Link): Coverage => {
   const first = link.positions[0] ?? 0
   const diff = read.diffs[first] ?? []
-  const held = layers.filter((_, at) => link.positions.includes(at))
+  const held = layers.filter((one, at) => link.positions.includes(at) && one.unclaimed !== true)
   const [only] = held
   if (only === undefined) return { total: 0, covered: 0, partial: 0, missing: [] }
   return only.sliced === true ? coverage(diff, held) : rangeCoverage(diff, only)
@@ -498,6 +500,40 @@ const sliced = Effect.fn("Review.Layers.sliced")(function* (
   }
 })
 
+type Parted = { readonly layers: ReadonlyArray<Layer>; readonly tickets: ReadonlyArray<Ticket> }
+
+const shifted = (ticket: Ticket, end: number): Ticket => (ticket.first >= end ? { ...ticket, first: ticket.first + 1 } : ticket)
+
+const withRemainder = (parted: Parted, at: number, remainder: Layer): Parted => {
+  const ticket = parted.tickets[at]
+  if (ticket === undefined) return parted
+  const end = ticket.first + ticket.count
+  return {
+    layers: [...parted.layers.slice(0, end), remainder, ...parted.layers.slice(end)],
+    tickets: parted.tickets.map((one, index) => (index === at ? { ...one, count: one.count + 1 } : shifted(one, end))),
+  }
+}
+
+const remainderIn = Effect.fn("Review.Layers.remainderIn")(function* (worktree: Worktree, parted: Parted, at: number) {
+  const ticket = parted.tickets[at]
+  const held = ticket === undefined ? [] : parted.layers.slice(ticket.first, ticket.first + ticket.count)
+  const first = held[0]
+  if (first?.sliced !== true || first.range === undefined) return Option.none<Layer>()
+  const [diff = []] = yield* diffsOf(worktree, [first], CONTEXT)
+  const left = remainderOf(diff, held)
+  if (left === undefined) return Option.none<Layer>()
+  return Option.some<Layer>({ ...left, range: first.range, sliced: true, unclaimed: true })
+})
+
+const withRemainders = Effect.fn("Review.Layers.withRemainders")(function* (worktree: Worktree, parted: Parted) {
+  let now = parted
+  for (const at of parted.tickets.keys()) {
+    const found = yield* remainderIn(worktree, now, at)
+    if (Option.isSome(found)) now = withRemainder(now, at, found.value)
+  }
+  return now
+})
+
 export const set = Effect.fn("Review.Layers.set")(function* (
   worktree: Worktree,
   text: string,
@@ -507,6 +543,9 @@ export const set = Effect.fn("Review.Layers.set")(function* (
   const input = yield* readLayers(text)
   const linked = { layers: yield* stacked(worktree, input), ...(input.chain === undefined ? {} : { chain: input.chain }) }
   const ranged = (yield* following(worktree, linked)).layers
+  const parted = isStacked(ranged)
+    ? yield* withRemainders(worktree, { layers: ranged, tickets: input.tickets })
+    : { layers: ranged, tickets: input.tickets }
   const patches = yield* patchesIn(worktree)
   const previous = yield* storedLayers(worktree)
   const layers: Layers = {
@@ -516,8 +555,8 @@ export const set = Effect.fn("Review.Layers.set")(function* (
     base: worktree.base,
     written,
     summary: input.summary,
-    ...(isStacked(ranged) ? { layers: ranged } : yield* sliced(worktree, patches, input)),
-    ...(input.tickets.length === 0 ? {} : { tickets: input.tickets }),
+    ...(isStacked(ranged) ? { layers: parted.layers } : yield* sliced(worktree, patches, input)),
+    ...(parted.tickets.length === 0 ? {} : { tickets: parted.tickets }),
     ...(input.chain === undefined ? {} : { chain: input.chain }),
   }
   yield* store.saveLayers(worktree.path, toStored(layers))
@@ -557,7 +596,10 @@ const withRead = (report: LayersReport, reading: Reading): LayersReport => {
   return { ...report, layers, tickets: ticketsRead(report.tickets, layers) }
 }
 
-type Placing = Pick<Thread, "file" | "side" | "start" | "end" | "about" | "layerAt" | "layerKey" | "layerFile" | "layerLines">
+export type Placing = Pick<
+  Thread,
+  "file" | "side" | "start" | "end" | "about" | "layerAt" | "layerKey" | "layerFile" | "layerLines" | "writtenAddress"
+>
 
 const coversThread = (layer: ReportedLayer, thread: Placing): boolean =>
   layer.at === undefined &&
@@ -583,7 +625,8 @@ const writtenLines = (thread: Placing): Written | undefined =>
 const writtenIn = (layers: ReadonlyArray<ReportedLayer>, thread: Placing): ReadonlyArray<number> => {
   const byKey = thread.layerKey === undefined ? [] : positionsWhere(layers, (layer) => layer.key === thread.layerKey)
   const found = byKey.length > 0 ? byKey : positionsWhere(layers, (layer) => layer.at === thread.layerAt)
-  const at = found[sliceHolding(found.map((one) => layers[one]?.spans ?? []), writtenLines(thread))]
+  const claims = found.map((one) => ({ address: layers[one]?.address ?? "", spans: layers[one]?.spans ?? [] }))
+  const at = found[sliceHolding(claims, writtenLines(thread), thread.writtenAddress)]
   return at === undefined ? [] : [at + 1]
 }
 
@@ -635,6 +678,7 @@ const markedRange = (layer: ReportedLayer): Option.Option<MarkedRange> =>
         at: layer.at,
         from: layer.from ?? "",
         files: layer.files,
+        ...(layer.sliced === true ? { spans: layer.spans } : {}),
       })
 
 const rangesRead = Effect.fn("Review.Layers.rangesRead")(function* (
@@ -681,6 +725,18 @@ export const show = Effect.fn("Review.Layers.show")(function* (worktree: Worktre
   return yield* Option.match(found, {
     onNone: () => new NoLayers({ worktree: worktree.path }),
     onSome: Effect.succeed,
+  })
+})
+
+export const addressesOf = Effect.fn("Review.Layers.addressesOf")(function* (
+  worktree: Worktree,
+  placing: ReadonlyArray<Placing>,
+) {
+  if (!placing.some((one) => one.layerAt !== undefined)) return placing.map((): string | undefined => undefined)
+  const held = yield* read({ worktree, patches: yield* patchesIn(worktree) })
+  return placing.map((one) => {
+    const [at] = layersHolding(held.layers, one)
+    return at === undefined ? undefined : held.layers[at - 1]?.address
   })
 })
 
@@ -1046,7 +1102,13 @@ export const rangeAt = Effect.fn("Review.Layers.rangeAt")(function* (worktree: W
   if (held.layers.length === 0) return yield* new NoLayers({ worktree: worktree.path })
   const layer = held.layers[yield* positionAt(held, address)]
   if (layer?.at === undefined || layer.from === undefined) return Option.none<Between>()
-  return Option.some({ parent: layer.parent ?? "", from: layer.from, at: layer.at, ...keyOf(layer.key) } satisfies Between)
+  return Option.some({
+    parent: layer.parent ?? "",
+    from: layer.from,
+    at: layer.at,
+    ...keyOf(layer.key),
+    ...(layer.sliced === true ? { address: layer.address } : {}),
+  } satisfies Between)
 })
 
 const keyOf = (key: string | undefined): Pick<Between, "key"> => (key === undefined ? {} : { key })

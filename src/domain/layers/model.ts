@@ -25,6 +25,7 @@ export type Layer = {
   readonly blocks: ReadonlyArray<LayerBlock>
   readonly range?: Range
   readonly sliced?: boolean
+  readonly unclaimed?: boolean
 }
 
 export type Ticket = {

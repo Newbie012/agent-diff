@@ -37,6 +37,7 @@ export type StagedComment = {
   readonly layerOutdated?: boolean
   readonly layerFile?: string
   readonly written?: { readonly start: number; readonly end: number }
+  readonly writtenAddress?: string
   readonly unread?: number
   readonly takenAt?: string
   readonly remark?: string
@@ -411,7 +412,7 @@ const asWritten = (entry: StagedComment): StagedComment => ({
 export const writtenUnder = (layer: ReportedLayer, entry: Pick<StagedComment, "layerAt" | "layerKey">): boolean =>
   entry.layerKey !== undefined && layer.key !== undefined ? entry.layerKey === layer.key : entry.layerAt === layer.at
 
-type WrittenEntry = Pick<StagedComment, "layerAt" | "layerKey" | "file" | "side" | "layerFile" | "written">
+type WrittenEntry = Pick<StagedComment, "layerAt" | "layerKey" | "file" | "side" | "layerFile" | "written" | "writtenAddress">
 
 const writtenLines = (entry: WrittenEntry): Written | undefined =>
   entry.written === undefined
@@ -439,7 +440,8 @@ export const heldOn = (state: TuiState): ReadonlyArray<StagedComment> => {
 export const writtenLayer = (state: TuiState, entry: WrittenEntry): number | undefined => {
   if (entry.layerAt === undefined || state.stack.length === 0) return undefined
   const found = state.layers.flatMap((layer, at) => (layer.at !== undefined && writtenUnder(layer, entry) ? [at] : []))
-  return found[sliceHolding(found.map((at) => state.layers[at]?.spans ?? []), writtenLines(entry))]
+  const claims = found.map((at) => ({ address: state.layers[at]?.address ?? "", spans: state.layers[at]?.spans ?? [] }))
+  return found[sliceHolding(claims, writtenLines(entry), entry.writtenAddress)]
 }
 
 export const placedInLayer = (state: TuiState, entry: StagedComment): StagedComment =>

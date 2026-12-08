@@ -8,6 +8,11 @@ export type Written = {
   readonly end: number
 }
 
+export type Claim = {
+  readonly address: string
+  readonly spans: ReadonlyArray<Span>
+}
+
 const holdsWritten = (spans: ReadonlyArray<Span>, written: Written): boolean =>
   spans.some(
     (span) =>
@@ -19,10 +24,19 @@ const holdsWritten = (spans: ReadonlyArray<Span>, written: Written): boolean =>
 
 const namesPath = (spans: ReadonlyArray<Span>, path: string): boolean => spans.some((span) => span.path === path)
 
-export const sliceHolding = (claims: ReadonlyArray<ReadonlyArray<Span>>, written: Written | undefined): number => {
-  if (claims.length === 0) return -1
-  if (claims.length === 1 || written === undefined) return 0
-  const held = claims.findIndex((spans) => holdsWritten(spans, written))
+const bySpans = (claims: ReadonlyArray<Claim>, written: Written | undefined): number => {
+  if (written === undefined) return 0
+  const held = claims.findIndex((claim) => holdsWritten(claim.spans, written))
   if (held !== -1) return held
-  return Math.max(0, claims.findIndex((spans) => namesPath(spans, written.path)))
+  return Math.max(0, claims.findIndex((claim) => namesPath(claim.spans, written.path)))
+}
+
+export const sliceHolding = (
+  claims: ReadonlyArray<Claim>,
+  written: Written | undefined,
+  address?: string,
+): number => {
+  if (claims.length < 2) return claims.length - 1
+  const named = address === undefined ? -1 : claims.findIndex((claim) => claim.address === address)
+  return named === -1 ? bySpans(claims, written) : named
 }

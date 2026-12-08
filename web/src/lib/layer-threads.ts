@@ -55,17 +55,22 @@ const getLayerThreads = (
             ],
       )
 
-/** A note held in this stacked layer: by key when adiff names one, else by the commit it was at. */
+/**
+ * A note held in this stacked layer: by key when adiff names one, else by the commit it was at.
+ * The sublayers of a ranged ticket share its key, so adiff's `layerAddress` says which one held it.
+ */
 const isHeldIn = (draft: HeldNote, layer: ReviewLayer) =>
-  draft.layerKey === undefined
+  (draft.layerAddress === undefined || draft.layerAddress === layer.address) &&
+  (draft.layerKey === undefined
     ? isSameCommit(draft.layerAt ?? '', layer.range?.at ?? '')
-    : draft.layerKey === layer.range?.key
+    : draft.layerKey === layer.range?.key)
 
 interface HeldNote {
   file: string
   end: number
   layerAt?: string | undefined
   layerKey?: string | undefined
+  layerAddress?: string | undefined
   layerLines?: { end: number } | undefined
 }
 

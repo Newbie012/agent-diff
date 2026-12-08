@@ -10,7 +10,6 @@ type LayerInput = {
   readonly layers?: unknown
   readonly ref?: unknown
   readonly parent?: unknown
-  readonly sliced?: boolean
 }
 
 export type Asked = {
@@ -168,14 +167,20 @@ const ticketFault = (ticket: LayerInput, number: number): string | undefined => 
 const entryFault = (entry: LayerInput, at: number): string | undefined =>
   nests(entry) ? ticketFault(entry, at + 1) : layerFault(entry, String(at + 1))
 
-const layerOf = (layer: LayerInput): Layer => ({
-  title: titleOf(layer) ?? "",
-  blocks: blocksOf(layer),
-  ...(layer.sliced === true ? { sliced: true } : {}),
+type Entry = { readonly input: LayerInput; readonly sliced: boolean }
+
+const layerOf = (entry: Entry): Layer => ({
+  title: titleOf(entry.input) ?? "",
+  blocks: blocksOf(entry.input),
+  ...(entry.sliced ? { sliced: true } : {}),
 })
 
-const slicing = (ticket: LayerInput) => (sublayer: LayerInput): LayerInput =>
-  namesRange(ticket) ? { ...sublayer, ref: ticket.ref, parent: ticket.parent, sliced: true } : sublayer
+const plainEntry = (input: LayerInput): Entry => ({ input, sliced: false })
+
+const slicing =
+  (ticket: LayerInput) =>
+  (sublayer: LayerInput): Entry =>
+    namesRange(ticket) ? { input: { ...sublayer, ref: ticket.ref, parent: ticket.parent }, sliced: true } : plainEntry(sublayer)
 
 const askedOf = (layer: LayerInput): Asked => {
   const ref = named(layer.ref)
@@ -186,18 +191,18 @@ const askedOf = (layer: LayerInput): Asked => {
 const noteOf = (ticket: LayerInput): string => (typeof ticket.note === "string" ? ticket.note.trim() : "")
 
 const flattened = (entries: ReadonlyArray<LayerInput>): Omit<LayersDocument, "summary"> => {
-  const inputs: Array<LayerInput> = []
+  const inputs: Array<Entry> = []
   const tickets: Array<Ticket> = []
   for (const entry of entries) {
     if (!nests(entry)) {
-      inputs.push(entry)
+      inputs.push(plainEntry(entry))
       continue
     }
     const held = sublayersOf(entry).map(inputOf).map(slicing(entry))
     tickets.push({ title: titleOf(entry) ?? "", note: noteOf(entry), first: inputs.length, count: held.length })
     inputs.push(...held)
   }
-  return { layers: inputs.map(layerOf), tickets, asked: inputs.map(askedOf) }
+  return { layers: inputs.map(layerOf), tickets, asked: inputs.map((one) => askedOf(one.input)) }
 }
 
 const parsed = (text: string): Option.Option<Record<string, unknown>> => {

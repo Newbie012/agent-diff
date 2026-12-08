@@ -243,7 +243,7 @@ export const sendComment = (app: Terminal): Work => {
         start: anchor.value.start,
         end: anchor.value.end,
         body,
-        ...heldIn(app.state),
+        ...heldIn(app.state, { start: anchor.value.start, end: anchor.value.end }),
       })
       return
     }

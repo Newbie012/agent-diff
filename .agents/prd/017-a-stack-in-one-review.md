@@ -98,18 +98,25 @@ base on the command surface, the terminal and the page.
   `parent` under a ticket that carries one, as `MalformedLayers`, naming the sublayer and the ticket
   by address and title. In `layers set` and `layers show` every sublayer of such a ticket, and the
   ticket in `tickets`, gives back the ticket's `ref`, `parent`, `at`, `from` and `key`, and each
-  sublayer adds `sliced: true`. A sublayer's `files` are the files of the ticket's diff its spans
-  name, and its `added`, `removed`, `covered` and `partial` count the rows its spans hold. The
-  ticket's `files`, `added` and `removed` are its whole diff's, and its `covered` and `partial` the
-  hunks its sublayers cover together. `uncovered` names the rows of the ticket's diff no sublayer
-  holds, with the ticket's `address`; those rows show in files mode and in `patch show --layer`
-  for the ticket. `patch show --layer <ticket>` answers the ticket's diff;
+  sublayer adds `sliced: true`. adiff decides `sliced` from the document's shape alone: `layers
+  set` ignores a `sliced` written in the document, so a sublayer with its own `ref` stays a pull
+  request of its own. A sublayer's `files` are the files of the ticket's diff its spans name, and
+  its `added`, `removed`, `covered` and `partial` count the rows its spans hold. The ticket's
+  `files`, `added` and `removed` are its whole diff's, and its `covered` and `partial` the hunks its
+  sublayers cover together. `uncovered` names the rows of the ticket's diff no sublayer holds, with
+  the ticket's `address`. `layers set` keeps those rows in one more sublayer at the end of the
+  ticket, titled `not in any layer` and marked `unclaimed: true`, so the terminal and the page reach
+  them in layers mode as they reach any other part; it does not count toward the ticket's
+  `covered`. `patch show --layer <ticket>` answers the ticket's diff;
   `patch show --layer <ticket>.<n>` answers that diff's files sublayer `n` names, each row tagged in
   `layers` with the sublayers whose spans hold it. A comment, a held note and a read mark in such a
   sublayer are made in the ticket's diff, at the ticket's `ref`, and belong to the ticket's
-  [key](CONTEXT.md#layer-key), as for any ranged layer; a thread counts in the sublayer whose spans
-  hold the lines it was written on, else the first that names its file. A read mark is kept per
-  `ref` and file, so a file two sublayers of the ticket share reads in both once marked in either.
+  [key](CONTEXT.md#layer-key), as for any ranged layer. A comment or a held note also keeps the
+  address of the sublayer it was written in, and counts and shows there; only when that address no
+  longer names a sublayer of the ticket does it count in the sublayer whose spans hold its lines,
+  else the first that names its file. `comment list`, `comment take` and `draft list` name that
+  sublayer in `layerAddress`. A read mark in such a sublayer marks the rows its spans hold, so a
+  file two sublayers share reads in one and stays unread in the other until it is marked there.
 - **A stack has no gaps.** A layer after the first whose `parent` resolves to another commit than
   the `ref` before it is refused with `StackGap`, naming both layers and both commits. The first
   ranged layer may name any `parent`, for a stack that starts above the review's base. A stack
@@ -285,9 +292,6 @@ base on the command surface, the terminal and the page.
 
 ### Deferred decisions
 
-- **A read mark per part of a ranged ticket's file.** A file two sublayers of one ranged ticket
-  share is marked once for both. Marking each sublayer's rows apart waits for a reviewer who asks.
-
 - **Ranged layers that read the same file at different versions in one screen.** The terminal and
   the page open one layer's diff at a time; comparing two pull requests side by side waits for a
   reviewer who asks.
@@ -340,9 +344,14 @@ base on the command surface, the terminal and the page.
   wins.
 - Each refusal (`MixedLayers`, `StackGap`, a `ref` that does not resolve) names the layer.
 - The sublayers of a ranged ticket each read their files and rows of the ticket's diff, `uncovered`
-  names a row of it no sublayer holds with the ticket's address, a comment written in one anchors at
-  the ticket's `ref` and counts in that sublayer, `layers set` refuses a sublayer with a `ref` under
-  a ranged ticket, and a ranged ticket chains with the layer after it, with `StackGap` between them.
+  names a row of it no sublayer holds with the ticket's address, and a `not in any layer` sublayer
+  at the ticket's end holds it. A comment written in one anchors at the ticket's `ref` and counts in
+  that sublayer even on a line another sublayer's spans hold, a held note lists that sublayer's
+  address, and a read mark in one leaves a file another sublayer shares unread there. `layers set`
+  refuses a sublayer with a `ref` under a ranged ticket and ignores a written `sliced`, and a ranged
+  ticket chains with the layer after it, with `StackGap` between them, and is named once in
+  `moved`. The terminal folds another sublayer's rows in a sublayer's diff and shows a comment or a
+  held note only in the sublayer it was written in.
 
 ## Out of Scope
 

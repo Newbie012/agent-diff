@@ -206,20 +206,24 @@ const unordered = (
     .map((patch) => ({ path: patch.path, start: 1, end: 1 }))
 }
 
-export const withFullCoverage = (patches: ReadonlyArray<Patch>, layers: Layers): Layers => {
-  const gap = coverage(patches, layers.layers)
-  const left = unordered(patches, layers.layers, gap.missing)
+export const remainderOf = (patches: ReadonlyArray<Patch>, layers: ReadonlyArray<Layer>): Layer | undefined => {
+  const gap = coverage(patches, layers)
+  const left = unordered(patches, layers, gap.missing)
   const spans = [...gap.missing, ...left]
-  if (spans.length === 0) return layers
+  if (spans.length === 0) return undefined
   const said = leftSaid(gap.missing.length, left.length)
-  const remainder: Layer = {
+  return {
     title: REMAINDER_TITLE,
     blocks: [
       ...(said.length === 0 ? [] : [{ kind: "prose" as const, markdown: said }]),
       ...spans.map((span) => codeBlockOf(span)),
     ],
   }
-  return { ...layers, layers: [...layers.layers, remainder] }
+}
+
+export const withFullCoverage = (patches: ReadonlyArray<Patch>, layers: Layers): Layers => {
+  const remainder = remainderOf(patches, layers.layers)
+  return remainder === undefined ? layers : { ...layers, layers: [...layers.layers, remainder] }
 }
 
 export const proseAnchors = (layer: Layer): ReadonlyArray<ProseAnchor> => {

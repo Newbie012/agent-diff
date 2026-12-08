@@ -113,6 +113,8 @@ const draftSchema = v.object({
   /** The commit a stacked layer ended at when the note was held in it. */
   layerAt: v.optional(v.string()),
   layerKey: v.optional(v.string()),
+  /** Which sublayer of a ranged ticket the note was held in, when the sublayers share its key. */
+  layerAddress: v.optional(v.string()),
   /** The side and lines the note was held on in that layer's own diff. */
   layerLines: v.optional(
     v.object({ side: v.picklist(['old', 'new']), start: v.number(), end: v.number() }),
