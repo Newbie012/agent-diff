@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect"
-import { isPattern, type Chain, type Group, type Layer, type LayerBlock, type Side, type Span, type Ticket } from "../domain/layers/index.ts"
+import { isPattern, REMAINDER_TITLE, type Chain, type Group, type Layer, type LayerBlock, type Side, type Span, type Ticket } from "../domain/layers/index.ts"
 import { MalformedLayers } from "./error.ts"
 
 type LayerInput = {
@@ -10,6 +10,7 @@ type LayerInput = {
   readonly layers?: unknown
   readonly ref?: unknown
   readonly parent?: unknown
+  readonly unclaimed?: unknown
 }
 
 export type Asked = {
@@ -113,8 +114,13 @@ const layerFault = (layer: LayerInput, address: string): string | undefined => {
 
 const inputOf = (value: unknown): LayerInput => value ?? {}
 
+const isRemainder = (value: unknown): boolean => {
+  const input = inputOf(value)
+  return input.unclaimed === true || titleOf(input) === REMAINDER_TITLE
+}
+
 const sublayersOf = (ticket: LayerInput): ReadonlyArray<unknown> =>
-  Array.isArray(ticket.layers) ? ticket.layers : []
+  Array.isArray(ticket.layers) ? ticket.layers.filter((one) => !isRemainder(one)) : []
 
 const carries = (value: unknown): boolean => Array.isArray(value) && value.length > 0
 

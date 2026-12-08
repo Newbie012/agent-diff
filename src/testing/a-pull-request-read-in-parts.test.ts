@@ -57,10 +57,12 @@ type Layer = {
   readonly at?: string
   readonly open?: number
   readonly read?: ReadonlyArray<string>
+  readonly done?: boolean
 }
 
 type Ticket = {
   readonly address: string
+  readonly sublayers: number
   readonly files: ReadonlyArray<string>
   readonly added: number
   readonly covered: number
@@ -333,6 +335,19 @@ describe("when the parts of a ranged ticket leave a file of the ticket's diff un
     ])
   })
 
+  test("then layers show counts the ticket's named parts in sublayers and leaves the not in any layer part out", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await driver.branch.createStack(pullRequests)
+
+    // ACT
+    await driver.app.runLayersSet(stack.worktree, inParts(stack, [MODEL_PART, { title: MAIL_TITLE, spans: [{ path: "src/mail.ts", start: 1, end: 2 }] }]))
+
+    // ASSERT
+    const [ticket] = reportOf((await driver.app.runLayersShow(stack.worktree)).envelope).tickets
+    expect(ticket?.sublayers).toBe(2)
+  })
+
   test("then patch show --layer 1.3 reads the file no part names", async () => {
     // ARRANGE
     await using driver = await TestDriver.create()
@@ -396,37 +411,114 @@ describe("when the reviewer holds a draft in part 1.2 of a ranged ticket", () =>
   })
 })
 
-describe("when the reviewer comments in part 1.1 on a line of a file whose spans give that line to part 1.2", () => {
-  test("then layers show counts the open thread in part 1.1, where the comment was written", async () => {
+const TEST_TITLE = "The test"
+
+const reordered = (stack: CreatedStack): LayersInput =>
+  inParts(stack, [
+    { title: TEST_TITLE, spans: [{ path: "src/invite.test.ts", start: 1, end: 3 }] },
+    MODEL_PART,
+    { title: MAIL_TITLE, spans: [{ path: "src/mail.ts", start: 1, end: 2 }] },
+  ])
+
+const commentedThenReordered = async (driver: TestDriver): Promise<CreatedStack> => {
+  const stack = await driver.branch.createStack(pullRequests)
+  await driver.app.runLayersSet(stack.worktree, inParts(stack))
+  await driver.app.runComment({ branch: stack.name, file: "src/mail.ts", start: 2, end: 2, body: "deliver what, exactly", layer: "1.2" })
+  return stack
+}
+
+describe("when the agent sets the layers again with a new first part after a comment was written in part 1.2", () => {
+  test("then layers show counts the open thread in part 1.3, the part that now holds the comment's lines", async () => {
     // ARRANGE
     await using driver = await TestDriver.create()
-    const stack = await driver.branch.createStack(pullRequests)
-    await driver.app.runLayersSet(stack.worktree, inParts(stack, SPLIT_PARTS))
+    const stack = await commentedThenReordered(driver)
 
     // ACT
-    await driver.app.runComment({ branch: stack.name, file: "src/invite.test.ts", start: 2, end: 2, body: "why this line", layer: "1.1" })
+    await driver.app.runLayersSet(stack.worktree, reordered(stack))
 
     // ASSERT
     const layers = reportOf((await driver.app.runLayersShow(stack.worktree)).envelope).layers
     expect(layers.map(({ address, open }) => ({ address, open }))).toEqual([
-      { address: "1.1", open: 1 },
+      { address: "1.1", open: 0 },
       { address: "1.2", open: 0 },
+      { address: "1.3", open: 1 },
       { address: "2", open: 0 },
     ])
   })
 
-  test("then comment take hands the agent the comment with part 1.1's address", async () => {
+  test("then comment take hands the agent the comment with part 1.3's address", async () => {
     // ARRANGE
     await using driver = await TestDriver.create()
-    const stack = await driver.branch.createStack(pullRequests)
-    await driver.app.runLayersSet(stack.worktree, inParts(stack, SPLIT_PARTS))
+    const stack = await commentedThenReordered(driver)
 
     // ACT
-    await driver.app.runComment({ branch: stack.name, file: "src/invite.test.ts", start: 2, end: 2, body: "why this line", layer: "1.1" })
+    await driver.app.runLayersSet(stack.worktree, reordered(stack))
 
     // ASSERT
     const [taken] = takenOf((await driver.app.runTake(stack.worktree)).envelope)
-    expect(taken).toMatchObject({ layerAddress: "1.1", ticket: INVITATIONS })
+    expect(taken).toMatchObject({ layerAddress: "1.3", ticket: INVITATIONS })
+  })
+})
+
+const LOGO = "assets/logo.png"
+
+const withLogo = async (driver: TestDriver): Promise<CreatedStack> => {
+  const stack = await driver.branch.createStack(pullRequests)
+  await driver.branch.setBinary(stack, LOGO, 64)
+  await driver.branch.commitAll(stack, "Logo")
+  await driver.app.runLayersSet(stack.worktree, {
+    layers: [
+      {
+        title: INVITATIONS,
+        ref: stack.name,
+        layers: [
+          MODEL_PART,
+          MAIL_PART,
+          { title: ACCEPT_TITLE, spans: [{ path: "src/accept.ts", start: 1, end: 2 }] },
+          { title: "Decline flow", spans: [{ path: "src/decline.ts", start: 1, end: 2 }] },
+        ],
+      },
+    ],
+  })
+  return stack
+}
+
+describe("when a reviewer marks an added binary file read in the part of a ranged ticket that holds it", () => {
+  test("then layers show lists the binary file read and the part done", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await withLogo(driver)
+
+    // ACT
+    const marked = await markIn(driver, stack.worktree, "1.5", LOGO)
+
+    // ASSERT
+    expect(marked.code).toBe(0)
+    const part = layerAt(reportOf((await driver.app.runLayersShow(stack.worktree)).envelope), "1.5")
+    expect({ files: part?.files, read: part?.read, done: part?.done }).toEqual({ files: [LOGO], read: [LOGO], done: true })
+  })
+})
+
+describe("when the agent writes the not in any layer part back into a ranged ticket", () => {
+  test("then layers set drops the written part and keeps the rows no part names in a part of its own", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const stack = await driver.branch.createStack(pullRequests)
+    const asShown = { unclaimed: true }
+    const remainder: LayerInput = { title: "not in any layer", spans: [{ path: "src/invite.test.ts", start: 1, end: 3 }], ...asShown }
+    const short = (parts: ReadonlyArray<LayerInput>) => inParts(stack, [MODEL_PART, { title: MAIL_TITLE, spans: [{ path: "src/mail.ts", start: 1, end: 2 }] }, ...parts])
+
+    // ACT
+    await driver.app.runLayersSet(stack.worktree, short([remainder]))
+
+    // ASSERT
+    const report = reportOf((await driver.app.runLayersShow(stack.worktree)).envelope)
+    expect(report.layers.map(({ address, unclaimed }) => ({ address, unclaimed }))).toEqual([
+      { address: "1.1", unclaimed: false },
+      { address: "1.2", unclaimed: false },
+      { address: "1.3", unclaimed: true },
+      { address: "2", unclaimed: false },
+    ])
   })
 })
 

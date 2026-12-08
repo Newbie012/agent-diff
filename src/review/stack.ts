@@ -159,7 +159,11 @@ export const diffsOf = Effect.fn("Review.Stack.diffsOf")(function* (
   layers: ReadonlyArray<Layer>,
   context: number,
 ) {
-  return yield* Effect.forEach(layers, (layer) => diffOf(worktree, layer, context), { concurrency: AT_ONCE })
+  const rangeKey = (layer: Layer): string => (layer.range === undefined ? "" : `${layer.range.from}..${layer.range.at}`)
+  const firsts = layers.filter((layer, at) => layers.findIndex((other) => rangeKey(other) === rangeKey(layer)) === at)
+  const read = yield* Effect.forEach(firsts, (layer) => diffOf(worktree, layer, context), { concurrency: AT_ONCE })
+  const byKey = new Map(firsts.map((layer, at) => [rangeKey(layer), read[at] ?? []]))
+  return layers.map((layer) => byKey.get(rangeKey(layer)) ?? [])
 })
 
 const movedOf = Effect.fn("Review.Stack.movedOf")(function* (worktree: Worktree, layer: Layer, name: NamedLayer) {

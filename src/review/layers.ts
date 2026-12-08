@@ -732,7 +732,10 @@ export const addressesOf = Effect.fn("Review.Layers.addressesOf")(function* (
   worktree: Worktree,
   placing: ReadonlyArray<Omit<Placing, "about">>,
 ) {
-  if (!placing.some((one) => one.layerAt !== undefined)) return placing.map((): string | undefined => undefined)
+  const none = placing.map((): string | undefined => undefined)
+  if (!placing.some((one) => one.layerAt !== undefined)) return none
+  const stored = yield* (yield* Store).layers(worktree.path)
+  if (!Option.exists(stored, (layers) => layers.layers.some((one) => one.sliced === true))) return none
   const held = yield* read({ worktree, patches: yield* patchesIn(worktree) })
   return placing.map((one) => {
     const [at] = layersHolding(held.layers, Object.assign({ about: "line" as const }, one))

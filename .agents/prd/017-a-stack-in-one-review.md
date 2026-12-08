@@ -106,17 +106,22 @@ base on the command surface, the terminal and the page.
   sublayers cover together. `uncovered` names the rows of the ticket's diff no sublayer holds, with
   the ticket's `address`. `layers set` keeps those rows in one more sublayer at the end of the
   ticket, titled `not in any layer` and marked `unclaimed: true`, so the terminal and the page reach
-  them in layers mode as they reach any other part; it does not count toward the ticket's
-  `covered`. `patch show --layer <ticket>` answers the ticket's diff;
+  them in layers mode as they reach any other part. It does not count toward the ticket's
+  `covered`, nor in its `sublayers` and `sublayersDone`, so "part 2 of 3" counts the parts the
+  agent named. `layers set` drops a sublayer the document marks `unclaimed` or titles
+  `not in any layer`, and works the remainder out again. `patch show --layer <ticket>` answers the ticket's diff;
   `patch show --layer <ticket>.<n>` answers that diff's files sublayer `n` names, each row tagged in
   `layers` with the sublayers whose spans hold it. A comment, a held note and a read mark in such a
   sublayer are made in the ticket's diff, at the ticket's `ref`, and belong to the ticket's
   [key](CONTEXT.md#layer-key), as for any ranged layer. A comment or a held note also keeps the
-  address of the sublayer it was written in, and counts and shows there; only when that address no
-  longer names a sublayer of the ticket does it count in the sublayer whose spans hold its lines,
-  else the first that names its file. `comment list`, `comment take` and `draft list` name that
-  sublayer in `layerAddress`. A read mark in such a sublayer marks the rows its spans hold, so a
-  file two sublayers share reads in one and stays unread in the other until it is marked there.
+  address of the sublayer it was written in, and counts and shows there while that sublayer still
+  names its file and either holds its lines or no sublayer does. Otherwise, as after `layers set`
+  renumbers the parts, it counts in the sublayer whose spans hold its lines, else the first that
+  names its file. `comment list`, `comment take` and `draft list` name that sublayer in
+  `layerAddress`. A read mark in such a sublayer marks the rows its spans hold, so a file two
+  sublayers share reads in one and stays unread in the other until it is marked there. A file with
+  no changed lines to hold (a binary, a pure rename, a mode change, an empty file) is marked whole
+  in the sublayer that names it, as in any ranged layer.
 - **A stack has no gaps.** A layer after the first whose `parent` resolves to another commit than
   the `ref` before it is refused with `StackGap`, naming both layers and both commits. The first
   ranged layer may name any `parent`, for a stack that starts above the review's base. A stack
@@ -345,13 +350,15 @@ base on the command surface, the terminal and the page.
 - Each refusal (`MixedLayers`, `StackGap`, a `ref` that does not resolve) names the layer.
 - The sublayers of a ranged ticket each read their files and rows of the ticket's diff, `uncovered`
   names a row of it no sublayer holds with the ticket's address, and a `not in any layer` sublayer
-  at the ticket's end holds it. A comment written in one anchors at the ticket's `ref` and counts in
-  that sublayer even on a line another sublayer's spans hold, a held note lists that sublayer's
-  address, and a read mark in one leaves a file another sublayer shares unread there. `layers set`
-  refuses a sublayer with a `ref` under a ranged ticket and ignores a written `sliced`, and a ranged
-  ticket chains with the layer after it, with `StackGap` between them, and is named once in
-  `moved`. The terminal folds another sublayer's rows in a sublayer's diff and shows a comment or a
-  held note only in the sublayer it was written in.
+  at the ticket's end holds it, and is left out of the ticket's `sublayers`. A comment written in
+  one anchors at the ticket's `ref` and counts in that sublayer, and in the part that holds its
+  lines once `layers set` renumbers the parts; a held note lists that sublayer's address; a read
+  mark in one leaves a file another sublayer shares unread there; and a binary file in one reads
+  once marked. `layers set` refuses a sublayer with a `ref` under a ranged ticket, ignores a written
+  `sliced` and drops a written `not in any layer` part, and a ranged ticket chains with the layer
+  after it, with `StackGap` between them, and is named once in `moved`. The terminal folds another
+  sublayer's rows in a sublayer's diff and shows a comment or a held note only in the sublayer it
+  was written in.
 
 ## Out of Scope
 

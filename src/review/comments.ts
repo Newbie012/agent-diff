@@ -463,9 +463,10 @@ const atHead = Effect.fn("Review.Comment.atHead")(function* (
   return owed.map((one) => byId.get(one.id) ?? one)
 })
 
-const layeredIn = (resolved: string, batches: ReadonlyArray<Batch>) =>
+const layeredIn = (resolved: string, batches: ReadonlyArray<Batch>, held: Held) =>
   Effect.gen(function* () {
     const comments = batches.flatMap((batch) => batch.comments)
+    if (!held.layers.some((one) => one.sliced === true)) return new Map<string, InLayer>()
     if (!comments.some((one) => one.anchor.at !== undefined)) return new Map<string, InLayer>()
     return yield* inLayers(yield* worktreeAt(resolved), comments)
   }).pipe(Effect.orElseSucceed(() => new Map<string, InLayer>()))
@@ -480,7 +481,7 @@ const dressed = Effect.fn("Review.Comment.dressed")(function* (
   if (owed.length === 0) return owed
   const held = yield* layersOn(resolved)
   const asWritten = new Map(written.map((one) => [one.id, one]))
-  const layered = yield* layeredIn(resolved, batches)
+  const layered = yield* layeredIn(resolved, batches, held)
   const under = (one: PendingComment): PendingComment => {
     const at = layerOver(held, one, { comment: asWritten.get(one.id) ?? one, layered: layered.get(one.id) })
     return at === undefined ? one : Object.assign({}, one, namedBy(held, at))

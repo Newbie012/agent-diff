@@ -446,6 +446,8 @@ commit reads as its types, its logic, its wiring and its tests:
 - Count span lines in the pull request's diff, `adiff patch show --layer 1`. `uncovered` names the
   rows no sublayer holds, with the address of the layer that carries the `ref`: give each one to a
   sublayer. Until you do, they wait for the reviewer in one more sublayer, "not in any layer".
+  `layers show` lists that sublayer with `unclaimed: true`. Leave it out when you set the layers
+  again: adiff works it out anew, and drops it if you write it.
 - `layers show` marks each sublayer `sliced: true`. Leave it out when you write the document back:
   adiff works it out from where the `ref` sits, and ignores it if you write it.
 - That layer is one link of the stack: the next layer starts at its `ref`. A sublayer that also

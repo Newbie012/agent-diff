@@ -31,12 +31,18 @@ const bySpans = (claims: ReadonlyArray<Claim>, written: Written | undefined): nu
   return Math.max(0, claims.findIndex((claim) => namesPath(claim.spans, written.path)))
 }
 
+const stillHolds = (claims: ReadonlyArray<Claim>, claim: Claim, written: Written | undefined): boolean => {
+  if (written === undefined) return true
+  if (!namesPath(claim.spans, written.path)) return false
+  return holdsWritten(claim.spans, written) || !claims.some((other) => holdsWritten(other.spans, written))
+}
+
 export const sliceHolding = (
   claims: ReadonlyArray<Claim>,
   written: Written | undefined,
   address?: string,
 ): number => {
   if (claims.length < 2) return claims.length - 1
-  const named = address === undefined ? -1 : claims.findIndex((claim) => claim.address === address)
-  return named === -1 ? bySpans(claims, written) : named
+  const named = claims.find((claim) => claim.address === address)
+  return named !== undefined && stillHolds(claims, named, written) ? claims.indexOf(named) : bySpans(claims, written)
 }

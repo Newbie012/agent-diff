@@ -130,7 +130,7 @@ describe("when a reviewer holds a note in part 1.2 of a ranged ticket until the 
     await opened(driver)
     await driver.screen.open(WIDE)
     await holdComments(driver)
-    await driver.screen.pressKeys(["]"])
+    await driver.screen.pressKeys(["]", "j", "j"])
 
     // ACT
     await driver.screen.writeComment(HELD)
@@ -140,7 +140,7 @@ describe("when a reviewer holds a note in part 1.2 of a ranged ticket until the 
     expect(headerOf(frame)).toContain("in layer 1.2")
     const diff = diffOf(frame)
     expect(diff).toContain("waiting to be sent")
-    expect(diff).toContain(HELD)
+    expect(diff.indexOf(HELD)).toBeGreaterThan(diff.indexOf("export const send"))
   })
 
   test("then part 1.1's diff of the same file does not show the held note", async () => {
@@ -149,7 +149,7 @@ describe("when a reviewer holds a note in part 1.2 of a ranged ticket until the 
     await opened(driver)
     await driver.screen.open(WIDE)
     await holdComments(driver)
-    await driver.screen.pressKeys(["]"])
+    await driver.screen.pressKeys(["]", "j", "j"])
     await driver.screen.writeComment(HELD)
 
     // ACT

@@ -20,6 +20,7 @@ type Sublayer = {
   readonly read?: ReadonlyArray<string>
   readonly done?: boolean
   readonly sliced?: boolean
+  readonly unclaimed?: boolean
   readonly key?: string
   readonly ref?: string
   readonly parent?: string
@@ -114,7 +115,7 @@ const rolledUp = (told: Told, ticket: Ticket, number: number): ReportedTicket =>
     title: ticket.title,
     note: ticket.note,
     layers: positions,
-    sublayers: positions.length,
+    sublayers: held.filter((one) => one.unclaimed !== true).length,
     files: unique(held.flatMap((one) => one.files)),
     added: sum(held.map((one) => one.added)),
     removed: sum(held.map((one) => one.removed)),
@@ -148,10 +149,10 @@ export const ticketsRead = (
 ): ReadonlyArray<ReportedTicket> =>
   tickets.map((ticket) => {
     const held = under(ticket.layers, layers)
-    const done = held.filter((one) => one.done === true).length
+    const done = held.filter((one) => one.done === true)
     return Object.assign({}, ticket, {
       read: ticket.files.filter((path) => readThroughout(held, path)),
-      done: done === held.length,
-      sublayersDone: done,
+      done: done.length === held.length,
+      sublayersDone: done.filter((one) => one.unclaimed !== true).length,
     })
   })
