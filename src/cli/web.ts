@@ -5,6 +5,7 @@ import { dirname, join } from "node:path"
 import { Effect, Option } from "effect"
 import { pageDir, pagePort } from "./config.ts"
 import { BadOption, PageNotShipped, PageStopped } from "./error.ts"
+import { installedExecutable, onUpgrade, type ConfirmRestart } from "./page-restart.ts"
 import { here } from "./upgrade.ts"
 
 export type StartedPage = {
@@ -12,6 +13,7 @@ export type StartedPage = {
   readonly port: number
   readonly child: ChildProcess
   readonly interrupted: () => boolean
+  readonly root: string
 }
 
 const DEFAULT_PORT = 4317
@@ -47,7 +49,7 @@ const foldersBeside = (installed: {
 
 const entryOf = (named: Option.Option<string>): Effect.Effect<string, PageNotShipped> => {
   const looked = Option.match(named, {
-    onNone: () => foldersBeside(here()),
+    onNone: () => foldersBeside({ ...here(), executable: installedExecutable() }),
     onSome: (folder) => [folder],
   })
   const found = looked.map(entryIn).find((entry) => existsSync(entry))
@@ -60,7 +62,7 @@ const compiled = (): boolean => process.versions["bun"] !== undefined
 
 const thisAdiff = (): string | undefined => {
   const words = compiled()
-    ? [process.execPath]
+    ? [installedExecutable()]
     : [process.execPath, ...process.execArgv, process.argv[1] ?? ""]
   return words.some(spaced) ? undefined : words.join(" ")
 }
@@ -139,17 +141,45 @@ const free = (port: number): Effect.Effect<void, PageStopped> =>
     return Effect.sync(() => void socket.destroy())
   })
 
+const stop = (child: ChildProcess): void => {
+  child.kill("SIGTERM")
+  const timer = setTimeout(() => child.kill("SIGKILL"), KILL_MS)
+  timer.unref()
+  child.once("exit", () => clearTimeout(timer))
+}
+
 const interruptible = (child: ChildProcess): (() => boolean) => {
   let interrupted = false
   const interrupt = (): void => {
     interrupted = true
-    child.kill("SIGTERM")
-    setTimeout(() => child.kill("SIGKILL"), KILL_MS).unref()
+    stop(child)
   }
   process.once("SIGINT", interrupt)
   process.once("SIGTERM", interrupt)
+  child.once("close", () => {
+    process.off("SIGINT", interrupt)
+    process.off("SIGTERM", interrupt)
+  })
   return () => interrupted
 }
+
+const waitForExit = (page: StartedPage): Effect.Effect<number | ConfirmRestart> =>
+  Effect.callback<number | ConfirmRestart>((resume) => {
+    let request: ConfirmRestart | undefined
+    const close = onUpgrade(page.root, page.port, (confirm) => {
+      if (page.interrupted() || request !== undefined) return confirm(false)
+      request = confirm
+      stop(page.child)
+    })
+    const ended = (code: number | null): void => {
+      close()
+      if (page.interrupted()) request?.(false)
+      resume(Effect.succeed(page.interrupted() ? 0 : (request ?? code ?? 1)))
+    }
+    if (page.child.exitCode !== null || page.child.signalCode !== null) ended(page.child.exitCode)
+    else page.child.once("exit", ended)
+    return Effect.sync(() => void page.child.kill())
+  })
 
 export const startPage = Effect.fn("Cli.startPage")(function* (storeRoot: string) {
   const port = yield* portOf(yield* Effect.orDie(pagePort))
@@ -161,14 +191,20 @@ export const startPage = Effect.fn("Cli.startPage")(function* (storeRoot: string
   })
   const interrupted = interruptible(child)
   yield* listening(child, port)
-  return { url: `http://localhost:${port}`, port, child, interrupted } satisfies StartedPage
+  return { url: `http://localhost:${port}`, port, child, interrupted, root: storeRoot } satisfies StartedPage
 })
 
-export const pageEnded = (page: StartedPage): Effect.Effect<number> =>
-  Effect.callback<number>((resume) => {
-    const ended = (code: number | null): void =>
-      resume(Effect.succeed(page.interrupted() ? 0 : (code ?? 1)))
-    if (page.child.exitCode !== null || page.child.signalCode !== null) ended(page.child.exitCode)
-    else page.child.on("exit", ended)
-    return Effect.sync(() => void page.child.kill())
-  })
+export const pageEnded = Effect.fn("Cli.pageEnded")(function* (page: StartedPage) {
+  let result = yield* waitForExit(page)
+  while (typeof result !== "number") {
+    const confirm = result
+    const ready = Effect.sync(() => confirm(true))
+    const failed = Effect.sync(() => confirm(false))
+    const next = yield* startPage(page.root).pipe(
+      Effect.tap(() => ready),
+      Effect.onError(() => failed),
+    )
+    result = yield* waitForExit(next)
+  }
+  return result
+})

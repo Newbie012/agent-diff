@@ -5,11 +5,11 @@ import { join } from "node:path"
 
 export type PageEnded = { readonly code: number; readonly stdout: string; readonly stderr: string }
 
-export type StandIn = { readonly stops?: string }
+export type StandIn = { readonly stops?: string; readonly build?: string }
 
-const ANSWERING = [
+const answering = (build?: string): string => [
   'import { createServer } from "node:http"',
-  "const said = JSON.stringify({ adiff: process.env.ADIFF_BIN, runs: process.env.ADIFF_WEB_RUNS })",
+  `const said = JSON.stringify({ build: ${JSON.stringify(build)}, adiff: process.env.ADIFF_BIN, runs: process.env.ADIFF_WEB_RUNS })`,
   "const server = createServer((_, response) => response.end(said))",
   'server.listen(Number(process.env.PORT), process.env.HOST ?? "127.0.0.1")',
   'process.on("SIGTERM", () => process.exit(0))',
@@ -20,7 +20,7 @@ const stopping = (said: string): string =>
 
 export const writeStandIn = async (folder: string, page: StandIn): Promise<string> => {
   await mkdir(join(folder, "server"), { recursive: true })
-  const script = page.stops === undefined ? ANSWERING : stopping(page.stops)
+  const script = page.stops === undefined ? answering(page.build) : stopping(page.stops)
   await writeFile(join(folder, "server", "index.mjs"), `${script}\n`)
   return folder
 }

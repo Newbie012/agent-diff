@@ -855,7 +855,7 @@ const commands: ReadonlyArray<Written> = [
     name: "upgrade",
     audience: "reviewer",
     about:
-      "Upgrade this install to the newest build, using whatever installed it. Answers a person in plain text, and a caller in JSON with --json",
+      "Upgrade this install and restart its running adiff web servers in this store. Answers in plain text or JSON with --json",
     group: SET_UP,
     addresses: "none",
     safety: "write",

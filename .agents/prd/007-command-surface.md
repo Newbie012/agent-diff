@@ -173,6 +173,11 @@ takes either. With neither, the review is the worktree the command is run in.
   works out how this copy was installed and runs the command that replaces it, for the routes it
   can run: Homebrew, npm and bun. Handing back the command they meant to run, and mentioning that a
   second flag would have run it, is a worse answer than doing the thing.
+- **A successful install restarts each running `adiff web` server for this installation and store.**
+  The upgrade waits for the page to answer again at the same address. If the restart fails,
+  the upgrade reports that the install succeeded and names the port that needs attention.
+  An upgrade never starts a stopped page. A check, a current build and a failed install leave
+  the running page alone.
 - **`--check` asks instead of telling.** It reports the same finding, names the command, and runs
   nothing. `upgrade` reads as an instruction and `upgrade --check` reads as a question, which is the
   distinction the two behaviors actually have.
@@ -221,7 +226,8 @@ takes either. With neither, the review is the worktree the command is run in.
 - **The envelope keeps the surface contract, whatever the exit code says.** `--json` answers
   `{"ok":true, …}` and exits `0` even when nothing was upgraded, carrying `ran: false` the way
   `review pane` carries `opened: false`. The exit code is for the shell a person typed into; a
-  caller branches on the field it already parses.
+  caller branches on the field it already parses. If the install succeeded but the page could
+  not restart, `ran` stays true and `restartFailed` lists the affected port numbers.
 - **A suggestion names the command the caller ran.** An error raised by several commands cannot
   name one of them, so its suggestion describes the correction instead. `UnknownWorktree` reaches
   `layers set`, `layers show`, `comment answer` and `comment resolve`, so it explains what a

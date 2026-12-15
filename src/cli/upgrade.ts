@@ -19,6 +19,7 @@ export type UpgradeFound = {
 export type UpgradeReport = UpgradeFound & {
   readonly ran: boolean
   readonly note: string
+  readonly restartFailed?: ReadonlyArray<number>
 }
 
 const PACKAGE = "@eliya-oss/agent-diff"
@@ -228,6 +229,7 @@ export const upgradeReport = (
   found: UpgradeFound,
   ran: boolean,
   check: boolean,
+  restartFailed: ReadonlyArray<number>,
 ): UpgradeReport => {
   const note =
     found.current === true
@@ -235,5 +237,6 @@ export const upgradeReport = (
       : willUpgrade(found, check)
         ? `${statusOf(found)} ${attempted(found, ran)}`
         : `${statusOf(found)} ${NOTES[found.route]} Run \`${found.command}\` to upgrade.`
+  if (restartFailed.length > 0) return { ...found, ran, note, restartFailed }
   return { ...found, ran, note }
 }
