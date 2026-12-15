@@ -5,8 +5,6 @@ import { restoreAppearance, showPalette, useAppearance } from '@/lib/appearance'
 import { setTheme, THEME_NAMES, THEMES, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
-import { resetCodeSize } from './code-size'
-
 /** A small sketch of the review page, drawn in a theme's own tokens by `data-theme` on its root. */
 const ThemeSketch = () => (
   <span aria-hidden className='flex h-15 border-b border-border bg-wash'>
@@ -102,8 +100,6 @@ const Preview = () => {
 
 const resetTheme = () => {
   restoreAppearance()
-  setTheme('warm')
-  resetCodeSize()
 }
 
 /** Keep the editor readable even when a reviewer picks identical text and background colours. */

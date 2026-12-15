@@ -12,14 +12,6 @@ const CODE_SIZES = { min: 10, max: 20, start: 14 } as const
 const prefsSchema = v.object({
   isScoped: v.optional(v.boolean(), true),
   editor: v.optional(v.picklist(EDITORS), 'vscode'),
-  /** The code's size in px, set by the slider in the phone's sheet. */
-  codeSize: v.optional(
-    v.fallback(
-      v.pipe(v.number(), v.minValue(CODE_SIZES.min), v.maxValue(CODE_SIZES.max)),
-      CODE_SIZES.start,
-    ),
-    CODE_SIZES.start,
-  ),
   /** Layer notes over the diff: a layer's intro on its first file, each file's own note. */
   isNoted: v.optional(v.boolean(), true),
   /** Every other layer's lines in place, quiet, rather than folded. */
@@ -42,7 +34,6 @@ type SinceMode = (typeof SINCE_MODES)[number]
 const DEFAULT_PREFS: ReviewPrefs = {
   isScoped: true,
   editor: 'vscode',
-  codeSize: CODE_SIZES.start,
   isNoted: true,
   isOthersShown: false,
   isReadDimmed: true,
@@ -113,9 +104,9 @@ const toggleSinceShown = () => {
 
 /** Review defaults leave Appearance and folded layer intros alone. */
 const restoreReviewPrefs = () => {
-  const { codeSize, introsFolded } = getReviewPrefs()
+  const { introsFolded } = getReviewPrefs()
 
-  setReviewPrefs({ ...DEFAULT_PREFS, codeSize, introsFolded })
+  setReviewPrefs({ ...DEFAULT_PREFS, introsFolded })
 }
 
 /** Folds a layer's intro to one line, or opens it again. */

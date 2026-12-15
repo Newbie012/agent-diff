@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { Address } from '@/lib/adiff.server'
 import { getListener } from '@/lib/listener.server'
 import { watchCommits } from '@/lib/review-commits.server'
-import { watchReview } from '@/lib/review-folder.server'
+import { watchReview, watchTheme } from '@/lib/review-folder.server'
 import { findReviewAddress } from '@/lib/review-link.server'
 import { getReviewStamp, PARTS } from '@/lib/review-parts.server'
 import { getLayerRefs } from '@/lib/review.server'
@@ -144,6 +144,9 @@ const watchAll = (address: Address, say: Say, keepLater: (start: () => () => voi
     watchMoves(address, () => {
       say('event: moved\ndata: {}\n\n')
     }),
+    watchTheme(() => {
+      say('event: theme\ndata: {}\n\n')
+    }) ?? NOTHING_TO_STOP,
     listener.stop,
     () => {
       clearInterval(beat)

@@ -1,6 +1,5 @@
-import { showCodeSize } from '@/hooks/use-code-size'
-import { useReviewPrefs } from '@/hooks/use-review-prefs'
-import { CODE_SIZES, setReviewPrefs } from '@/lib/review-prefs-store'
+import { setAppearance, useAppearance } from '@/lib/appearance'
+import { CODE_SIZES } from '@/lib/review-prefs-store'
 
 const DIFF = '[data-review-diff]'
 const ROW = '[data-review-row]'
@@ -27,13 +26,11 @@ const findTopRow = () => {
 const resize = (px: number) => {
   const kept = findTopRow()
 
-  showCodeSize(px)
+  setAppearance('code-size', px === CODE_SIZES.start ? undefined : px)
 
   if (kept !== null) {
     kept.diff.scrollTop += kept.row.getBoundingClientRect().top - kept.at
   }
-
-  setReviewPrefs({ codeSize: px })
 }
 
 interface SliderProps {
@@ -70,7 +67,7 @@ const SizeSlider = ({ id, label, min, max, step, value, unit, onChange }: Slider
 )
 
 const CodeSizeSlider = ({ id }: { id: string }) => {
-  const { codeSize } = useReviewPrefs()
+  const codeSize = Number(useAppearance()['code-size'] ?? CODE_SIZES.start)
 
   return (
     <SizeSlider
@@ -87,7 +84,7 @@ const CodeSizeSlider = ({ id }: { id: string }) => {
 }
 
 const useCodeSizeSetting = () => {
-  const { codeSize } = useReviewPrefs()
+  const codeSize = Number(useAppearance()['code-size'] ?? CODE_SIZES.start)
 
   return { codeSize, changed: codeSize !== CODE_SIZES.start }
 }

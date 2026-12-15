@@ -4,6 +4,7 @@ export * as Comment from "./comments.ts"
 export * as Thread from "./threads.ts"
 export * as Remark from "./remarks.ts"
 export * as Vouch from "./vouching.ts"
+export * as Theme from "./theme.ts"
 export * as Preference from "./preferences.ts"
 export * as Layers from "./layers.ts"
 export * as Draft from "./drafts.ts"
@@ -31,6 +32,7 @@ export type { ReportedPull } from "./pulls.ts"
 export {
   AmbiguousId,
   BranchMoved,
+  InvalidTheme,
   MalformedLayers,
   MixedLayers,
   StackGap,

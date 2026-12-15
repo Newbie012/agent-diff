@@ -385,8 +385,8 @@ as a mouse move first. A review opened on a phone for the first time wraps its l
 (`diff-wrapped`): the code column is what the gutter leaves and a word longer than the line breaks
 anywhere, so nothing scrolls sideways and a swipe always changes file; unwrapped rows are as wide as
 their widest line. Turning wrap on or off keeps the line at the top in place, not the diff cursor. The ⋯ sheet's Diff group ends in a slider
-for the code's size, 10 to 20px (14 by default), kept per viewer with the review's preferences
-(`codeSize`); it sets `--code-size` on the page, which the diff and its pinned scope read
+for the code's size, 10 to 20px (14 by default), shared with Appearance.
+It sets `--code-size` on the page, which the diff and its pinned scope read
 (`code-size`), and keeps the line at the top of the diff where it was.
 
 The server functions' CSRF check matches the page's origin against the request's `Host`, not its
@@ -436,8 +436,8 @@ for 60 seconds; the page keeps them as long. A link `gh` cannot read (no auth, u
 renders as a plain link. Every other link renders as before. An open, non-draft pull request also carries a badge after its state icon: a green check when it is approved, a red changes-requested mark when changes were requested, and nothing while a review is still required.
 
 The page has three starting themes, warm (the default), black and light, on `<html data-theme>` from
-`src/lib/theme.ts`; the reviewer picks one in Settings › Appearance, and it is kept per viewer in
-`localStorage` (`adiff-theme`). DESIGN.md has the tokens.
+`src/lib/theme.ts`. The reviewer picks one in Settings › Appearance. The page and agents share
+the theme through `adiff theme`. DESIGN.md has the tokens.
 
 ## Settings
 
@@ -451,9 +451,10 @@ cards of rows (`src/lib/settings-catalog.ts`): Diff (wrap `w`, pin the scope `S`
 opens in). Each row has its title with its key as a faint chip, one line saying what it does, and a
 switch or a select. Appearance holds the theme, as three cards each drawn in its theme's own tokens
 (`data-theme` on the card), and a live sample diff. Each theme keeps its own colours. Interface and
-code fonts and sizes, code line height, spacing and corner radius apply to all three. The browser
-keeps these choices in `adiff-appearance` (`src/lib/appearance.ts`), except code size, which the phone
-slider also sets in `adiff-review-prefs`. The settings sheet keeps the preset colours so the reviewer
+code fonts and sizes, code line height, spacing and corner radius apply to all three. The font picker searches the families from `theme fonts` and previews each family.
+The page caches the theme in `adiff-page-theme` for first paint. On first use the page imports
+older browser choices only if the store has no theme. The review stream signals changes to
+`theme.json` so an agent can change an open review. The settings sheet keeps the preset colours so the reviewer
 can always read the controls. Keys lists every key in the groups the terminal uses,
 and a key that flips a setting says whether it is on. The search finds settings and keys together:
 a setting found keeps its working control, and Esc in the search clears it before it closes the

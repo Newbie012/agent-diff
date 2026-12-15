@@ -1,14 +1,15 @@
 import { RotateCcw } from 'lucide-react'
-import { Fragment, useState } from 'react'
+import { Fragment } from 'react'
 import type { ReactNode } from 'react'
 
 import { IconButton } from '@/components/icon-button'
-import { FONTS, FONT_PATTERN, setAppearance, SIZES, useAppearance } from '@/lib/appearance'
+import { FONTS, setAppearance, SIZES, useAppearance } from '@/lib/appearance'
 import type { Font, Size } from '@/lib/appearance'
 import { holdsQuery } from '@/lib/settings-catalog'
 
 import { CodeSizeSlider, resetCodeSize, SizeSlider, useCodeSizeSetting } from './code-size'
 import { ColorSettings, findColors } from './settings-colors'
+import { FontPicker } from './settings-font'
 import { SettingCard } from './settings-parts'
 import { Preview, ThemeCards } from './settings-theme'
 
@@ -35,9 +36,8 @@ const Control = ({
 )
 
 const FontField = ({ name }: { name: Font }) => {
-  const { title, start, choices } = FONTS[name]
+  const { title } = FONTS[name]
   const saved = useAppearance()[name]
-  const [draft, setDraft] = useState<string | null>(null)
 
   return (
     <Control
@@ -47,37 +47,7 @@ const FontField = ({ name }: { name: Font }) => {
       }}
       title={title}
     >
-      <input
-        aria-invalid={draft !== null && draft !== '' && !FONT_PATTERN.test(draft)}
-        aria-label={title}
-        className='h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-foreground outline-none focus:border-ring aria-invalid:border-destructive'
-        list={name}
-        onBlur={() => {
-          setDraft(null)
-        }}
-        onChange={(event) => {
-          const text = event.currentTarget.value
-
-          setDraft(text)
-
-          if (text.trim() === '' || text === start) {
-            setAppearance(name)
-          } else if (FONT_PATTERN.test(text)) {
-            setAppearance(name, text.trim())
-          }
-        }}
-        placeholder={start}
-        spellCheck={false}
-        type='text'
-        value={draft ?? saved ?? ''}
-      />
-      <datalist id={name}>
-        {[start, ...choices].map((font) => (
-          <option key={font} value={font}>
-            {font}
-          </option>
-        ))}
-      </datalist>
+      <FontPicker name={name} />
     </Control>
   )
 }

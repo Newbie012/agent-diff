@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'shadcn/tailwind.css';
 @plugin "@tailwindcss/typography";
+@plugin "./theme-presets.ts";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,8 +31,6 @@
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-subtle: var(--subtle);
@@ -79,184 +78,6 @@
   --e-out: cubic-bezier(0.23, 1, 0.32, 1);
   --e-inout: cubic-bezier(0.77, 0, 0.175, 1);
   --e-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-:root,
-[data-theme='warm'] {
-  color-scheme: dark;
-  --background: oklch(0.17 0.006 70);
-  --foreground: oklch(0.94 0.01 70);
-  --muted-foreground: oklch(0.75 0.014 70);
-  --subtle: oklch(0.64 0.014 70);
-  --card: oklch(0.23 0.008 70);
-  --card-foreground: oklch(0.94 0.01 70);
-  --popover: oklch(0.23 0.008 70);
-  --popover-foreground: oklch(0.94 0.01 70);
-  --primary: oklch(0.94 0.01 70);
-  --primary-foreground: oklch(0.23 0.008 70);
-  --secondary: oklch(0.28 0.009 70);
-  --secondary-foreground: oklch(0.94 0.01 70);
-  --muted: oklch(0.25 0.008 70);
-  --wash: oklch(0.195 0.007 70);
-  --row-hover: oklch(0.21 0.007 70);
-  --bubble: oklch(0.24 0.008 70);
-  --bubble-mine: oklch(0.3 0.009 70);
-  --composer: oklch(0.255 0.008 70);
-  --border: oklch(0.26 0.008 70);
-  --input: oklch(0.33 0.01 70);
-  --accent: oklch(0.55 0.2 255);
-  --accent-foreground: oklch(0.98 0 0);
-  --ring: oklch(0.55 0.2 255);
-  --destructive: oklch(0.65 0.2 25);
-  --success: #62c073;
-  --claude: #52a8ff;
-  --line-add: rgba(70, 200, 110, 0.1);
-  --line-del: rgba(255, 70, 70, 0.1);
-  --line-selected: rgba(0, 112, 243, 0.16);
-  --row-add: rgb(22, 33, 22);
-  --row-del: rgb(41, 20, 18);
-  --row-selected: rgb(14, 31, 49);
-  --sign-add: #62c073;
-  --sign-del: #ff6b6b;
-  --scope-add: rgb(22, 33, 22);
-  --scope-add-hover: rgb(29, 56, 34);
-  --scope-shadow: rgba(8, 6, 4, 0.9);
-  --shot: #ffffff;
-  --overlay: rgba(12, 10, 8, 0.85);
-  --pr-open: #3fb950;
-  --pr-merged: #ab7df8;
-  --pr-draft: #9198a1;
-  --pr-closed: #f85149;
-  --stand-filed: oklch(0.7 0.012 70);
-  --stand-waiting: oklch(0.78 0.012 70);
-  --stand-answered: #52a8ff;
-  --stand-asked: #ffb224;
-  --stand-settled: #62c073;
-  --tk-comment: oklch(0.64 0.014 70);
-  --tk-keyword: #ff4d8d;
-  --tk-string: #62c073;
-  --tk-number: #ffb224;
-  --tk-function: #52a8ff;
-  --tk-attr: #bf7af0;
-  --tk-punct: oklch(0.76 0.012 70);
-}
-
-[data-theme='black'] {
-  color-scheme: dark;
-  --background: oklch(0 0 0);
-  --foreground: oklch(0.93 0 0);
-  --muted-foreground: oklch(0.65 0 0);
-  --subtle: #707070;
-  --card: oklch(0.16 0 0);
-  --card-foreground: oklch(0.93 0 0);
-  --popover: oklch(0.16 0 0);
-  --popover-foreground: oklch(0.93 0 0);
-  --primary: oklch(0.93 0 0);
-  --primary-foreground: oklch(0.16 0 0);
-  --secondary: oklch(0.22 0 0);
-  --secondary-foreground: oklch(0.93 0 0);
-  --muted: oklch(0.2 0 0);
-  --wash: #0a0a0a;
-  --row-hover: #111111;
-  --bubble: #1a1a1a;
-  --bubble-mine: #2a2a2a;
-  --composer: #1f1f1f;
-  --border: oklch(0.27 0 0);
-  --input: oklch(0.27 0 0);
-  --accent: oklch(0.55 0.2 255);
-  --accent-foreground: oklch(0.98 0 0);
-  --ring: oklch(0.55 0.2 255);
-  --destructive: oklch(0.65 0.2 25);
-  --success: #62c073;
-  --claude: #52a8ff;
-  --line-add: rgba(70, 200, 110, 0.14);
-  --line-del: rgba(255, 70, 70, 0.14);
-  --line-selected: rgba(0, 112, 243, 0.16);
-  --row-add: rgb(10, 28, 15);
-  --row-del: rgb(36, 10, 10);
-  --row-selected: rgb(0, 18, 39);
-  --sign-add: #62c073;
-  --sign-del: #ff6b6b;
-  --scope-add: rgb(10, 28, 15);
-  --scope-add-hover: rgb(17, 40, 23);
-  --scope-shadow: rgba(0, 0, 0, 0.9);
-  --shot: #ffffff;
-  --overlay: rgba(0, 0, 0, 0.85);
-  --pr-open: #3fb950;
-  --pr-merged: #ab7df8;
-  --pr-draft: #9198a1;
-  --pr-closed: #f85149;
-  --stand-filed: #8f8f8f;
-  --stand-waiting: #a1a1a1;
-  --stand-answered: #52a8ff;
-  --stand-asked: #ffb224;
-  --stand-settled: #62c073;
-  --tk-comment: #707070;
-  --tk-keyword: #ff4d8d;
-  --tk-string: #62c073;
-  --tk-number: #ffb224;
-  --tk-function: #52a8ff;
-  --tk-attr: #bf7af0;
-  --tk-punct: #a1a1a1;
-}
-
-[data-theme='light'] {
-  color-scheme: light;
-  --background: oklch(0.985 0.003 70);
-  --foreground: oklch(0.21 0.008 70);
-  --muted-foreground: oklch(0.44 0.012 70);
-  --subtle: oklch(0.52 0.012 70);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.008 70);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.008 70);
-  --primary: oklch(0.21 0.008 70);
-  --primary-foreground: oklch(0.985 0.003 70);
-  --secondary: oklch(0.93 0.006 70);
-  --secondary-foreground: oklch(0.21 0.008 70);
-  --muted: oklch(0.95 0.005 70);
-  --wash: oklch(0.965 0.005 70);
-  --row-hover: oklch(0.955 0.005 70);
-  --bubble: oklch(0.95 0.005 70);
-  --bubble-mine: oklch(0.915 0.007 70);
-  --composer: oklch(0.975 0.004 70);
-  --border: oklch(0.9 0.006 70);
-  --input: oklch(0.82 0.008 70);
-  --accent: oklch(0.55 0.2 255);
-  --accent-foreground: oklch(0.99 0 0);
-  --ring: oklch(0.55 0.2 255);
-  --destructive: oklch(0.55 0.2 25);
-  --success: #17702f;
-  --claude: #0757b8;
-  --line-add: rgba(46, 160, 67, 0.12);
-  --line-del: rgba(207, 34, 46, 0.09);
-  --line-selected: rgba(9, 105, 218, 0.1);
-  --row-add: rgb(227, 239, 226);
-  --row-del: rgb(247, 230, 230);
-  --row-selected: rgb(227, 235, 245);
-  --sign-add: #1a7f37;
-  --sign-del: #cf222e;
-  --scope-add: rgb(227, 239, 226);
-  --scope-add-hover: rgb(210, 232, 212);
-  --scope-shadow: rgba(40, 32, 24, 0.14);
-  --shot: #ffffff;
-  --overlay: rgba(40, 34, 28, 0.32);
-  --pr-open: #1a7f37;
-  --pr-merged: #8250df;
-  --pr-draft: #6e7781;
-  --pr-closed: #cf222e;
-  --stand-filed: #6a727b;
-  --stand-waiting: #57606a;
-  --stand-answered: #0969da;
-  --stand-asked: #9a6700;
-  --stand-settled: #1a7f37;
-  --tk-comment: #555c64;
-  --tk-keyword: #b11f2a;
-  --tk-string: #0a3069;
-  --tk-number: #0550ae;
-  --tk-function: #6639ba;
-  --tk-attr: #953800;
-  --tk-punct: #57606a;
 }
 
 @utility diff-row {
@@ -1892,4 +1713,14 @@
       position: static;
     }
   }
+}
+
+@utility font-picker {
+  width: min(19rem, calc(100vw - 2rem));
+  max-height: min(21rem, var(--available-height));
+  --spacing: 0.25rem;
+}
+
+@utility font-sample {
+  font-family: var(--sample-family), var(--font-sans);
 }

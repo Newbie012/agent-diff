@@ -81,7 +81,7 @@ The command line and the skill file work as before. An agent whose client speaks
   stdout but protocol messages. The server is named `adiff`.
 - **A command is a tool when `describe` marks it `agent: true`.** Those are the commands in the
   group "Answer comments, in the worktree", and `layers show`, `review progress`, `patch show`,
-  `patch since` and `comment list`. The mark is a field of the command catalog, so `describe`, the
+  `patch since`, `comment list` and every `theme` command. The mark is a field of the command catalog, so `describe`, the
   help and the tools read one table. It is separate from `audience`, which says who may run a
   command at all: a tool is a command worth offering an agent, and no command whose audience is
   `reviewer` is a tool. Calling a reviewer's command by name is refused with the protocol's
@@ -93,6 +93,8 @@ The command line and the skill file work as before. An agent whose client speaks
   number. An option that reads a document from a file or stdin takes the document itself, as an
   object. Every other option is a string. The options the command requires are the ones the tool
   requires.
+- **The agent can adjust the page.** `theme_apply` accepts the theme document as its `file` object.
+  `theme_fonts` lists available families and `theme_show` names the choices and limits.
 - **No tool waits.** `wait` is not an option of `comment_take`, and a call that passes it is refused
   with `UnknownOption`, as is any other field the tool does not take. `comment_take` is the take
   with no wait: it collects every comment still owed an answer.

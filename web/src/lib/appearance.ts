@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
+import { COLORS } from './appearance-colors'
+import { CODE_SIZES, PREFS_KEY } from './review-prefs-store'
+
 const SIZES = {
   'ui-scale': { title: 'Interface size', min: 80, max: 125, step: 5, start: 100, unit: '%' },
   'code-leading': {
@@ -27,85 +30,19 @@ const FONTS = {
   },
 }
 
-const COLORS = {
-  Interface: {
-    background: 'Background',
-    foreground: 'Text',
-    'muted-foreground': 'Secondary text',
-    subtle: 'Subtle text',
-    accent: 'Accent',
-    border: 'Borders',
-    wash: 'Headers',
-    'row-hover': 'Hovered row',
-  },
-  Diff: {
-    'line-add': 'Added line',
-    'line-del': 'Removed line',
-    'line-selected': 'Selected line',
-    'sign-add': 'Plus sign',
-    'sign-del': 'Minus sign',
-    'row-add': 'Added gutter',
-    'row-del': 'Removed gutter',
-    'row-selected': 'Selected gutter',
-    'scope-add': 'Added scope',
-    'scope-add-hover': 'Hovered scope',
-    'scope-shadow': 'Scope shadow',
-  },
-  Syntax: {
-    'tk-keyword': 'Keywords',
-    'tk-string': 'Strings',
-    'tk-number': 'Numbers',
-    'tk-comment': 'Code comments',
-    'tk-function': 'Functions',
-    'tk-attr': 'Attributes',
-    'tk-punct': 'Punctuation',
-  },
-  Comments: {
-    bubble: 'Replies',
-    'bubble-mine': 'Your replies',
-    composer: 'Composer',
-    claude: 'Agent',
-    'stand-filed': 'Filed',
-    'stand-waiting': 'Waiting',
-    'stand-answered': 'Answered',
-    'stand-asked': 'Asked',
-    'stand-settled': 'Settled',
-  },
-  Controls: {
-    popover: 'Popovers',
-    'popover-foreground': 'Popover text',
-    primary: 'Primary',
-    'primary-foreground': 'Primary text',
-    secondary: 'Secondary',
-    'secondary-foreground': 'Secondary control text',
-    muted: 'Muted',
-    input: 'Input borders',
-    'accent-foreground': 'Accent text',
-    ring: 'Focus ring',
-    destructive: 'Destructive',
-    success: 'Success',
-    shot: 'Image backdrop',
-    overlay: 'Overlay',
-  },
-  'Pull requests': {
-    'pr-open': 'Open',
-    'pr-merged': 'Merged',
-    'pr-draft': 'Draft',
-    'pr-closed': 'Closed',
-  },
-}
-
 const tokens = Object.values(COLORS).flatMap((group) => Object.keys(group))
 const KEY = 'adiff-appearance'
-const FONT_PATTERN = /^[\p{L}\p{N} ._-]{1,80}$/u
+const FONT_PATTERN = /^[\p{L}\p{M}\p{N} ._&'()+-]{1,100}$/u
 const HEX_PATTERN = /^#[\da-f]{6}(?:[\da-f]{2})?$/iu
 
 type Appearance = Record<string, string | number>
+type Edit = { action: 'set'; key: string; value: string } | { action: 'reset'; key?: string }
 type Size = keyof typeof SIZES
 type Font = keyof typeof FONTS
 
 const rules = {
-  sizes: SIZES,
+  sizes: { ...SIZES, 'code-size': { ...CODE_SIZES, step: 1 } },
+  presets: ['warm', 'black', 'light'],
   fonts: Object.keys(FONTS),
   colors: tokens,
   fontPattern: FONT_PATTERN.source,
@@ -136,7 +73,21 @@ const parseAppearance = (source: string, config: typeof rules): Appearance => {
         return false
       }
 
-      return config.fonts.includes(key) ? font.test(value) : hex.test(value)
+      if (key === 'preset') {
+        return config.presets.includes(value)
+      }
+
+      if (config.fonts.includes(key)) {
+        return font.test(value)
+      }
+
+      return (
+        hex.test(value) &&
+        config.presets.some(
+          (preset) =>
+            key.startsWith(`${preset}-`) && config.colors.includes(key.slice(preset.length + 1)),
+        )
+      )
     }),
   )
 }
@@ -149,7 +100,10 @@ const apply = (
   const { style, theme } = target
 
   for (const name of Object.keys(config.sizes)) {
-    style.setProperty(`--${name}`, String(values[name] ?? ''))
+    const value = values[name]
+    const unit = name === 'code-size' ? 'px' : ''
+
+    style.setProperty(`--${name}`, value === undefined ? '' : `${String(value)}${unit}`)
   }
 
   for (const name of config.fonts) {
@@ -163,32 +117,69 @@ const apply = (
   }
 }
 
+const KEY_V2 = 'adiff-page-theme'
+
+/** The previous page kept the preset and code size separately. */
+const readLocal = (keys: { theme: string; appearance: string; prefs: string }) => {
+  const saved = localStorage.getItem(keys.theme)
+
+  if (saved !== null) {
+    return saved
+  }
+
+  const legacy: unknown = JSON.parse(localStorage.getItem(keys.appearance) ?? '{}')
+  const old = typeof legacy === 'object' && legacy !== null ? legacy : {}
+  const prefs: unknown = JSON.parse(localStorage.getItem(keys.prefs) ?? '{}')
+
+  return JSON.stringify({
+    ...old,
+    preset: localStorage.getItem('adiff-theme'),
+    'code-size':
+      typeof prefs === 'object' && prefs !== null && 'codeSize' in prefs
+        ? prefs.codeSize
+        : undefined,
+  })
+}
+
+const keys = { theme: KEY_V2, appearance: KEY, prefs: PREFS_KEY }
+
 const APPEARANCE_SCRIPT = `try{
   const rules = ${JSON.stringify(rules)};
-  const saved = (${parseAppearance.toString()})(localStorage.getItem(${JSON.stringify(KEY)})||'{}', rules);
-  (${apply.toString()})(saved, rules, {style:document.documentElement.style,theme:document.documentElement.dataset.theme||'warm'})
+  const saved = (${parseAppearance.toString()})((${readLocal.toString()})(${JSON.stringify(keys)}), rules);
+  const root = document.documentElement;
+  root.dataset.theme = saved.preset || 'warm';
+  (${apply.toString()})(saved, rules, {style:root.style,theme:root.dataset.theme})
 }catch{}`
 
 const empty: Appearance = {}
 let cache: Appearance | null = null
 const listeners = new Set<() => void>()
+const edits = new Set<(edit: Edit) => void>()
+
+const subscribeEdits = (listener: (edit: Edit) => void) => {
+  edits.add(listener)
+
+  return () => {
+    edits.delete(listener)
+  }
+}
 
 const read = () => {
   try {
-    return parseAppearance(localStorage.getItem(KEY) ?? '{}', rules)
+    return parseAppearance(readLocal(keys), rules)
   } catch {
     return empty
   }
 }
 
-const current = () => {
+const getAppearance = () => {
   cache ??= read()
 
   return cache
 }
 
 const applyAppearance = (theme: string) => {
-  apply(current(), rules, { style: document.documentElement.style, theme })
+  apply(getAppearance(), rules, { style: document.documentElement.style, theme })
 }
 
 const showPalette = (node: HTMLElement, theme: string, values: Appearance) => {
@@ -197,10 +188,13 @@ const showPalette = (node: HTMLElement, theme: string, values: Appearance) => {
 
 const save = (values: Appearance) => {
   cache = values
-  applyAppearance(document.documentElement.dataset['theme'] ?? 'warm')
+  const theme = String(values['preset'] ?? 'warm')
+
+  document.documentElement.dataset['theme'] = theme
+  applyAppearance(theme)
 
   try {
-    localStorage.setItem(KEY, JSON.stringify(values))
+    localStorage.setItem(KEY_V2, JSON.stringify(values))
   } catch {
     // Storage can be blocked. The page still keeps the changes until reload.
   }
@@ -211,7 +205,7 @@ const save = (values: Appearance) => {
 }
 
 const setAppearance = (key: string, value?: string | number) => {
-  const next = { ...current() }
+  const next = { ...getAppearance() }
 
   if (value === undefined) {
     delete next[key]
@@ -220,10 +214,26 @@ const setAppearance = (key: string, value?: string | number) => {
   }
 
   save(next)
+
+  edits.forEach((listener) => {
+    listener(
+      value === undefined ? { action: 'reset', key } : { action: 'set', key, value: String(value) },
+    )
+  })
 }
 
 const restoreAppearance = () => {
   save(empty)
+
+  edits.forEach((listener) => {
+    listener({ action: 'reset' })
+  })
+}
+
+const receiveAppearance = (values: Appearance) => {
+  if (JSON.stringify(values) !== JSON.stringify(getAppearance())) {
+    save(parseAppearance(JSON.stringify(values), rules))
+  }
 }
 
 const subscribe = (listener: () => void) => {
@@ -234,12 +244,13 @@ const subscribe = (listener: () => void) => {
   }
 }
 
-const useAppearance = () => useSyncExternalStore(subscribe, current, () => empty)
+const useAppearance = () => useSyncExternalStore(subscribe, getAppearance, () => empty)
 
 export {
   APPEARANCE_SCRIPT,
-  applyAppearance,
-  COLORS,
+  getAppearance,
+  receiveAppearance,
+  subscribeEdits,
   FONTS,
   FONT_PATTERN,
   HEX_PATTERN,
@@ -250,4 +261,4 @@ export {
   useAppearance,
 }
 
-export type { Font, Size }
+export type { Edit, Font, Size }

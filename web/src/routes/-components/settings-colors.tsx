@@ -3,7 +3,8 @@ import { useCallback, useState } from 'react'
 
 import { IconButton } from '@/components/icon-button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { COLORS, HEX_PATTERN, setAppearance, useAppearance } from '@/lib/appearance'
+import { HEX_PATTERN, setAppearance, useAppearance } from '@/lib/appearance'
+import { COLORS } from '@/lib/appearance-colors'
 import { holdsQuery } from '@/lib/settings-catalog'
 import { THEME_NAMES, useTheme } from '@/lib/theme'
 

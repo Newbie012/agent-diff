@@ -75,9 +75,19 @@ takes either. With neither, the review is the worktree the command is run in.
 | `review pane` | `--repo` | `{ok, opened, pane, command}` |
 | `upgrade` | `[--check] [--json]` | plain text, or `{ok, upgrade}` |
 | `web` | `[--json]` | the page's address, or `{ok, page}` ([PRD 016](016-the-page.md)) |
+| `theme show` | | `{ok, theme}` with current overrides, defaults and ranges |
+| `theme fonts` | | `{ok, fonts}` with font families available on the machine |
+| `theme set` | `--name --value` | `{ok, theme}` after changing one field |
+| `theme apply` | `--file <path\|-> [--if-missing]` | `{ok, theme}` after replacing the theme from JSON |
+| `theme reset` | `[--name]` | `{ok, theme}` after restoring one field or the whole theme |
 | `describe` | `[--command <name>]` | `{ok, commands: [...]}` |
 | `mcp` | `[--worktree <path>] [--push]` | speaks MCP, [PRD 015](015-an-mcp-server.md) |
 
+- **The page and the agent use the same theme.** `theme show` names the choices in `theme.values`.
+  A colour name starts with its preset, as in `warm-background`. A file can contain those values
+  alone or the full answer from `theme show`. A bad field or value refuses the whole change with
+  `InvalidTheme`, exit 2. Concurrent single-field writes preserve each other. `--if-missing` only
+  imports older browser choices when the store has never held a theme.
 - **Success is `{"ok":true, …}` on stdout, exit 0.** One line, no indentation. The caller pays for
   every byte, so nothing is printed for a human's benefit.
 - **Failure is `{"ok":false,"error":{…}}` on stderr, with a non-zero exit.** Nothing but the answer

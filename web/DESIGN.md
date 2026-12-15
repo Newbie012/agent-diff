@@ -6,7 +6,7 @@ Every colour lives as a token in `src/index.css`. Components use the Tailwind na
 
 ## Theme
 
-Settings → Appearance starts with Warm, Black or Light. The browser keeps the choice in `adiff-theme` and applies it to `<html data-theme>` before first paint. Each theme has a block in `index.css`, with Warm as the fallback. The browser also remembers a separate palette for each theme in `adiff-appearance`. A colour accepts a picker value or six hex digits after `#`, with two more digits for opacity. Resetting a colour brings back the preset value. The sample diff and the review show changes immediately. The controls keep their original colours so Restore defaults stays readable even when the chosen colours have little contrast.
+Settings → Appearance starts with Warm, Black or Light. The page and agents share a theme through `adiff theme`. The browser caches it in `adiff-page-theme` and applies it to `<html data-theme>` before first paint. Each preset has its own palette in `theme-defaults.json`, with Warm as the fallback. Both font menus show each family in its own typeface, mark the default and check the selected family. A colour accepts a picker value or six hex digits after `#`, with two more digits for opacity. Resetting a colour brings back the preset value. The sample diff and the review show changes immediately. The controls keep their original colours so Restore defaults stays readable even when the chosen colours have little contrast.
 
 The table lists the black theme's values; warm uses `oklch` greys at hue 70 (`border` 0.26, `input` 0.33, diff tints at 10%), light the same names for a light page. Markdown uses `prose-tokens`, which sets every `--tw-prose-*` from the tokens, so it reads in each theme.
 

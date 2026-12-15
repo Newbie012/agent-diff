@@ -1,5 +1,10 @@
 import { Data } from "effect"
 
+export class InvalidTheme extends Data.TaggedError("InvalidTheme")<{
+  readonly name: string
+  readonly reason: string
+}> {}
+
 export class UnknownBranch extends Data.TaggedError("UnknownBranch")<{
   readonly repo: string
   readonly branch: string
