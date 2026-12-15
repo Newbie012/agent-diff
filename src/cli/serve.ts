@@ -23,6 +23,7 @@ export type Answered = { readonly exit: number; readonly answer: unknown }
 type Request = {
   readonly id: unknown
   readonly args?: ReadonlyArray<string>
+  readonly piped?: string
   readonly watch?: ReadonlyArray<string>
   readonly unwatch?: boolean
 }
@@ -60,6 +61,7 @@ const KIND_OF: Readonly<Record<string, string>> = {
   "state.json": "state",
   "layers.json": "layers",
   "watch.json": "watch",
+  "theme.json": "theme",
   "wait.json": "watch",
 }
 
@@ -90,6 +92,11 @@ export const settled = (folder: string, tell: (what: ReadonlyArray<string>) => v
   return watcher
 }
 
+const notify = (request: Request) => (what: ReadonlyArray<string>): void => {
+  if (request.watch?.[0] !== "theme") return write({ id: request.id, event: "changed", what })
+  if (what.includes("theme")) write({ id: request.id, event: "changed", what: ["theme"] })
+}
+
 const watching = <E, R>(
   serving: Serving<E, R>,
   request: Request,
@@ -98,7 +105,7 @@ const watching = <E, R>(
   serving.folderOf(request.watch ?? []).pipe(
     Effect.map((folder): Answered => {
       watchers.get(request.id)?.close()
-      watchers.set(request.id, settled(folder, (what) => write({ id: request.id, event: "changed", what })))
+      watchers.set(request.id, settled(folder, notify(request)))
       return { exit: 0, answer: { ok: true, watching: folder } }
     }),
     Effect.catchCause((cause) => Effect.succeed(refused(Cause.squash(cause)))),
@@ -134,7 +141,7 @@ const handled = <E, R>(
       ? Effect.succeed(unwatching(request, watchers))
       : request.watch !== undefined
         ? watching(serving, request, watchers)
-        : answering(serving, request.args ?? [])
+        : answering(serving, request.args ?? [], typeof request.piped === "string" ? request.piped : "")
   return Effect.map(answer, (said) => write({ id: request.id, ...said }))
 }
 

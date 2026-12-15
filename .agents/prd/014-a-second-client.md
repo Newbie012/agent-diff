@@ -231,6 +231,9 @@ already read.
   `{"id": 7, "exit": 0, "answer": {…}}`, where `answer` is exactly the envelope the same command
   prints when it is run on its own, a refusal included, and `exit` is the code it would exit with.
   Requests are answered as they finish, so a client matches answers to requests by `id`.
+  An optional `piped` string supplies the command’s stdin, including a theme document for `--file -`.
+- **`{"id": 9, "watch": ["theme"]}` watches Appearance across reviews.** A change to the theme
+  sends `{"id": 9, "event": "changed", "what": ["theme"]}`. Changes to the review do not trigger it.
 - **`{"id": 8, "watch": ["--repo", "…", "--branch", "…"]}` watches a review.** It is answered once
   with `{"ok": true, "watching": <worktree>}`, then with `{"id": 8, "event": "changed"}` each time a
   comment, an answer, a reviewed mark, the layers or the drafts of that review change, from any

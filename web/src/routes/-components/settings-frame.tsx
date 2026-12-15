@@ -61,11 +61,11 @@ const SearchField = ({
   onQuery: (query: string) => void
   field: React.RefObject<HTMLInputElement | null>
 }) => (
-  <label className='mb-2 flex h-8 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-2 text-subtle focus-within:border-ring max-md:mb-0 max-md:min-w-44'>
+  <label className='mb-2 flex h-8 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-2 text-subtle focus-within:border-ring max-md:mb-0 max-md:w-30 max-md:shrink-0'>
     <SearchIcon aria-hidden className='size-3.5' />
     <input
       aria-label='Search settings and keys'
-      className='min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none max-md:text-base'
+      className='w-full min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none max-md:text-base'
       onChange={(event) => {
         onQuery(event.currentTarget.value)
       }}
@@ -94,7 +94,9 @@ const SettingsHeader = ({
 }) => (
   <div className='flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border ps-7 pe-3 max-md:ps-4'>
     <div className='text-ui text-muted-foreground'>
-      Settings <span className='mx-1.5 text-subtle'>/</span>
+      <span className='max-md:hidden'>
+        Settings <span className='mx-1.5 text-subtle'>/</span>
+      </span>
       <span className='font-medium text-foreground'>{crumb}</span>
     </div>
     <div className='flex items-center gap-1.5'>

@@ -88,6 +88,12 @@ export const useReviewStream = (
   outline: ReviewOutline | null,
   words: Readonly<Record<string, (data: string) => void>> & { moved: () => void },
 ) => {
-  useEventSource(`/review/events?${new URLSearchParams(target)}`, words)
+  useEventSource(`/review/events?${new URLSearchParams(target)}`, {
+    ...words,
+    theme: () => {
+      globalThis.dispatchEvent(new Event('adiff-theme'))
+    },
+  })
+
   useCommitCheck(target, outline, words.moved)
 }

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 
 import { useFrameScroll } from '@/hooks/use-frame-scroll'
 import { useIsPhone } from '@/hooks/use-is-phone'
+import { SIZES, useAppearance } from '@/lib/appearance'
 import type { TreeRow } from '@/lib/review-tree'
 import { cn } from '@/lib/utils'
 
@@ -13,7 +14,11 @@ import { cn } from '@/lib/utils'
 const ROW_REM = 1.5
 const PHONE_ROW_REM = 2.75
 
-const useTreeRowRem = () => (useIsPhone() ? PHONE_ROW_REM : ROW_REM)
+const useTreeRowRem = () => {
+  const density = Number(useAppearance()['density'] ?? SIZES.density.start)
+
+  return ((useIsPhone() ? PHONE_ROW_REM : ROW_REM) * density) / SIZES.density.start
+}
 
 /** Folders pinned at most: past this the deepest ones scroll away as plain rows. */
 const MAX_PINS = 5

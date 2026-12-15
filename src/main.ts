@@ -29,6 +29,7 @@ import {
   failure,
   fieldsOf,
   findCommand,
+  fontFamilies,
   findUpgrade,
   sessionPath,
   openPane,
@@ -70,7 +71,9 @@ import {
   Diff,
   Draft,
   Layers,
+  InvalidTheme,
   MalformedLayers,
+  Theme,
   Pull,
   Preference,
   Remark,
@@ -480,6 +483,32 @@ const patchSince = Effect.fn("Main.patchSince")(function* (options: Options) {
   yield* answer(options, { file })
 })
 
+const themeShow = Effect.fn("Main.themeShow")(function* (options: Options) {
+  yield* answer(options, { theme: yield* Theme.show() })
+})
+
+const themeFonts = Effect.fn("Main.themeFonts")(function* (options: Options) {
+  yield* answer(options, { fonts: yield* fontFamilies() })
+})
+
+const themeSet = Effect.fn("Main.themeSet")(function* (options: Options) {
+  const name = yield* required(options, "name")
+  const value = yield* required(options, "value")
+  yield* answer(options, { theme: yield* Theme.set(name, value) })
+})
+
+const themeApply = Effect.fn("Main.themeApply")(function* (options: Options) {
+  const source = yield* required(options, "file")
+  const raw = yield* documentAt(source).pipe(
+    Effect.mapError((error) => new InvalidTheme({ name: "file", reason: error.reason })),
+  )
+  yield* answer(options, { theme: yield* Theme.apply(raw, options["if-missing"] !== undefined) })
+})
+
+const themeReset = Effect.fn("Main.themeReset")(function* (options: Options) {
+  yield* answer(options, { theme: yield* Theme.reset(options["name"]) })
+})
+
 const configList = Effect.fn("Main.configList")(function* (options: Options) {
   yield* answer(options, { preferences: yield* Preference.list() })
 })
@@ -584,6 +613,11 @@ const routes = {
   "comment remove": commentRemove,
   "comment restore": commentRestore,
   "comment reopen": commentReopen,
+  "theme show": themeShow,
+  "theme fonts": themeFonts,
+  "theme set": themeSet,
+  "theme apply": themeApply,
+  "theme reset": themeReset,
   "config list": configList,
   "config get": configGet,
   "config set": configSet,
@@ -777,6 +811,7 @@ const nameOf = (argv: ReadonlyArray<string>): string => {
 const storeRoot = (): string => process.env["ADIFF_ROOT"] ?? defaultRoot()
 
 const folderOf = Effect.fn("Main.folderOf")(function* (args: ReadonlyArray<string>) {
+  if (args.length === 1 && args[0] === "theme") return storeRoot()
   const options = yield* addressOf("comment list", optionsFrom(args, valuedIn("comment list")))
   const worktree = yield* Branch.find(yield* required(options, "repo"), yield* required(options, "branch"))
   return branchDir(storeRoot(), yield* branchKeyOf(worktree.path))

@@ -121,4 +121,15 @@ const watchReview = (
   handlers: { onChange: (what: string[]) => void; onLost: () => void },
 ) => watch(['--repo', address.repo, '--branch', address.branch], handlers)
 
-export { getAdiffRoot, getReviewFolder, getReviewKey, isStillRead, noteRead, signOf, watchReview }
+const watchTheme = (onChange: () => void) => watch(['theme'], { onChange, onLost: onChange })
+
+export {
+  watchTheme,
+  getAdiffRoot,
+  getReviewFolder,
+  getReviewKey,
+  isStillRead,
+  noteRead,
+  signOf,
+  watchReview,
+}

@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 import { NewBuildNotice } from '@/components/new-build-notice'
 import { ToastProvider } from '@/components/ui/toast'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { CodeSizeVar } from '@/hooks/use-code-size'
 import { KeyReveal } from '@/hooks/use-key-reveal'
+import { ThemeSync } from '@/hooks/use-theme-sync'
 import { RESTORE_SCRIPT } from '@/lib/restore-cover'
 import { THEME_SCRIPT } from '@/lib/theme'
 
@@ -55,7 +55,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
             {children}
             <NewBuildNotice />
             <KeyReveal />
-            <CodeSizeVar />
+            <ThemeSync />
           </ToastProvider>
         </TooltipProvider>
         <Scripts />

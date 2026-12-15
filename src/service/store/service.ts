@@ -24,6 +24,7 @@ import {
   reportPath,
   reportsDir,
   settingsPath,
+  themePath,
   statePath,
   draftsPath,
   watchPath,
@@ -48,6 +49,9 @@ type Shape = {
     change: (was: BranchState) => BranchState,
   ) => Effect.Effect<void, StoreUnreadable | StoreUnwritable>
   readonly saveReport: (stamp: string, text: string) => Effect.Effect<string, StoreUnwritable>
+  readonly theme: Effect.Effect<Option.Option<string>, StoreUnreadable>
+  readonly saveTheme: (text: string) => Effect.Effect<void, StoreUnwritable>
+  readonly whileHoldingTheme: <A, E, R>(work: Effect.Effect<A, E, R>) => Effect.Effect<A, E | StoreUnwritable, R>
   readonly settings: Effect.Effect<Settings, StoreUnreadable>
   readonly saveSettings: (next: Settings) => Effect.Effect<void, StoreUnwritable>
   readonly upgradeCheck: Effect.Effect<UpgradeCheck, StoreUnreadable>
@@ -334,6 +338,18 @@ const waitOps = (handedIn: Handed, marked: Marked, holdingState: Holder, listeni
   })
 
   return { takeListening }
+}
+
+const themeOps = (root: string) => {
+  const path = themePath(root)
+  const theme = readOptional(path)
+  const saveTheme = (text: string) => wroteIfDifferent(path, text)
+  const whileHoldingTheme = <A, E, R>(work: Effect.Effect<A, E, R>) =>
+    Effect.gen(function* () {
+      yield* ensureDir(root)
+      return yield* alone(`${path}.lock`, STATE_LOCK, work)
+    }).pipe(Effect.withSpan("Store.whileHoldingTheme"))
+  return { theme, saveTheme, whileHoldingTheme }
 }
 
 const settingsOps = (root: string) => {
@@ -723,6 +739,7 @@ const makeStore = (root: string, git: Identity, keyOf: KeyOf): Shape => {
     changeState,
     saveReport: reportOps(root),
     ...settingsOps(root),
+    ...themeOps(root),
     ...upgradeOps(root),
     ...talk,
     ...layersOps(root, keyOf),

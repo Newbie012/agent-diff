@@ -33,6 +33,11 @@ const ADVICE: Readonly<Record<string, Advice>> = {
     suggestion: "The error lists the files this branch changed. Use one of those paths.",
     retriable: false,
   },
+  InvalidTheme: {
+    exit: USAGE,
+    suggestion: "Run `adiff theme show` for names, defaults and ranges. A colour takes #RRGGBB or #RRGGBBAA.",
+    retriable: false,
+  },
   UnknownPreference: {
     exit: NOT_FOUND,
     suggestion:

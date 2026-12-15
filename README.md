@@ -57,6 +57,27 @@ that skill, as before.
 Open `/review?worktree=<path>` there, or let your agent hand you the link: the `adiff-web` skill
 teaches it to. The page ships with the Homebrew install, and with the npm one.
 
+Press `,` and choose **Appearance** to change fonts, sizes, line height, spacing, corners and
+colours. Search the font list to see each family in its own typeface. A sample diff shows your
+changes. Warm, Black and Light each keep their own palette.
+
+You and your agent share one appearance across reviews in the same adiff store. An open review
+updates as either of you makes changes.
+
+```sh
+adiff theme fonts
+adiff theme show > theme.json
+adiff theme set --name code-font --value Menlo
+adiff theme set --name warm-line-add --value '#19633955'
+adiff theme reset --name code-font
+adiff theme apply --file theme.json
+```
+
+`theme show` lists every setting, default and numeric range. Edit `theme.values` in the saved file
+to change several settings at once. The same commands are available over MCP as `theme_fonts`,
+`theme_show`, `theme_set`, `theme_reset` and `theme_apply`. Pass the JSON object as `file` to
+`theme_apply`.
+
 ## Requirements
 
 The Homebrew formula installs one compiled binary for Apple silicon, which draws the terminal itself

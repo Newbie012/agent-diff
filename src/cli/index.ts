@@ -1,3 +1,4 @@
+export { fontFamilies } from "./fonts.ts"
 export { openPane } from "./pane.ts"
 export { sessionPath } from "./config.ts"
 export {

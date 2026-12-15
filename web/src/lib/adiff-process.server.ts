@@ -158,13 +158,16 @@ const collect = (stream: NodeJS.ReadableStream) => {
   return chunks
 }
 
-const spawned = async (args: string[]): Promise<Answered> => {
+const spawned = async (args: string[], piped: string): Promise<Answered> => {
   const [bin = 'adiff', ...lead] = getCommand()
 
   const child = spawn(bin, [...lead, ...args], {
     env: READ_ONLY_GIT,
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['pipe', 'pipe', 'pipe'],
   })
+
+  child.stdin.on('error', () => undefined)
+  child.stdin.end(piped)
 
   const stdout = collect(child.stdout)
   const stderr = collect(child.stderr)
@@ -185,17 +188,17 @@ const takeId = () => {
   return state.nextId
 }
 
-const askServed = (current: Served, args: string[]) => {
+const askServed = (current: Served, args: string[], piped: string) => {
   const id = takeId()
   const waiting = Promise.withResolvers<Answered>()
 
   current.pending.set(id, waiting)
-  send(current, { id, args })
+  send(current, { id, args, piped })
 
   return waiting.promise
 }
 
-const ask = async (args: string[]): Promise<Answered> => {
+const ask = async (args: string[], piped = ''): Promise<Answered> => {
   const refusal = getRefusal(getCommand())
 
   if (refusal !== null) {
@@ -205,15 +208,15 @@ const ask = async (args: string[]): Promise<Answered> => {
   const current = start()
 
   if (current === null) {
-    return spawned(args)
+    return spawned(args, piped)
   }
 
   try {
-    const answered = await askServed(current, args)
+    const answered = await askServed(current, args, piped)
 
-    return isNotServed(answered) ? await spawned(args) : answered
+    return isNotServed(answered) ? await spawned(args, piped) : answered
   } catch {
-    return spawned(args)
+    return spawned(args, piped)
   }
 }
 
