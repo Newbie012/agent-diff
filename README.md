@@ -58,23 +58,32 @@ Open `/review?worktree=<path>` there, or let your agent hand you the link: the `
 teaches it to. The page ships with the Homebrew install, and with the npm one.
 
 Press `,` and choose **Appearance** to change fonts, sizes, line height, spacing, corners and
-colours. Search the font list to see each family in its own typeface. A sample diff shows your
-changes. Warm, Black and Light each keep their own palette.
+colours. Search Warm, Black, Light and the full set of [Shiki themes](https://shiki.style/themes).
+Hover or use the arrow keys to preview a theme. Enter saves it and Esc cancels. Syntax follows
+the interface until you choose a separate theme. Expand **Syntax** to adjust colours and italics
+for functions, types, comments and other tokens. Each theme remembers your changes.
 
 You and your agent share one appearance across reviews in the same adiff store. An open review
 updates as either of you makes changes.
 
 ```sh
+adiff theme list
 adiff theme fonts
 adiff theme show > theme.json
+adiff theme set --name preset --value catppuccin-mocha
+adiff theme set --name code-weight --value 700
+adiff theme set --name code-leading --value 1.75
+adiff theme set --name syntax --value night-owl
+adiff theme set --name night-owl-tk-function-italic --value off
 adiff theme set --name code-font --value Menlo
 adiff theme set --name warm-line-add --value '#19633955'
 adiff theme reset --name code-font
 adiff theme apply --file theme.json
 ```
 
-`theme show` lists every setting, default and numeric range. Edit `theme.values` in the saved file
-to change several settings at once. The same commands are available over MCP as `theme_fonts`,
+`theme show` lists the current palettes’ defaults and numeric ranges. Reset `syntax` to match
+the interface again. Edit `theme.values` in the saved file
+to change several settings at once. The same commands are available over MCP as `theme_list`, `theme_fonts`,
 `theme_show`, `theme_set`, `theme_reset` and `theme_apply`. Pass the JSON object as `file` to
 `theme_apply`.
 

@@ -1,4 +1,4 @@
-import { ChevronRight, RotateCcw } from 'lucide-react'
+import { ChevronRight, Italic, RotateCcw } from 'lucide-react'
 import { useCallback, useState } from 'react'
 
 import { IconButton } from '@/components/icon-button'
@@ -6,7 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { HEX_PATTERN, setAppearance, useAppearance } from '@/lib/appearance'
 import { COLORS } from '@/lib/appearance-colors'
 import { holdsQuery } from '@/lib/settings-catalog'
-import { THEME_NAMES, useTheme } from '@/lib/theme'
+import { themes, isItalic, useSyntax, useTheme } from '@/lib/theme'
 
 import { SettingCard } from './settings-parts'
 
@@ -48,8 +48,34 @@ interface ColorProps {
   preset: string
 }
 
+const ItalicControl = ({ name, title }: { name: string; title: string }) => {
+  const syntax = useSyntax()
+  const key = `${name}-italic`
+  const setting = useAppearance()[key]
+  const token = key.slice(syntax.length + 1)
+  const initial = isItalic(syntax, token)
+  const enabled = setting === undefined ? initial : setting === 'on'
+  const override = enabled ? 'off' : 'on'
+
+  return (
+    <IconButton
+      size='icon-xs'
+      label={`Italic ${title.toLowerCase()}`}
+      aria-pressed={enabled}
+      variant={enabled ? 'secondary' : 'ghost'}
+      onClick={() => {
+        setAppearance(key, enabled === initial ? override : undefined)
+      }}
+    >
+      <Italic aria-hidden />
+    </IconButton>
+  )
+}
+
 const ColorField = ({ name, title, preset }: ColorProps) => {
-  const saved = useAppearance()[name]
+  const appearance = useAppearance()
+  const saved = appearance[name]
+  const isSyntax = name.includes('-tk-')
   const color = String(saved ?? preset)
   const [draft, setDraft] = useState<string | null>(null)
 
@@ -93,6 +119,7 @@ const ColorField = ({ name, title, preset }: ColorProps) => {
         type='text'
         value={draft ?? color}
       />
+      {isSyntax ? <ItalicControl name={name} title={title} /> : null}
       <IconButton
         disabled={saved === undefined}
         label={`Reset ${title}`}
@@ -112,13 +139,17 @@ const findColors = (query: string) =>
     .map(([group, colors]) => ({
       group,
       fields: Object.entries(colors).filter(([token, title]) =>
-        holdsQuery(`Colors colours ${group} ${title} ${token}`, query),
+        holdsQuery(
+          `Colors colours ${group === 'Syntax' ? 'italic' : ''} ${group} ${title} ${token}`,
+          query,
+        ),
       ),
     }))
     .filter(({ fields }) => fields.length > 0)
 
 const ColorSettings = ({ query }: { query: string }) => {
   const theme = useTheme()
+  const syntax = useSyntax()
   const [palette, setPalette] = useState<Record<string, string>>({})
   const groups = findColors(query)
 
@@ -135,9 +166,15 @@ const ColorSettings = ({ query }: { query: string }) => {
   return (
     <SettingCard
       aside='Hex with optional opacity (#RRGGBBAA)'
-      title={`${THEME_NAMES[theme]} colors`}
+      title={`${themes.find((entry) => entry.id === theme)?.name ?? ''} colors`}
     >
-      <span data-theme={theme} hidden key={theme} ref={setPreset} />
+      <span
+        data-theme={theme}
+        data-syntax={syntax}
+        hidden
+        key={`${theme}:${syntax}`}
+        ref={setPreset}
+      />
       {groups.map(({ group, fields }) => (
         <Collapsible defaultOpen={query !== '' || group === 'Interface'} key={group}>
           <CollapsibleTrigger size='row'>
@@ -146,13 +183,18 @@ const ColorSettings = ({ query }: { query: string }) => {
               className='size-3.5 group-data-panel-open/trigger:rotate-90'
             />
             {group}
+            {group === 'Syntax' && syntax !== theme ? (
+              <span className='text-xs text-subtle'>
+                {themes.find((entry) => entry.id === syntax)?.name}
+              </span>
+            ) : null}
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className='grid appearance-colors pb-2'>
               {fields.map(([token, title]) => (
                 <ColorField
                   key={token}
-                  name={`${theme}-${token}`}
+                  name={`${group === 'Syntax' ? syntax : theme}-${token}`}
                   preset={palette[token] ?? '#000000'}
                   title={title}
                 />

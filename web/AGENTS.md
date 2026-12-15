@@ -435,7 +435,7 @@ runs `gh pr view <n> --repo <owner>/<repo> --json state,isDraft,reviewDecision,t
 for 60 seconds; the page keeps them as long. A link `gh` cannot read (no auth, unknown pull request)
 renders as a plain link. Every other link renders as before. An open, non-draft pull request also carries a badge after its state icon: a green check when it is approved, a red changes-requested mark when changes were requested, and nothing while a review is still required.
 
-The page has three starting themes, warm (the default), black and light, on `<html data-theme>` from
+The page starts in Warm. The interface and syntax themes are on `<html data-theme data-syntax>` from
 `src/lib/theme.ts`. The reviewer picks one in Settings › Appearance. The page and agents share
 the theme through `adiff theme`. DESIGN.md has the tokens.
 
@@ -449,9 +449,9 @@ circle, a keyboard), under a
 cards of rows (`src/lib/settings-catalog.ts`): Diff (wrap `w`, pin the scope `S`, quiet read blocks
 `Q`, open on the change since review `r`), Layers (notes `I`, other layers' lines `O`) and Files (hide read files `f`, the editor a line
 opens in). Each row has its title with its key as a faint chip, one line saying what it does, and a
-switch or a select. Appearance holds the theme, as three cards each drawn in its theme's own tokens
-(`data-theme` on the card), and a live sample diff. Each theme keeps its own colours. Interface and
-code fonts and sizes, code line height, spacing and corner radius apply to all three. The font picker searches the families from `theme fonts` and previews each family.
+switch or a select. Appearance has two searchable theme menus and a live sample diff. Syntax follows
+the interface by default. Each theme keeps its own colours and italics. Fonts, sizes, code weight,
+line height, spacing and corner radius apply across themes. The font picker searches the families from `theme fonts` and previews each family.
 The page caches the theme in `adiff-page-theme` for first paint. On first use the page imports
 older browser choices only if the store has no theme. The review stream signals changes to
 `theme.json` so an agent can change an open review. The settings sheet keeps the preset colours so the reviewer

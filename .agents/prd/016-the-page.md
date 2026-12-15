@@ -217,9 +217,13 @@ everything it tells an agent to run is an adiff command.
   its keys, as the terminal's `,` opens its preferences. It lists only what the page honours, each
   with its key, and a search finds settings and keys together. The preferences stay the page's own,
   kept per viewer in the browser except for Appearance.
-- **The reviewer and the agent share Appearance.** In Settings → Appearance the reviewer can choose Warm,
-  Black or Light and edit the colours of each theme separately, including the diff, syntax and
-  comment marks. The interface and code have separate fonts and sizes. Code line height, spacing
+- **The reviewer and the agent share Appearance.** In Settings → Appearance the reviewer can
+  choose Warm, Black, Light or any bundled Shiki theme. Both theme menus offer search, light and
+  dark groups, colour samples and the current choice. Hover or arrow keys preview a choice
+  without saving. Escape cancels the preview. Click or Enter saves the choice.
+  Syntax follows the interface unless the reviewer picks a separate theme. Each theme remembers
+  its own colours, including the diff, syntax and comment marks. Syntax uses the theme’s italics
+  for each kind of token. The reviewer can change and reset each style independently. The interface and code have separate fonts and sizes. Code weight, line height, spacing
   and corner radius apply across themes. A sample diff shows changes as the reviewer makes them.
   Both font pickers search the available families and show each name in its typeface, the default
   and the current choice. A reviewer can also enter a family the page did not find.

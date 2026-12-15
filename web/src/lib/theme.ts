@@ -1,34 +1,18 @@
-import { APPEARANCE_SCRIPT, setAppearance, useAppearance } from './appearance'
-
-const THEMES = ['warm', 'black', 'light'] as const
-
-type Theme = (typeof THEMES)[number]
-
-const THEME_NAMES: Record<Theme, string> = { warm: 'Warm', black: 'Black', light: 'Light' }
+import { catalog, presets } from '../../../theme-palettes.ts'
+import { APPEARANCE_SCRIPT, useAppearance } from './appearance'
 
 const THEME_SCRIPT = APPEARANCE_SCRIPT
 
-const useTheme = (): Theme => {
-  const { preset } = useAppearance()
+const useTheme = () => String(useAppearance()['preset'] ?? 'warm')
 
-  return THEMES.find((name) => name === preset) ?? 'warm'
+const useSyntax = () => {
+  const theme = useTheme()
+  const syntax = useAppearance()['syntax'] ?? 'auto'
+
+  return syntax === 'auto' ? theme : String(syntax)
 }
 
-const setTheme = (theme: Theme) => {
-  const apply = () => {
-    setAppearance('preset', theme)
-  }
+const themes = catalog
+const isItalic = (id: string, token: string) => presets[id]?.[token] === 'on'
 
-  if (
-    'startViewTransition' in document &&
-    !globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
-    document.startViewTransition(apply)
-  } else {
-    apply()
-  }
-}
-
-export { setTheme, THEME_NAMES, THEME_SCRIPT, THEMES, useTheme }
-
-export type { Theme }
+export { THEME_SCRIPT, useTheme, useSyntax, themes, isItalic }
