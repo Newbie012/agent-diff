@@ -57,6 +57,10 @@ that skill, as before.
 Open `/review?worktree=<path>` there, or let your agent hand you the link: the `adiff-web` skill
 teaches it to. The page ships with the Homebrew install, and with the npm one.
 
+`adiff upgrade` restarts running pages for the same installation and store after a successful
+install. Refresh the browser at the same address to load the new page. `adiff upgrade --check`
+leaves the server running as it was.
+
 Press `,` and choose **Appearance** to change fonts, sizes, line height, spacing, corners and
 colours. Search Warm, Black, Light and the full set of [Shiki themes](https://shiki.style/themes).
 Hover or use the arrow keys to preview a theme. Enter saves it and Esc cancels. Syntax follows

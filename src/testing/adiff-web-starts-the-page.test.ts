@@ -92,6 +92,100 @@ describe("when a person runs adiff web", () => {
   })
 })
 
+describe("when adiff upgrade runs while adiff web serves a page", () => {
+  test("then the original address serves the upgraded page with the same settings", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const registry = await driver.app.setRegistry({ alpha: "9.9.9" })
+    const install = await driver.app.installedBy("brew")
+    const page = await driver.app.standInPage({ build: "old" })
+    const port = await driver.app.freePort()
+    const started = driver.app.web({
+      ADIFF_WEB_DIR: page,
+      PORT: String(port),
+      ADIFF_BIN: "custom-adiff",
+      ADIFF_WEB_RUNS: driver.workspacePath,
+    })
+    const address = await started.printed()
+    await driver.app.standInPage({ build: "new" })
+
+    // ACT
+    const result = await driver.app.run(["upgrade", "--json"], { ...install, ADIFF_REGISTRY: registry })
+    const answer = await askedOf(address)
+    await started.close()
+
+    // ASSERT
+    expect(result.envelope).toMatchObject({ ok: true, upgrade: { ran: true } })
+    expect(answer).toEqual({ build: "new", adiff: "custom-adiff", runs: driver.workspacePath })
+    expect(await started.ended()).toMatchObject({ code: 0, stdout: `${address}\n` })
+    await expect(fetch(address)).rejects.toThrow()
+  })
+
+  test("then a check, a failed install and an upgrade in another store leave the page running", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const registry = await driver.app.setRegistry({ alpha: "9.9.9" })
+    const page = await driver.app.standInPage({ build: "old" })
+    const port = await driver.app.freePort()
+    const started = driver.app.web({ ADIFF_WEB_DIR: page, PORT: String(port) })
+    const address = await started.printed()
+    await driver.app.standInPage({ build: "new" })
+    const failed = await driver.app.installedBy("npm", { fails: true })
+
+    // ACT
+    const failure = await driver.app.run(["upgrade"], { ...failed, ADIFF_REGISTRY: registry })
+    const install = await driver.app.installedBy("npm")
+    const env = { ...install, ADIFF_REGISTRY: registry }
+    const check = await driver.app.run(["upgrade", "--check"], env)
+    const other = await driver.app.run(["upgrade"], { ...env, ADIFF_ROOT: driver.workspacePath })
+
+    // ASSERT
+    expect([failure.code, check.code, other.code]).toEqual([1, 0, 0])
+    expect(await askedOf(address)).toMatchObject({ build: "old" })
+  })
+
+  test("then the JSON answer separates a successful install from a failed page restart", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const registry = await driver.app.setRegistry({ alpha: "9.9.9" })
+    const install = await driver.app.installedBy("bun")
+    const page = await driver.app.standInPage()
+    const port = await driver.app.freePort()
+    const started = driver.app.web({ ADIFF_WEB_DIR: page, PORT: String(port) })
+    await started.printed()
+    await driver.app.standInPage({ stops: "startup failed" })
+
+    // ACT
+    const result = await driver.app.run(["upgrade", "--json"], { ...install, ADIFF_REGISTRY: registry })
+
+    // ASSERT
+    expect(result.code).toBe(0)
+    expect(result.stderr).toBe("")
+    expect(result.envelope).toMatchObject({ ok: true, upgrade: { ran: true, restartFailed: [port] } })
+  })
+
+  test("then the upgrade names the port when the installed page cannot start", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const registry = await driver.app.setRegistry({ alpha: "9.9.9" })
+    const install = await driver.app.installedBy("npm")
+    const page = await driver.app.standInPage()
+    const port = await driver.app.freePort()
+    const started = driver.app.web({ ADIFF_WEB_DIR: page, PORT: String(port) })
+    await started.printed()
+    await driver.app.standInPage({ stops: "startup failed" })
+
+    // ACT
+    const result = await driver.app.run(["upgrade"], { ...install, ADIFF_REGISTRY: registry })
+
+    // ASSERT
+    expect(result.code).toBe(1)
+    expect(result.stdout).toContain("adiff 9.9.9 is installed now.")
+    expect(result.stderr).toContain(String(port))
+    expect(result.stderr).toContain("adiff web")
+  })
+})
+
 describe("when PORT is not a port", () => {
   test("then adiff web refuses with BadOption and prints no address", async () => {
     // ARRANGE

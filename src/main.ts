@@ -60,6 +60,7 @@ import {
   serve,
   startPage,
   pageEnded,
+  restartPages,
   toStdout,
   fromStdin,
   Piped,
@@ -559,10 +560,15 @@ const upgrade = Effect.fn("Main.upgrade")(function* (options: Options) {
   const upgrading = willUpgrade(found, check)
   if (!quiet) yield* say(`${sayFound(found, check)}\n${upgrading ? "\n" : ""}`)
   const ran = upgrading ? yield* runUpgrade(found, quiet) : false
+  const failed = ran ? yield* restartPages(storeRoot()) : []
   if (quiet) {
-    return yield* answer(options, { upgrade: upgradeReport(found, ran, check) })
+    return yield* answer(options, { upgrade: upgradeReport(found, ran, check, failed) })
   }
   if (upgrading) yield* saidUpgrade(found, ran)
+  if (failed.length > 0) {
+    process.exitCode = 1
+    process.stderr.write(`Could not restart adiff web on port ${failed.join(", ")}. Run adiff web again.\n`)
+  }
   return yield* settledUpgrade(found, check, ran)
 })
 

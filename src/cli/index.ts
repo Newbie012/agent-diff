@@ -65,6 +65,7 @@ export {
 } from "./error.ts"
 export type { Options } from "./parse.ts"
 export { answering, refused, Replies, serve, settled, toStdout } from "./serve.ts"
+export { restartPages } from "./page-restart.ts"
 export { pageEnded, startPage } from "./web.ts"
 export type { StartedPage } from "./web.ts"
 export type { Answered, Serving } from "./serve.ts"

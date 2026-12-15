@@ -130,6 +130,10 @@ everything it tells an agent to run is an adiff command.
   `http://localhost:4317`, once the page listens there. It then runs until it is interrupted, which
   stops the page and exits 0, or until the page stops by itself, which exits with the page's code. `--json` prints `{"ok": true, "page": {"url",
   "port"}}` in place of the line. Nothing but the address reaches stdout.
+- **After `adiff upgrade` installs a build, the running page serves the new build.**
+  The server keeps its address and environment, including any explicit `ADIFF_BIN` and
+  `ADIFF_WEB_RUNS`. The original `adiff web` command still stops the page on interrupt and
+  prints its address only once.
 - **`PORT` names the port `adiff web` serves, and 4317 is the default.** A proxy that sets `PORT`
   for the command it runs therefore works with no option. A `PORT` that is not a whole number from
   1 to 65535 is refused with `BadOption` before anything starts.
