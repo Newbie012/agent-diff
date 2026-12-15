@@ -775,6 +775,10 @@
   dir: ""
   intents:
     - customize-review-appearance
+"@eliya-oss/agent-diff@0.1.0-alpha.259":
+  dir: ""
+  intents:
+    - shiki-review-themes
 "@eliya-oss/agent-diff@0.1.0-alpha.26":
   dir: ""
   intents:
