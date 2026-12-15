@@ -771,6 +771,10 @@
   dir: ""
   intents:
     - a-hidden-review-tab-lets-go-of-its-stream
+"@eliya-oss/agent-diff@0.1.0-alpha.258":
+  dir: ""
+  intents:
+    - customize-review-appearance
 "@eliya-oss/agent-diff@0.1.0-alpha.26":
   dir: ""
   intents:
