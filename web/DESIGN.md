@@ -1,12 +1,12 @@
 # Design
 
-The page is a quiet reading surface in one of three themes: warm (the default, dark with a warm grey), black (black on black) and light. Borders are hairlines; colour is kept for meaning (diff lines, status marks, links).
+The page starts in Warm, a dark theme with warm greys. Borders are hairlines; colour is kept for meaning (diff lines, status marks, links).
 
 Every colour lives as a token in `src/index.css`. Components use the Tailwind names (`bg-wash`, `text-subtle`), never raw colours or arbitrary values. Anything a utility class cannot express goes into an `@utility` in `index.css`.
 
 ## Theme
 
-Settings → Appearance starts with Warm, Black or Light. The page and agents share a theme through `adiff theme`. The browser caches it in `adiff-page-theme` and applies it to `<html data-theme>` before first paint. Each preset has its own palette in `theme-defaults.json`, with Warm as the fallback. Both font menus show each family in its own typeface, mark the default and check the selected family. A colour accepts a picker value or six hex digits after `#`, with two more digits for opacity. Resetting a colour brings back the preset value. The sample diff and the review show changes immediately. The controls keep their original colours so Restore defaults stays readable even when the chosen colours have little contrast.
+Settings → Appearance offers Warm, Black, Light and all bundled Shiki themes. The page and agents share a theme through `adiff theme`. The browser caches it in `adiff-page-theme` and applies it to `<html data-theme>` before first paint. The built-in palettes live in `theme-defaults.json`. The importer in `scripts/import-shiki.mjs` extracts colours and italic styles from the Shiki package into `shiki-themes.json`. `theme-palettes.ts` maps those colours to review controls, comments and diffs. The menu previews changes locally and saves only a confirmed choice. Both font menus show each family in its own typeface, mark the default and check the selected family. A colour accepts a picker value or six hex digits after `#`, with two more digits for opacity. Resetting a colour brings back the preset value. The sample diff and the review show changes immediately. The controls keep their original colours so Restore defaults stays readable even when the chosen colours have little contrast.
 
 The table lists the black theme's values; warm uses `oklch` greys at hue 70 (`border` 0.26, `input` 0.33, diff tints at 10%), light the same names for a light page. Markdown uses `prose-tokens`, which sets every `--tw-prose-*` from the tokens, so it reads in each theme.
 
@@ -36,11 +36,11 @@ The table lists the black theme's values; warm uses `oklch` greys at hue 70 (`bo
 | `scope-add` / `scope-add-hover`           | opaque green tints    | A pinned scope line that is an added row               |
 | `scope-shadow`                            | `rgb(0 0 0 / 0.9)`    | Shadow under the pinned scope lines                    |
 
-Syntax colours are the `--tk-*` variables, applied to Prism `.token.*` classes in `@layer base`.
+Syntax colours and italics use `--tk-*` variables on Prism `.token.*` classes in `@layer base`. A separate syntax theme changes only these variables.
 
 ## Type
 
-- Geist for text and Geist Mono for code by default. Either can use an installed font. Interface size scales the page relative to the browser’s text size. The diff and its pinned scope share a separate code size and line height.
+- Geist for text and Geist Mono for code by default. Either can use an installed font. Interface size scales the page relative to the browser’s text size. The diff and its pinned scope share a separate code size, weight and line height.
 - Prose: `@tailwindcss/typography` with `prose-invert`, capped at `max-w-prose`. Tables are exempt and take the full column.
 - Inline code in Markdown (comments, notes, tables) is a chip: `bg-secondary`, `rounded-sm`, 0.875em, weight 500.
 - A code block in Markdown (fenced or indented) uses the code font on `wash`, and scrolls sideways on its own. It takes the width of the text around it and never sets it (`contain: inline-size`), so a long line in a comment's code block cannot widen the thread or push its prose past the card's edge.

@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from 'react'
 
+import { catalog } from '../../../theme-palettes.ts'
 import { COLORS } from './appearance-colors'
 import { CODE_SIZES, PREFS_KEY } from './review-prefs-store'
 
 const SIZES = {
   'ui-scale': { title: 'Interface size', min: 80, max: 125, step: 5, start: 100, unit: '%' },
+  'code-weight': { title: 'Code weight', min: 100, max: 900, step: 100, start: 400, unit: '' },
   'code-leading': {
     title: 'Line height',
     min: 1.2,
@@ -42,7 +44,8 @@ type Font = keyof typeof FONTS
 
 const rules = {
   sizes: { ...SIZES, 'code-size': { ...CODE_SIZES, step: 1 } },
-  presets: ['warm', 'black', 'light'],
+  presets: catalog.map(({ id }) => id),
+  syntax: Object.keys(COLORS.Syntax),
   fonts: Object.keys(FONTS),
   colors: tokens,
   fontPattern: FONT_PATTERN.source,
@@ -61,6 +64,10 @@ const parseAppearance = (source: string, config: typeof rules): Appearance => {
   const hex = new RegExp(config.hexPattern, 'iu')
   const sizes = Object.entries(config.sizes)
 
+  const styles = new Set(
+    config.presets.flatMap((id) => config.syntax.map((key) => `${id}-${key}-italic`)),
+  )
+
   return Object.fromEntries(
     Object.entries(values).filter(([key, value]) => {
       const range = sizes.find(([name]) => name === key)?.[1]
@@ -73,8 +80,8 @@ const parseAppearance = (source: string, config: typeof rules): Appearance => {
         return false
       }
 
-      if (key === 'preset') {
-        return config.presets.includes(value)
+      if (key === 'preset' || key === 'syntax') {
+        return config.presets.includes(value) || (key === 'syntax' && value === 'auto')
       }
 
       if (config.fonts.includes(key)) {
@@ -82,39 +89,52 @@ const parseAppearance = (source: string, config: typeof rules): Appearance => {
       }
 
       return (
-        hex.test(value) &&
-        config.presets.some(
-          (preset) =>
-            key.startsWith(`${preset}-`) && config.colors.includes(key.slice(preset.length + 1)),
-        )
+        (styles.has(key) && (value === 'on' || value === 'off')) ||
+        (hex.test(value) &&
+          config.presets.some(
+            (preset) =>
+              key.startsWith(`${preset}-`) && config.colors.includes(key.slice(preset.length + 1)),
+          ))
       )
     }),
   )
 }
 
-const apply = (
-  values: Appearance,
-  config: typeof rules,
-  target: { style: CSSStyleDeclaration; theme: string },
-) => {
-  const { style, theme } = target
+const apply = (values: Appearance, config: typeof rules, target: HTMLElement) => {
+  const theme = String(values['preset'] ?? 'warm')
+  const { style } = target
+  const syntax = String(values['syntax'] ?? 'auto')
 
-  for (const name of Object.keys(config.sizes)) {
+  target.dataset['theme'] = theme
+  target.dataset['syntax'] = syntax
+
+  Object.keys(config.sizes).forEach((name) => {
     const value = values[name]
     const unit = name === 'code-size' ? 'px' : ''
 
     style.setProperty(`--${name}`, value === undefined ? '' : `${String(value)}${unit}`)
-  }
+  })
 
-  for (const name of config.fonts) {
+  config.fonts.forEach((name) => {
     const value = values[name]
 
     style.setProperty(`--${name}`, value === undefined ? '' : JSON.stringify(value))
-  }
+  })
 
-  for (const name of config.colors) {
-    style.setProperty(`--${name}`, String(values[`${theme}-${name}`] ?? ''))
-  }
+  config.colors.forEach((name) => {
+    const prefix = syntax !== 'auto' && name.startsWith('tk-') ? syntax : theme
+
+    style.setProperty(`--${name}`, String(values[`${prefix}-${name}`] ?? ''))
+  })
+
+  config.syntax.forEach((token) => {
+    const key = `${token}-italic`
+    const value = values[`${syntax === 'auto' ? theme : syntax}-${key}`]
+
+    const css = value === 'on' ? 'italic' : 'normal'
+
+    style.setProperty(`--${key}`, value === undefined ? '' : css)
+  })
 }
 
 const KEY_V2 = 'adiff-page-theme'
@@ -147,8 +167,7 @@ const APPEARANCE_SCRIPT = `try{
   const rules = ${JSON.stringify(rules)};
   const saved = (${parseAppearance.toString()})((${readLocal.toString()})(${JSON.stringify(keys)}), rules);
   const root = document.documentElement;
-  root.dataset.theme = saved.preset || 'warm';
-  (${apply.toString()})(saved, rules, {style:root.style,theme:root.dataset.theme})
+  (${apply.toString()})(saved, rules, root)
 }catch{}`
 
 const empty: Appearance = {}
@@ -178,30 +197,42 @@ const getAppearance = () => {
   return cache
 }
 
-const applyAppearance = (theme: string) => {
-  apply(getAppearance(), rules, { style: document.documentElement.style, theme })
+const showPalette = (node: HTMLElement, values: Appearance) => {
+  apply(values, rules, node)
 }
 
-const showPalette = (node: HTMLElement, theme: string, values: Appearance) => {
-  apply(values, rules, { style: node.style, theme })
+let preview: Appearance | null = null
+const visible = () => preview ?? getAppearance()
+
+const paint = () => {
+  const values = visible()
+
+  apply(values, rules, document.documentElement)
+
+  listeners.forEach((listener) => {
+    listener()
+  })
+}
+
+const previewTheme = (key: 'preset' | 'syntax', id?: string) => {
+  if (preview === null && id === undefined) {
+    return
+  }
+
+  preview = id === undefined ? null : { ...getAppearance(), [key]: id }
+  paint()
 }
 
 const save = (values: Appearance) => {
   cache = values
-  const theme = String(values['preset'] ?? 'warm')
-
-  document.documentElement.dataset['theme'] = theme
-  applyAppearance(theme)
+  preview = null
+  paint()
 
   try {
     localStorage.setItem(KEY_V2, JSON.stringify(values))
   } catch {
     // Storage can be blocked. The page still keeps the changes until reload.
   }
-
-  listeners.forEach((listener) => {
-    listener()
-  })
 }
 
 const setAppearance = (key: string, value?: string | number) => {
@@ -244,11 +275,14 @@ const subscribe = (listener: () => void) => {
   }
 }
 
-const useAppearance = () => useSyncExternalStore(subscribe, getAppearance, () => empty)
+const useAppearance = () => useSyncExternalStore(subscribe, visible, () => empty)
+const useSavedAppearance = () => useSyncExternalStore(subscribe, getAppearance, () => empty)
 
 export {
   APPEARANCE_SCRIPT,
   getAppearance,
+  previewTheme,
+  useSavedAppearance,
   receiveAppearance,
   subscribeEdits,
   FONTS,

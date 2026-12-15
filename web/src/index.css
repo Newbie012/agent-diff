@@ -64,7 +64,7 @@
 }
 
 /*
- * Three themes share every token: warm (the default), black and light. `data-theme` on <html> picks one; the theme script in __root sets it before first paint.
+ * The head script sets the interface and optional syntax theme before first paint.
  */
 :root {
   font-size: calc(var(--ui-scale, 100) * 1%);
@@ -651,6 +651,7 @@
 /* The review's code, at the size the viewer pinched it to (`use-code-pinch.ts`); 14px otherwise. */
 @utility code-size {
   font-size: var(--code-size, 14px);
+  font-weight: var(--code-weight, 400);
   line-height: var(--code-leading, 1.625);
 }
 
@@ -1220,6 +1221,7 @@
 
   .token.comment {
     color: var(--tk-comment);
+    font-style: var(--tk-comment-italic);
   }
 
   .token.keyword,
@@ -1230,6 +1232,7 @@
   .token.selector,
   .token.title {
     color: var(--tk-keyword);
+    font-style: var(--tk-keyword-italic);
   }
 
   .token.string,
@@ -1238,18 +1241,25 @@
   .token.url,
   .token.regex {
     color: var(--tk-string);
+    font-style: var(--tk-string-italic);
   }
 
   .token.number,
   .token.unit {
     color: var(--tk-number);
+    font-style: var(--tk-number-italic);
   }
 
   .token.function,
-  .token.class-name,
-  .token.builtin,
   .token.property {
     color: var(--tk-function);
+    font-style: var(--tk-function-italic);
+  }
+
+  .token.class-name,
+  .token.builtin {
+    color: var(--tk-type);
+    font-style: var(--tk-type-italic);
   }
 
   .token.attr-name,
@@ -1257,11 +1267,13 @@
   .token.decorator,
   .token.annotation {
     color: var(--tk-attr);
+    font-style: var(--tk-attr-italic);
   }
 
   .token.punctuation,
   .token.operator {
     color: var(--tk-punct);
+    font-style: var(--tk-punct-italic);
   }
 }
 
@@ -1723,4 +1735,35 @@
 
 @utility font-sample {
   font-family: var(--sample-family), var(--font-sans);
+}
+
+@utility theme-picker {
+  width: min(21rem, calc(100vw - 2rem));
+  max-height: min(24rem, var(--available-height));
+  --spacing: 0.25rem;
+}
+
+@utility theme-swatch {
+  width: 3rem;
+  height: 1.125rem;
+  gap: 0.125rem;
+
+  & span {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--tk-keyword);
+  }
+
+  & span:nth-child(2) {
+    background: var(--tk-function);
+  }
+
+  & span:nth-child(3) {
+    background: var(--tk-string);
+  }
+
+  & span:nth-child(4) {
+    background: var(--tk-number);
+  }
 }

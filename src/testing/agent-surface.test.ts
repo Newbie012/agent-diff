@@ -52,6 +52,7 @@ describe("when an agent uses adiff without reading the documentation", () => {
       "config list",
       "config get",
       "config set",
+      "theme list",
       "theme show",
       "theme fonts",
       "theme set",

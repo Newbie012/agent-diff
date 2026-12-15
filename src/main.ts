@@ -483,6 +483,8 @@ const patchSince = Effect.fn("Main.patchSince")(function* (options: Options) {
   yield* answer(options, { file })
 })
 
+const themeList = (options: Options) => answer(options, { themes: Theme.list })
+
 const themeShow = Effect.fn("Main.themeShow")(function* (options: Options) {
   yield* answer(options, { theme: yield* Theme.show() })
 })
@@ -613,6 +615,7 @@ const routes = {
   "comment remove": commentRemove,
   "comment restore": commentRestore,
   "comment reopen": commentReopen,
+  "theme list": themeList,
   "theme show": themeShow,
   "theme fonts": themeFonts,
   "theme set": themeSet,

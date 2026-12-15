@@ -28,6 +28,7 @@ export const COLORS = {
     'tk-number': 'Numbers',
     'tk-comment': 'Code comments',
     'tk-function': 'Functions',
+    'tk-type': 'Types',
     'tk-attr': 'Attributes',
     'tk-punct': 'Punctuation',
   },

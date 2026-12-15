@@ -75,6 +75,7 @@ takes either. With neither, the review is the worktree the command is run in.
 | `review pane` | `--repo` | `{ok, opened, pane, command}` |
 | `upgrade` | `[--check] [--json]` | plain text, or `{ok, upgrade}` |
 | `web` | `[--json]` | the page's address, or `{ok, page}` ([PRD 016](016-the-page.md)) |
+| `theme list` | | `{ok, themes}` with each preset’s ID, name, light or dark appearance and source |
 | `theme show` | | `{ok, theme}` with current overrides, defaults and ranges |
 | `theme fonts` | | `{ok, fonts}` with font families available on the machine |
 | `theme set` | `--name --value` | `{ok, theme}` after changing one field |
@@ -84,6 +85,10 @@ takes either. With neither, the review is the worktree the command is run in.
 | `mcp` | `[--worktree <path>] [--push]` | speaks MCP, [PRD 015](015-an-mcp-server.md) |
 
 - **The page and the agent use the same theme.** `theme show` names the choices in `theme.values`.
+  `preset` sets the interface. `syntax` follows it by default (`auto`) or takes another ID from
+  `theme list`. The defaults include the built-in themes and the selected palettes. A syntax
+  colour’s `-italic` setting takes `on` or `off`. Resetting the setting restores the theme’s style.
+  `code-weight` takes 100 to 900 in steps of 100. It starts at 400 and leaves line height alone.
   A colour name starts with its preset, as in `warm-background`. A file can contain those values
   alone or the full answer from `theme show`. A bad field or value refuses the whole change with
   `InvalidTheme`, exit 2. Concurrent single-field writes preserve each other. `--if-missing` only

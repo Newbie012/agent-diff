@@ -11,7 +11,7 @@ import { CodeSizeSlider, resetCodeSize, SizeSlider, useCodeSizeSetting } from '.
 import { ColorSettings, findColors } from './settings-colors'
 import { FontPicker } from './settings-font'
 import { SettingCard } from './settings-parts'
-import { Preview, ThemeCards } from './settings-theme'
+import { Preview, themeControls, themeCount } from './settings-theme'
 
 const Control = ({
   title,
@@ -95,11 +95,12 @@ const CodeSize = () => {
 }
 
 const controls = [
-  { group: 'Theme', title: 'Warm Black Light', field: <ThemeCards /> },
+  ...themeControls,
   { group: 'Typography', title: 'Interface font', field: <FontField name='interface-font' /> },
   { group: 'Typography', title: 'Interface size', field: <ScaleField name='ui-scale' /> },
   { group: 'Typography', title: 'Code font', field: <FontField name='code-font' /> },
   { group: 'Typography', title: 'Code size', field: <CodeSize /> },
+  { group: 'Typography', title: 'Code weight bold', field: <ScaleField name='code-weight' /> },
   { group: 'Typography', title: 'Line height', field: <ScaleField name='code-leading' /> },
   { group: 'Layout', title: 'Spacing density', field: <ScaleField name='density' /> },
   { group: 'Layout', title: 'Corner radius rounding', field: <ScaleField name='rounding' /> },
@@ -126,11 +127,7 @@ const AppearanceSettings = ({ query = '' }: { query?: string }) => {
         const rows = found.filter(({ group }) => group === name)
 
         return rows.length === 0 ? null : (
-          <SettingCard
-            aside={name === 'Typography' ? 'Choose or type an installed font' : ''}
-            key={name}
-            title={name}
-          >
+          <SettingCard aside={name === 'Theme' ? themeCount : ''} key={name} title={name}>
             {rows.map(({ field, title }) => (
               <Fragment key={title}>{field}</Fragment>
             ))}

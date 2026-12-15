@@ -94,6 +94,7 @@ The command line and the skill file work as before. An agent whose client speaks
   object. Every other option is a string. The options the command requires are the ones the tool
   requires.
 - **The agent can adjust the page.** `theme_apply` accepts the theme document as its `file` object.
+  `theme_list` lists all built-in and Shiki themes for both the interface and syntax.
   `theme_fonts` lists available families and `theme_show` names the choices and limits.
 - **No tool waits.** `wait` is not an option of `comment_take`, and a call that passes it is refused
   with `UnknownOption`, as is any other field the tool does not take. `comment_take` is the take
