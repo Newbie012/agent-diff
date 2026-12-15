@@ -6,7 +6,9 @@ Every colour lives as a token in `src/index.css`. Components use the Tailwind na
 
 ## Theme
 
-The theme sits on `<html data-theme>` (`src/lib/theme.ts`) and is picked at the foot of the key sheet (`?`), or under Settings in the phone's ⋯ sheet; it is kept per viewer in `localStorage` (`adiff-theme`). An inline script in `<head>` applies the stored one before the first paint. Each theme is one block of the same tokens in `index.css`; `:root` falls back to warm. A theme change eases every colour over 200ms (`data-theme-shift`), never anything else. The table lists the black theme's values; warm uses `oklch` greys at hue 70 (`border` 0.26, `input` 0.33, diff tints at 10%), light the same names for a light page. Markdown uses `prose-tokens`, which sets every `--tw-prose-*` from the tokens, so it reads in each theme.
+Settings → Appearance starts with Warm, Black or Light. The browser keeps the choice in `adiff-theme` and applies it to `<html data-theme>` before first paint. Each theme has a block in `index.css`, with Warm as the fallback. The browser also remembers a separate palette for each theme in `adiff-appearance`. A colour accepts a picker value or six hex digits after `#`, with two more digits for opacity. Resetting a colour brings back the preset value. The sample diff and the review show changes immediately. The controls keep their original colours so Restore defaults stays readable even when the chosen colours have little contrast.
+
+The table lists the black theme's values; warm uses `oklch` greys at hue 70 (`border` 0.26, `input` 0.33, diff tints at 10%), light the same names for a light page. Markdown uses `prose-tokens`, which sets every `--tw-prose-*` from the tokens, so it reads in each theme.
 
 | Token                                     | Value                 | Use                                                    |
 | ----------------------------------------- | --------------------- | ------------------------------------------------------ |
@@ -38,10 +40,10 @@ Syntax colours are the `--tk-*` variables, applied to Prism `.token.*` classes i
 
 ## Type
 
-- Geist for text, Geist Mono for code.
+- Geist for text and Geist Mono for code by default. Either can use an installed font. Interface size scales the page relative to the browser’s text size. The diff and its pinned scope share a separate code size and line height.
 - Prose: `@tailwindcss/typography` with `prose-invert`, capped at `max-w-prose`. Tables are exempt and take the full column.
 - Inline code in Markdown (comments, notes, tables) is a chip: `bg-secondary`, `rounded-sm`, 0.875em, weight 500.
-- A code block in Markdown (fenced or indented) is Geist Mono on `wash`, and scrolls sideways on its own. It takes the width of the text around it and never sets it (`contain: inline-size`), so a long line in a comment's code block cannot widen the thread or push its prose past the card's edge.
+- A code block in Markdown (fenced or indented) uses the code font on `wash`, and scrolls sideways on its own. It takes the width of the text around it and never sets it (`contain: inline-size`), so a long line in a comment's code block cannot widen the thread or push its prose past the card's edge.
 - Comment text wraps a long word or link anywhere (`wrap-anywhere`), in threads and in every clamped preview of one (the review panel's rows, the phone's thread card).
 - Text a branch, a layer or an agent wrote (a layer's title, note and intro, a ticket's title, a choice, a test's name) wraps anywhere too, never `wrap-break-word`. Inside a grid or flex item, `break-word` leaves the item as wide as its longest word, so a long name pushes past its box; `wrap-anywhere` does not. A name from code in a note may break after a dot or a slash before it breaks anywhere else (`Words`).
 - Comment and composer text: `text-sm/6` (14px on a 24px line).
@@ -50,7 +52,7 @@ Syntax colours are the `--tk-*` variables, applied to Prism `.token.*` classes i
 
 ## Spacing
 
-Tailwind's 4px scale. The steps in use:
+Spacing scales Tailwind’s 4px step. The file tree uses the same scale to place its rows and pinned folders. The table shows the defaults.
 
 | Step        | px     | Where                                   |
 | ----------- | ------ | --------------------------------------- |
@@ -62,6 +64,8 @@ Tailwind's 4px scale. The steps in use:
 The review fills the window: the file tree or layers rail, the diff and the review panel (see Review).
 
 ## Radii
+
+Corner radius scales the steps together, down to square corners. Circles and pills stay round.
 
 | Token        | Value | Where                      |
 | ------------ | ----- | -------------------------- |

@@ -36,31 +36,64 @@ const resize = (px: number) => {
   setReviewPrefs({ codeSize: px })
 }
 
-/** The slider itself: a range input that sets the code's size, filled up to its value. */
+interface SliderProps {
+  id?: string
+  label: string
+  min: number
+  max: number
+  step: number
+  value: number
+  unit: string
+  onChange: (value: number) => void
+}
+
+const SizeSlider = ({ id, label, min, max, step, value, unit, onChange }: SliderProps) => (
+  <input
+    aria-label={label}
+    aria-valuetext={`${String(value)} ${unit}`}
+    className='code-size-range min-w-0 flex-1'
+    id={id}
+    max={max}
+    min={min}
+    ref={(node) => {
+      const share = (value - min) / (max - min)
+
+      node?.style.setProperty('--fill', `${String(share * PERCENT)}%`)
+    }}
+    onChange={(event) => {
+      onChange(event.currentTarget.valueAsNumber)
+    }}
+    step={step}
+    type='range'
+    value={value}
+  />
+)
+
 const CodeSizeSlider = ({ id }: { id: string }) => {
   const { codeSize } = useReviewPrefs()
 
   return (
-    <input
-      aria-label='Code size'
-      aria-valuetext={`${String(codeSize)} pixels`}
-      className='code-size-range min-w-0 flex-1'
+    <SizeSlider
       id={id}
-      max={CODE_SIZES.max}
+      label='Code size'
       min={CODE_SIZES.min}
-      ref={(node) => {
-        const share = (codeSize - CODE_SIZES.min) / (CODE_SIZES.max - CODE_SIZES.min)
-
-        node?.style.setProperty('--fill', `${String(share * PERCENT)}%`)
-      }}
-      onChange={(event) => {
-        resize(Number(event.currentTarget.value))
-      }}
+      max={CODE_SIZES.max}
       step={1}
-      type='range'
       value={codeSize}
+      unit='pixels'
+      onChange={resize}
     />
   )
+}
+
+const useCodeSizeSetting = () => {
+  const { codeSize } = useReviewPrefs()
+
+  return { codeSize, changed: codeSize !== CODE_SIZES.start }
+}
+
+const resetCodeSize = () => {
+  resize(CODE_SIZES.start)
 }
 
 /** A slider for the code's size, between a small and a large A, as a reader's text size is set. */
@@ -79,4 +112,4 @@ const CodeSizeRow = () => (
   </li>
 )
 
-export { CodeSizeRow, CodeSizeSlider }
+export { CodeSizeRow, CodeSizeSlider, resetCodeSize, SizeSlider, useCodeSizeSetting }

@@ -57,6 +57,10 @@ that skill, as before.
 Open `/review?worktree=<path>` there, or let your agent hand you the link: the `adiff-web` skill
 teaches it to. The page ships with the Homebrew install, and with the npm one.
 
+Press `,` and choose **Appearance** to change fonts, sizes, line height, spacing, corners and
+colours. A sample diff shows the changes as you make them. The browser remembers a separate palette
+for Warm, Black and Light.
+
 ## Requirements
 
 The Homebrew formula installs one compiled binary for Apple silicon, which draws the terminal itself

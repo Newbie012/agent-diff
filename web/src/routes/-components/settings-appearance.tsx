@@ -1,90 +1,175 @@
-import { Check } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import type { ReactNode } from 'react'
 
-import { useReviewPrefs } from '@/hooks/use-review-prefs'
-import { setTheme, THEME_NAMES, THEMES, useTheme } from '@/lib/theme'
-import { cn } from '@/lib/utils'
+import { IconButton } from '@/components/icon-button'
+import { FONTS, FONT_PATTERN, setAppearance, SIZES, useAppearance } from '@/lib/appearance'
+import type { Font, Size } from '@/lib/appearance'
+import { holdsQuery } from '@/lib/settings-catalog'
 
-import { CodeSizeSlider } from './code-size'
-import { SettingCard, SettingRow } from './settings-parts'
+import { CodeSizeSlider, resetCodeSize, SizeSlider, useCodeSizeSetting } from './code-size'
+import { ColorSettings, findColors } from './settings-colors'
+import { SettingCard } from './settings-parts'
+import { Preview, ThemeCards } from './settings-theme'
 
-/** A small sketch of the review page, drawn in a theme's own tokens by `data-theme` on its root. */
-const ThemeSketch = () => (
-  <span aria-hidden className='flex h-24 border-b border-border bg-wash'>
-    <span className='flex w-1/4 flex-col gap-1.5 px-2 py-2.5'>
-      <span className='h-1.25 w-4/5 rounded-full bg-border' />
-      <span className='h-1.25 w-3/5 rounded-full bg-border' />
-      <span className='h-1.25 w-3/4 rounded-full bg-border' />
-      <span className='h-1.25 w-1/2 rounded-full bg-border' />
-    </span>
-    <span className='me-2 mt-2 flex flex-1 flex-col rounded-t-md border border-b-0 border-border bg-background px-2 py-2.5'>
-      <span className='-mx-2 mb-1 h-2.25 bg-line-del' />
-      <span className='-mx-2 mb-2 h-2.25 bg-line-add' />
-      <span className='mb-1.25 h-1.5 w-3/4 rounded-full bg-muted-foreground/55' />
-      <span className='h-1.5 w-1/2 rounded-full bg-muted-foreground/30' />
-    </span>
-  </span>
+const Control = ({
+  title,
+  changed,
+  reset,
+  children,
+}: {
+  title: string
+  changed: boolean
+  reset: () => void
+  children: ReactNode
+}) => (
+  <div className='flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3.5 py-1 last:border-b-0'>
+    <span className='flex-1 text-ui text-foreground'>{title}</span>
+    <div className='flex w-64 max-w-full items-center gap-2 text-xs text-muted-foreground max-md:w-full'>
+      {children}
+      <IconButton disabled={!changed} label={`Reset ${title}`} onClick={reset} size='icon-xs'>
+        <RotateCcw aria-hidden />
+      </IconButton>
+    </div>
+  </div>
 )
 
-const ThemeCards = () => {
-  const theme = useTheme()
+const FontField = ({ name }: { name: Font }) => {
+  const { title, start, choices } = FONTS[name]
+  const saved = useAppearance()[name]
+  const [draft, setDraft] = useState<string | null>(null)
 
   return (
-    <div className='grid grid-cols-3 gap-3 p-3.5 max-md:grid-cols-1'>
-      {THEMES.map((name) => (
-        <button
-          aria-pressed={theme === name}
-          className={cn(
-            'flex press flex-col overflow-hidden rounded-lg border border-border bg-background text-start outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            theme === name && 'ring-2 ring-ring',
-          )}
-          data-theme={name}
-          data-theme-choice={name}
-          key={name}
-          onClick={() => {
-            setTheme(name)
-          }}
-          type='button'
-        >
-          <ThemeSketch />
-          <span className='flex items-center justify-between px-2.5 py-2 text-ui text-foreground'>
-            {THEME_NAMES[name]}
-            {theme === name ? (
-              <span className='grid size-4 place-items-center rounded-full bg-foreground text-background'>
-                <Check aria-hidden className='size-3' strokeWidth={3} />
-              </span>
-            ) : null}
-          </span>
-        </button>
-      ))}
-    </div>
+    <Control
+      changed={saved !== undefined}
+      reset={() => {
+        setAppearance(name)
+      }}
+      title={title}
+    >
+      <input
+        aria-invalid={draft !== null && draft !== '' && !FONT_PATTERN.test(draft)}
+        aria-label={title}
+        className='h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-foreground outline-none focus:border-ring aria-invalid:border-destructive'
+        list={name}
+        onBlur={() => {
+          setDraft(null)
+        }}
+        onChange={(event) => {
+          const text = event.currentTarget.value
+
+          setDraft(text)
+
+          if (text.trim() === '' || text === start) {
+            setAppearance(name)
+          } else if (FONT_PATTERN.test(text)) {
+            setAppearance(name, text.trim())
+          }
+        }}
+        placeholder={start}
+        spellCheck={false}
+        type='text'
+        value={draft ?? saved ?? ''}
+      />
+      <datalist id={name}>
+        {[start, ...choices].map((font) => (
+          <option key={font} value={font}>
+            {font}
+          </option>
+        ))}
+      </datalist>
+    </Control>
   )
 }
 
-/** The page's look, kept in this browser: its theme and the code's size. */
-const AppearanceSettings = () => {
-  const { codeSize } = useReviewPrefs()
+const ScaleField = ({ name }: { name: Size }) => {
+  const { title, min, max, step, start, unit } = SIZES[name]
+  const value = Number(useAppearance()[name] ?? start)
+
+  return (
+    <Control
+      changed={value !== start}
+      reset={() => {
+        setAppearance(name)
+      }}
+      title={title}
+    >
+      <SizeSlider
+        label={title}
+        min={min}
+        max={max}
+        onChange={(next) => {
+          setAppearance(name, next)
+        }}
+        step={step}
+        unit={unit}
+        value={value}
+      />
+      <span className='w-12 text-end tabular-nums'>
+        {String(value)}
+        {unit}
+      </span>
+    </Control>
+  )
+}
+
+const CodeSize = () => {
+  const { codeSize, changed } = useCodeSizeSetting()
+
+  return (
+    <Control changed={changed} reset={resetCodeSize} title='Code size'>
+      <CodeSizeSlider id='code-size-settings' />
+      <span className='w-12 text-end tabular-nums'>{String(codeSize)} px</span>
+    </Control>
+  )
+}
+
+const controls = [
+  { group: 'Theme', title: 'Warm Black Light', field: <ThemeCards /> },
+  { group: 'Typography', title: 'Interface font', field: <FontField name='interface-font' /> },
+  { group: 'Typography', title: 'Interface size', field: <ScaleField name='ui-scale' /> },
+  { group: 'Typography', title: 'Code font', field: <FontField name='code-font' /> },
+  { group: 'Typography', title: 'Code size', field: <CodeSize /> },
+  { group: 'Typography', title: 'Line height', field: <ScaleField name='code-leading' /> },
+  { group: 'Layout', title: 'Spacing density', field: <ScaleField name='density' /> },
+  { group: 'Layout', title: 'Corner radius rounding', field: <ScaleField name='rounding' /> },
+]
+
+const findControls = (query: string) =>
+  controls.filter(({ title, group }) => holdsQuery(`${group} ${title}`, query))
+
+const countAppearance = (query: string) =>
+  findControls(query).length +
+  findColors(query).reduce((sum, group) => sum + group.fields.length, 0)
+
+const AppearanceSettings = ({ query = '' }: { query?: string }) => {
+  const found = findControls(query)
 
   return (
     <>
-      <SettingCard aside='kept in this browser' title='Theme'>
-        <ThemeCards />
-      </SettingCard>
-      <SettingCard aside='kept in this browser' title='Code'>
-        <SettingRow
-          note='The diff and the scope pinned above it.'
-          shortcut={null}
-          title='Code size'
-        >
-          <span className='flex w-60 shrink-0 items-center gap-2.5 text-xs text-subtle'>
-            10
-            <CodeSizeSlider id='code-size-settings' />
-            20
-            <span className='w-10 text-end text-foreground tabular-nums'>{`${String(codeSize)} px`}</span>
-          </span>
-        </SettingRow>
-      </SettingCard>
+      {query === '' ? (
+        <div className='appearance-preview sticky -top-5.5 z-1 -my-5 shrink-0 bg-popover py-5 max-md:py-3'>
+          <Preview />
+        </div>
+      ) : null}
+      {['Theme', 'Typography', 'Layout'].map((name) => {
+        const rows = found.filter(({ group }) => group === name)
+
+        return rows.length === 0 ? null : (
+          <SettingCard
+            aside={name === 'Typography' ? 'Choose or type an installed font' : ''}
+            key={name}
+            title={name}
+          >
+            {rows.map(({ field, title }) => (
+              <Fragment key={title}>{field}</Fragment>
+            ))}
+          </SettingCard>
+        )
+      })}
+      <ColorSettings query={query} />
     </>
   )
 }
 
-export { AppearanceSettings }
+export { AppearanceSettings, countAppearance }

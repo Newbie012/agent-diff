@@ -5,7 +5,7 @@
 
 - **Status:** `accepted`
 - **Owner:** TBD
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-15
 
 ## Problem Statement
 
@@ -217,6 +217,12 @@ everything it tells an agent to run is an adiff command.
   its keys, as the terminal's `,` opens its preferences. It lists only what the page honours, each
   with its key, and a search finds settings and keys together. The preferences stay the page's own,
   kept per viewer in the browser; none is shared with the terminal's `adiff config` yet.
+- **Appearance belongs to the viewer.** In Settings → Appearance the reviewer can choose Warm,
+  Black or Light and edit the colours of each theme separately, including the diff, syntax and
+  comment marks. The interface and code have separate fonts and sizes. Code line height, spacing
+  and corner radius apply across themes. A sample diff shows changes as the reviewer makes them.
+  The browser remembers the choices across reviews and reloads. The reviewer can undo one change
+  or restore Appearance without losing review settings. Unreadable saved values fall back to defaults.
 - **Search reads only the files the branch changes.** The page asks `branch search --changed`, so
   every match it lists opens a file of the review, at the matched line.
 - **A request the browser closes is not a server error.** The page answers it with nothing and

@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
+import { APPEARANCE_SCRIPT, applyAppearance } from './appearance'
+import { CODE_SIZES, PREFS_KEY } from './review-prefs-store'
+
 /**
  * The page's theme, per viewer: warm (the default), black or light.
  * It lives on <html data-theme>, so every token in index.css follows it, and in localStorage. The
@@ -18,7 +21,11 @@ const isTheme = (value: unknown): value is Theme =>
   typeof value === 'string' && (THEMES as readonly string[]).includes(value)
 
 /** Runs in <head> before the body paints; it must not throw where storage is blocked. */
-const THEME_SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(${JSON.stringify(THEMES)}.indexOf(t)>-1)document.documentElement.dataset.theme=t}catch(e){}`
+const THEME_SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(${JSON.stringify(THEMES)}.indexOf(t)>-1)document.documentElement.dataset.theme=t}catch(e){};${APPEARANCE_SCRIPT}
+try {
+  const px = JSON.parse(localStorage.getItem(${JSON.stringify(PREFS_KEY)}))?.codeSize;
+  if(typeof px==='number' && px>=${String(CODE_SIZES.min)} && px<=${String(CODE_SIZES.max)}) document.documentElement.style.setProperty('--code-size',px+'px')
+} catch{}`
 
 const listeners = new Set<() => void>()
 
@@ -30,6 +37,7 @@ const readTheme = (): Theme => {
 
 const applyTheme = (theme: Theme) => {
   document.documentElement.dataset['theme'] = theme
+  applyAppearance(theme)
 
   listeners.forEach((listener) => {
     listener()
