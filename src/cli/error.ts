@@ -75,3 +75,7 @@ export class PageStopped extends Data.TaggedError("PageStopped")<{
   readonly port: number
   readonly said: string
 }> {}
+
+export class T3Unavailable extends Data.TaggedError("T3Unavailable")<{
+  readonly reason: string
+}> {}

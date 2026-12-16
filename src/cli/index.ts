@@ -66,6 +66,7 @@ export {
 export type { Options } from "./parse.ts"
 export { answering, refused, Replies, serve, settled, toStdout } from "./serve.ts"
 export { restartPages } from "./page-restart.ts"
-export { pageEnded, startPage } from "./web.ts"
+export { currentPage, pageEnded, startPage } from "./web.ts"
 export type { StartedPage } from "./web.ts"
 export type { Answered, Serving } from "./serve.ts"
+export { installT3, notifyT3, t3Root } from "./t3.ts"

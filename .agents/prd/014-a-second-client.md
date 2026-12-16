@@ -243,8 +243,9 @@ already read.
   [wait](CONTEXT.md#wait) starting) and `other`. A lock file a write holds for a moment is not a
   change, so it is never reported.
   `{"id": 8, "unwatch": true}` stops it.
-- **`serve` refuses what does not answer in JSON**: `review open`, `review pane`, `resume`,
-  `upgrade` and `serve` itself are refused with `NotServed`. A line that is not a request is answered
+- **`serve` refuses commands that need their own process or the reviewer's T3 Code session.**
+  `review open`, `review pane`, `resume`, `upgrade`, `web`, `mcp`, `install t3`, `t3 review`,
+  `t3 send` and `serve` itself answer with `NotServed`. A line that is not a request is answered
   with `BadRequest`, and the pipe stays open.
 - **`serve` ends when stdin closes**, and writes nothing on stdout but answers and events.
 - **A long-lived adiff remembers what git said for a moment, but never a branch's head.** Whether a

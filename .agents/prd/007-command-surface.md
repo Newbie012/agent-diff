@@ -73,6 +73,9 @@ takes either. With neither, the review is the worktree the command is run in.
 | `layers show` | `<review>` | `{ok, layers}` |
 | `review open` | `--repo` | opens the terminal |
 | `review pane` | `--repo` | `{ok, opened, pane, command}` |
+| `install t3` | | `{ok, t3: {file, changed}}` |
+| `t3 review` | | a link to the current worktree on the review page |
+| `t3 send` | | `{ok, t3: {sent, unanswered}}` |
 | `upgrade` | `[--check] [--json]` | plain text, or `{ok, upgrade}` |
 | `web` | `[--json]` | the page's address, or `{ok, page}` ([PRD 016](016-the-page.md)) |
 | `theme list` | | `{ok, themes}` with each preset’s ID, name, light or dark appearance and source |
@@ -83,6 +86,22 @@ takes either. With neither, the review is the worktree the command is run in.
 | `theme reset` | `[--name]` | `{ok, theme}` after restoring one field or the whole theme |
 | `describe` | `[--command <name>]` | `{ok, commands: [...]}` |
 | `mcp` | `[--worktree <path>] [--push]` | speaks MCP, [PRD 015](015-an-mcp-server.md) |
+
+- **`adiff install t3` adds two manual actions to the worktree root's `t3.json`.** Review with
+  adiff and Send review to agent run in the worktree of the T3 Code thread. A second install
+  leaves the file alone. Existing settings and actions survive. A file adiff cannot read as a
+  JSON object, a link, a conflicting action or more than 50 actions after installation stops
+  the install without changing the file.
+- **`adiff t3 review` prints a link the reviewer can open in T3 Code.** The path in the link is
+  the worktree where the action runs, even when the action was installed elsewhere. The page
+  starts on localhost if needed. Help describes the link as plain text. An existing page stays
+  running. `ADIFF_WEB_URL` names an already running page instead.
+  No action stores the path or a T3 thread id in the project.
+- **`adiff t3 send` asks the current T3 thread to collect outstanding comments.** It uses
+  `T3CODE_THREAD_ID` and the T3 CLI (`T3CODE_CLI_PATH`, then `~/.t3/bin/t3`, then `t3`).
+  The action refuses a missing thread, a thread waiting for input or a different worktree
+  or branch. Neither installation nor opening the page sends a message. Unknown answer
+  fields are refused before installing an action or sending a message. All three commands run outside `serve`.
 
 - **The page and the agent use the same theme.** `theme show` names the choices in `theme.values`.
   `preset` sets the interface. `syntax` follows it by default (`auto`) or takes another ID from

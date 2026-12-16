@@ -51,6 +51,18 @@ the long flag is needed. With `--push` the server may not show `/adiff:review`, 
 installed with `npx skills` as well. Codex, Cursor, OpenCode and Gemini use the command line and
 that skill, as before.
 
+### Review in T3 Code
+
+Run `adiff install t3` in the project root. It adds two manual actions to `t3.json`.
+In the thread that made the change, choose **Review with adiff** and open the printed link
+in T3 Code's browser. Each thread gets a link to its own worktree. If the action starts the
+page, leave its terminal running while you review.
+
+Comment on the lines, then choose **Send review to agent** from the same thread's actions.
+The T3 CLI asks the agent to collect the outstanding comments and reply under each one.
+You decide when to settle them. Sending requires a version of T3 Code with `t3 thread show`
+and `t3 thread send`. The agent can use the adiff CLI without an MCP server.
+
 ## In the browser
 
 `adiff web` starts the same review as a page, on `http://localhost:4317` or the port `PORT` names.

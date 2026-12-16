@@ -160,12 +160,17 @@ const staleNow = Effect.fn("Review.Branch.staleNow")(function* (worktree: Worktr
   return (yield* movedIn(worktree, yield* following(worktree, layers))).length > 0
 })
 
-const waitingOn = Effect.fn("Review.Branch.waitingOn")(function* (worktree: Worktree) {
+export const unanswered = Effect.fn("Review.Branch.unanswered")(function* (worktree: Worktree) {
   const store = yield* Store
   const owed = yield* store.owed(worktree.path)
+  return owed.reduce((total, batch) => total + batch.comments.length, 0)
+})
+
+const waitingOn = Effect.fn("Review.Branch.waitingOn")(function* (worktree: Worktree) {
+  const store = yield* Store
   const told = yield* store.layers(worktree.path)
   return {
-    unanswered: owed.reduce((total, batch) => total + batch.comments.length, 0),
+    unanswered: yield* unanswered(worktree),
     layers: Option.match(told, { onNone: () => 0, onSome: topLevelOf }),
     stale: Option.isSome(told) && (yield* staleNow(worktree, told.value)),
   }

@@ -90,10 +90,12 @@ const FOR: Readonly<Record<CommandSpec["audience"], string>> = {
   anyone: "For the reviewer and the agent alike.",
 }
 
-const answers = (command: CommandSpec): ReadonlyArray<string> =>
-  command.dataKey === ""
+const answers = (command: CommandSpec): ReadonlyArray<string> => {
+  if (command.name === "t3 review") return ["Prints the review link in plain text."]
+  return command.dataKey === ""
     ? ["Answers by handing the terminal to the reviewer, not in JSON."]
     : [`Answers {"ok":true,"${command.dataKey}":…}`]
+}
 
 export const helpFor = (name: string): string | undefined => {
   const command = findCommand(name)

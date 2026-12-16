@@ -14,7 +14,10 @@ export const toStdout: Layer.Layer<Replies> = Layer.succeed(Replies)({
   say: (line) => Effect.sync(() => void process.stdout.write(`${line}\n`)),
 })
 
-const NOT_SERVED: ReadonlySet<string> = new Set(["review open", "review pane", "resume", "upgrade", "serve", "mcp", "web"])
+const NOT_SERVED: ReadonlySet<string> = new Set([
+  "review open", "review pane", "resume", "upgrade", "serve", "mcp", "web",
+  "install t3", "t3 review", "t3 send",
+])
 
 const SETTLE_MS = 120
 

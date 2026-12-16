@@ -137,6 +137,11 @@ const ADVICE: Readonly<Record<string, Advice>> = {
       "serve answers only commands that answer in JSON. Run the review terminal, review pane, resume and upgrade on their own.",
     retriable: false,
   },
+  T3Unavailable: {
+    exit: FAILED,
+    suggestion: "Check the reason above and retry the action in T3 Code.",
+    retriable: true,
+  },
   PageNotShipped: {
     exit: FAILED,
     suggestion:

@@ -208,3 +208,29 @@ export const pageEnded = Effect.fn("Cli.pageEnded")(function* (page: StartedPage
   }
   return result
 })
+
+const PAGE_CHECK_MS = 2_000
+
+const isPage = (response: Response) =>
+  Effect.tryPromise(() => response.text()).pipe(
+    Effect.map((html) => response.ok && html.includes("<title>adiff</title>")),
+  )
+
+export const currentPage = Effect.fn("Cli.currentPage")(function* () {
+  const configured = process.env["ADIFF_WEB_URL"]?.trim()
+  if (configured) {
+    if (!/^https?:\/\//i.test(configured) || !URL.canParse(configured)) {
+      return yield* new BadOption({ option: "ADIFF_WEB_URL", given: configured, allowed: ["an HTTP or HTTPS URL"] })
+    }
+    return configured.replace(/\/+$/, "")
+  }
+  const port = yield* portOf(yield* Effect.orDie(pagePort))
+  const url = `http://localhost:${port}`
+  const running = yield* Effect.tryPromise(() =>
+    fetch(url, { redirect: "error", signal: AbortSignal.timeout(PAGE_CHECK_MS) }),
+  ).pipe(
+    Effect.flatMap(isPage),
+    Effect.orElseSucceed(() => false),
+  )
+  return running ? url : undefined
+})

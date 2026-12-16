@@ -59,12 +59,17 @@ import {
   Replies,
   serve,
   startPage,
+  currentPage,
+  installT3,
+  notifyT3,
+  t3Root,
   pageEnded,
   restartPages,
   toStdout,
   fromStdin,
   Piped,
   type Options,
+  type StartedPage,
 } from "./cli/index.ts"
 import {
   Branch,
@@ -576,10 +581,42 @@ const web = Effect.fn("Main.web")(function* (options: Options) {
   const page = yield* startPage(storeRoot())
   if (options["json"] === undefined) yield* say(`${page.url}\n`)
   else yield* answer(options, { page: { url: page.url, port: page.port } })
+  yield* waitForPage(page)
+})
+
+const waitForPage = Effect.fn("Main.waitForPage")(function* (page: StartedPage) {
   const code = yield* pageEnded(page)
   yield* Effect.sync(() => {
     process.exitCode = code
   })
+})
+
+const checkT3Fields = (options: Options, known: ReadonlyArray<string>) => {
+  const field = fieldsOf(options).find((key) => key !== "ok" && !known.includes(key))
+  return field === undefined ? Effect.void : Effect.fail(new UnknownField({ field, known }))
+}
+
+const t3Install = Effect.fn("Main.t3Install")(function* (options: Options) {
+  yield* checkT3Fields(options, ["changed", "file"])
+  yield* answer(options, { t3: yield* installT3(yield* t3Root()) })
+})
+
+const t3Review = Effect.fn("Main.t3Review")(function* () {
+  const root = yield* t3Root()
+  const link = (url: string) => say(`${url}/review?worktree=${encodeURIComponent(root)}\n`)
+  const running = yield* currentPage()
+  if (running !== undefined) return yield* link(running)
+  const page = yield* startPage(storeRoot())
+  yield* link(page.url)
+  return yield* waitForPage(page)
+})
+
+const t3Send = Effect.fn("Main.t3Send")(function* (options: Options) {
+  yield* checkT3Fields(options, ["sent", "unanswered"])
+  const worktree = yield* Branch.worktreeAt(yield* t3Root())
+  const unanswered = yield* Branch.unanswered(worktree)
+  if (unanswered > 0) yield* notifyT3(worktree.path, worktree.branch)
+  yield* answer(options, { t3: { sent: unanswered > 0, unanswered } })
 })
 
 const describe = Effect.fn("Main.describe")(function* (options: Options) {
@@ -638,6 +675,9 @@ const routes = {
   "patch since": patchSince,
   upgrade,
   web,
+  "install t3": t3Install,
+  "t3 review": t3Review,
+  "t3 send": t3Send,
   describe,
 } as const
 

@@ -93,6 +93,10 @@ State lives under a root — `~/.adiff` by default, `ADIFF_ROOT` to override:
   it until one exists. Taking with nothing owed returns an empty list and a zero exit. What taking
   writes is the time each comment was first picked up, which is how the review screen says a comment
   is waiting on the agent; taking again hands the same comments over and leaves that time alone.
+- **Sending a review to T3 Code leaves the comments for the agent to take.** If a comment
+  needs an answer, the reviewer can ask the current T3 thread to take and answer the review
+  by id. Only the request travels to T3. The comments stay in the store, with no change to
+  their pickup times, even if T3 is unavailable. With nothing owed, no message is sent.
 - **A wait hands over only what this review has not handed over before.** An agent listening in
   the background re-arms its wait after each comment. A wait that handed back every owed comment
   ended at once on the comment the agent was already working on, so the agent was woken over and
