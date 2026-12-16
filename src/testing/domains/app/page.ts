@@ -55,8 +55,8 @@ export class StartedPage {
     })
   }
 
-  static start(command: string, args: ReadonlyArray<string>, env: NodeJS.ProcessEnv): StartedPage {
-    return new StartedPage(spawn(command, [...args], { env, stdio: ["ignore", "pipe", "pipe"] }))
+  static start(command: string, args: ReadonlyArray<string>, env: NodeJS.ProcessEnv, cwd?: string): StartedPage {
+    return new StartedPage(spawn(command, [...args], { env, cwd, stdio: ["ignore", "pipe", "pipe"] }))
   }
 
   printed(timeoutMs = 15_000): Promise<string> {

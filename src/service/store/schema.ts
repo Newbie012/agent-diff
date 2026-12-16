@@ -128,6 +128,8 @@ export const Watching = Schema.Struct({
 
 export const Listening = Schema.Struct({
   wait: Schema.String,
+  session: Schema.optionalKey(Schema.String),
+  notified: Schema.optionalKey(Schema.Array(Schema.String)),
   since: Schema.String,
 })
 

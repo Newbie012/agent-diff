@@ -61,3 +61,4 @@ export {
   UnknownWorktree,
   UnselectableRange,
 } from "./error.ts"
+export { subscribe } from "./subscription.ts"

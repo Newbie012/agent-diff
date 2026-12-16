@@ -12,17 +12,25 @@ const conversation = async (driver: TestDriver) => {
   const log = join(driver.repoPath, "conversation")
   const script = [
     "#!/bin/sh",
-    'if [ "$2" = show ]; then echo "$STATE"; exit 0; fi',
+    'if [ "$2" = show ]; then cat "$STATE"; exit 0; fi',
     'if [ "$2" != send ]; then exit 1; fi',
     'printf "%s\\n" "$3" "$4" >> "$MESSAGES"',
   ]
   await writeFile(cli, script.join("\n"), { mode: 0o755 })
   const thread = { threadId: "review-here", branch: branch.name, worktreePath: branch.worktree, pendingRequestCount: 0 }
-  const env = { T3CODE_CLI_PATH: cli, T3CODE_THREAD_ID: thread.threadId, MESSAGES: log, STATE: JSON.stringify({ thread }) }
+  const state = join(driver.repoPath, "thread")
+  await writeFile(state, JSON.stringify({ thread }))
+  const env = {
+    T3CODE_CLI_PATH: cli,
+    T3CODE_THREAD_ID: thread.threadId,
+    MESSAGES: log,
+    STATE: state,
+    ADIFF_WEB_URL: "http://localhost:4317",
+  }
   const comment = () => driver.app.runComment({
     branch: branch.name, file: "src/api.ts", start: 4, end: 4, body: "Check the empty response",
   })
-  return { worktree: branch.worktree, log, env, thread, comment }
+  return { branch, worktree: branch.worktree, log, env, thread, comment }
 }
 
 describe("when a reviewer installs adiff in T3 Code", () => {
@@ -59,7 +67,7 @@ describe("when a reviewer installs adiff in T3 Code", () => {
     expect(second.envelope).toMatchObject({ ok: true, t3: { changed: false } })
     expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({
       defaultThreadEnvMode: "worktree",
-      scripts: [build, { name: "Review with adiff", command: "adiff t3 review", stopOnSettle: true },
+      scripts: [build, { name: "Review with adiff", command: "adiff t3 review --listen", stopOnSettle: true },
         { name: "Send review to agent", command: "adiff t3 send" }],
     })
   })
@@ -153,8 +161,9 @@ describe("when a reviewer sends a review from T3 Code", () => {
     const empty = await driver.app.run(send, env, worktree)
     await comment()
     const changes = [{ pendingRequestCount: 1 }, { worktreePath: driver.repoPath }, { branch: "other" }]
-    const refused = await Promise.all(changes.map((change) => {
-      const STATE = JSON.stringify({ thread: { ...thread, ...change } })
+    const refused = await Promise.all(changes.map(async (change, index) => {
+      const STATE = join(driver.repoPath, `thread-${index}`)
+      await writeFile(STATE, JSON.stringify({ thread: { ...thread, ...change } }))
       return driver.app.run(send, { ...env, STATE }, worktree)
     }))
 
@@ -162,5 +171,133 @@ describe("when a reviewer sends a review from T3 Code", () => {
     expect(empty.envelope).toMatchObject({ ok: true, t3: { sent: false, unanswered: 0 } })
     for (const result of refused) expect(result.envelope).toMatchObject({ error: { type: "T3Unavailable" } })
     await expect(readFile(log)).rejects.toMatchObject({ code: "ENOENT" })
+  })
+})
+
+const requests = (log: string) =>
+  readFile(log, "utf8").then((text) => text.match(/adiff comment take/g)?.length ?? 0, () => 0)
+
+const received = (log: string, count: number) =>
+  expect.poll(() => requests(log), { timeout: 8000 }).toBe(count)
+
+describe("when a reviewer opens a review in T3 Code", () => {
+  test("then reinstalling adiff upgrades the T3 Code review action without adding a duplicate", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const file = join(driver.repoPath, "t3.json")
+    const old = { name: "Review with adiff", command: "adiff t3 review", stopOnSettle: true }
+    await writeFile(file, JSON.stringify({ scripts: [old] }))
+
+    // ACT
+    await driver.app.run(install, {}, driver.repoPath)
+
+    // ASSERT
+    expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({
+      scripts: [{ ...old, command: "adiff t3 review --listen" }, { name: "Send review to agent" }],
+    })
+  })
+
+  test("then each new comment wakes the T3 Code thread once and stays available for the agent to collect", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const { worktree, env, comment, log } = await conversation(driver)
+    const review = driver.app.t3Review(worktree, env)
+    expect(await review.printed()).toContain(encodeURIComponent(worktree))
+    expect(await requests(log)).toBe(0)
+
+    // ACT
+    await comment()
+    await received(log, 1)
+    const listed = await driver.app.run(["comment", "list"], {}, worktree)
+    const taken = await driver.app.runTake(worktree)
+    await comment()
+    await received(log, 2)
+    await review.close()
+
+    // ASSERT
+    expect(listed.envelope).toMatchObject({ comments: [{ taken: false }] })
+    expect(taken.envelope).toMatchObject({ comments: [{ body: "Check the empty response" }] })
+    expect(await requests(log)).toBe(2)
+    expect(await readFile(log, "utf8")).not.toContain("Check the empty response")
+  })
+
+  test("then T3 Code waits for a pending question and the next review takes over listening", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const { worktree, env, comment, log, thread } = await conversation(driver)
+    const first = driver.app.t3Review(worktree, env)
+    await first.printed()
+    await writeFile(env.STATE, JSON.stringify({ thread: { ...thread, pendingRequestCount: 1 } }))
+
+    // ACT
+    await comment()
+    const next = driver.app.t3Review(worktree, env)
+    await next.printed()
+    const ended = await first.ended()
+    const waiting = await requests(log)
+    await writeFile(env.STATE, JSON.stringify({ thread }))
+    await received(log, 1)
+
+    // ASSERT
+    expect(ended.code).toBe(0)
+    expect(waiting).toBe(0)
+    expect((await driver.app.runTake(worktree, 1)).envelope).toMatchObject({
+      comments: [{ body: "Check the empty response" }],
+    })
+    expect(await requests(log)).toBe(1)
+  })
+
+  test("then T3 Code hears about a reopened comment again after the agent collected the original", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const { worktree, branch, env, comment, log } = await conversation(driver)
+    const first = driver.app.t3Review(worktree, env)
+    await first.printed()
+    await comment()
+    await received(log, 1)
+    const next = driver.app.t3Review(worktree, env)
+    await next.printed()
+    await first.ended()
+    const taken = await driver.app.runTake(worktree)
+    const { comments } = taken.envelope as { comments: { id: string }[] }
+    const point = { branch: branch.name, id: comments[0]?.id ?? "" }
+    await driver.app.runResolve(point)
+    const before = await requests(log)
+
+    // ACT
+    await driver.app.runReopen(point)
+
+    // ASSERT
+    expect(before).toBe(1)
+    await received(log, 2)
+  })
+
+  test("then switching branches stops the T3 Code listener without sending a request", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const { worktree, branch, env, log } = await conversation(driver)
+    const review = driver.app.t3Review(worktree, env)
+    await review.printed()
+
+    // ACT
+    await driver.branch.switchTo(branch, "unrelated")
+
+    // ASSERT
+    expect((await review.ended()).code).toBe(0)
+    expect(await requests(log)).toBe(0)
+  })
+
+  test("then a different T3 Code worktree cannot subscribe to the review", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const { worktree, env, log, thread } = await conversation(driver)
+    await writeFile(env.STATE, JSON.stringify({ thread: { ...thread, worktreePath: driver.repoPath } }))
+
+    // ACT
+    const ended = await driver.app.t3Review(worktree, env).ended()
+
+    // ASSERT
+    expect(ended.stderr).toContain("different worktree")
+    expect(await requests(log)).toBe(0)
   })
 })

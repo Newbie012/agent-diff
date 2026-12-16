@@ -99,6 +99,9 @@ type Shape = {
     wait: string,
     since: string,
   ) => Effect.Effect<void, StoreUnwritable>
+  readonly waitingIds: (worktreePath: string) => Effect.Effect<ReadonlyArray<string>, StoreUnreadable>
+  readonly whileHoldingListener: Holder
+  readonly saveListener: (worktreePath: string, claim: Listening) => Effect.Effect<void, StoreUnwritable>
   readonly owed: (
     worktreePath: string,
   ) => Effect.Effect<ReadonlyArray<Batch>, StoreUnreadable>
@@ -725,10 +728,12 @@ const makeStore = (root: string, git: Identity, keyOf: KeyOf): Shape => {
   const handedIn = handedOps(state, inbox, talk.answers)
   const { marked, ...cursors } = cursorOps(handedIn, state, saveState, holdingState)
   const waits = waitOps(handedIn, marked, holdingState, watch.listening)
-  const listen = Effect.fn("Store.listen")(function* (worktreePath: string, wait: string, since: string) {
+  const saveListener = Effect.fn("Store.saveListener")(function* (worktreePath: string, claim: Listening) {
     const key = yield* keyOf(worktreePath)
-    yield* holdingState(worktreePath, wrote(waitPath(root, key), JSON.stringify({ wait, since })))
+    yield* wrote(waitPath(root, key), JSON.stringify(claim))
   })
+  const listen = (worktreePath: string, wait: string, since: string) =>
+    holdingState(worktreePath, saveListener(worktreePath, { wait, since }))
   return {
     root,
     branchAt: git.headOf,
@@ -746,6 +751,9 @@ const makeStore = (root: string, git: Identity, keyOf: KeyOf): Shape => {
     ...remarksOps(root, keyOf),
     ...watch,
     listen,
+    saveListener,
+    whileHoldingListener: holdingState,
+    waitingIds: (worktreePath) => Effect.map(handedIn(worktreePath, "new"), idsIn),
     ...draftsOps(root, keyOf),
     ...cursors,
     ...waits,

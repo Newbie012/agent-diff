@@ -53,15 +53,17 @@ that skill, as before.
 
 ### Review in T3 Code
 
-Run `adiff install t3` in the project root. It adds two manual actions to `t3.json`.
-In the thread that made the change, choose **Review with adiff** and open the printed link
-in T3 Code's browser. Each thread gets a link to its own worktree. If the action starts the
-page, leave its terminal running while you review.
+Run `adiff install t3` in the project root. In the thread that made the change, choose
+**Review with adiff** and open the printed link in T3 Code's browser. Leave the action
+running. The page shows **An agent is listening** when the thread is connected.
 
-Comment on the lines, then choose **Send review to agent** from the same thread's actions.
-The T3 CLI asks the agent to collect the outstanding comments and reply under each one.
-You decide when to settle them. Sending requires a version of T3 Code with `t3 thread show`
-and `t3 thread send`. The agent can use the adiff CLI without an MCP server.
+Comment on a line and the same thread wakes up to answer. Replies reach the agent too.
+You decide when to settle each point. If T3 Code is waiting for you to answer a question,
+the action waits until you do. Stop the action to disconnect. **Send review to agent**
+lets you retry a handoff manually.
+
+The installer adds the actions to `t3.json`. They use `t3 thread show` and `t3 thread send`.
+No MCP setup is required.
 
 ## In the browser
 

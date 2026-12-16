@@ -63,6 +63,7 @@ import {
   installT3,
   notifyT3,
   t3Root,
+  t3Session,
   pageEnded,
   restartPages,
   toStdout,
@@ -73,6 +74,7 @@ import {
 } from "./cli/index.ts"
 import {
   Branch,
+  subscribe,
   Comment,
   Diff,
   Draft,
@@ -601,14 +603,25 @@ const t3Install = Effect.fn("Main.t3Install")(function* (options: Options) {
   yield* answer(options, { t3: yield* installT3(yield* t3Root()) })
 })
 
-const t3Review = Effect.fn("Main.t3Review")(function* () {
+const t3Listener = Effect.fn("Main.t3Listener")(function* (root: string) {
+  const worktree = yield* Branch.worktreeAt(root)
+  const session = yield* t3Session(worktree.path, worktree.branch)
+  return yield* subscribe(worktree, session)
+})
+
+const t3Review = Effect.fn("Main.t3Review")(function* (options: Options) {
   const root = yield* t3Root()
-  const link = (url: string) => say(`${url}/review?worktree=${encodeURIComponent(root)}\n`)
   const running = yield* currentPage()
-  if (running !== undefined) return yield* link(running)
+  const listener = options["listen"] === undefined ? undefined : yield* t3Listener(root)
+  const link = (url: string) => say(`${url}/review?worktree=${encodeURIComponent(root)}\n`)
+  if (running !== undefined) {
+    yield* link(running)
+    return yield* (listener?.watch ?? Effect.void)
+  }
   const page = yield* startPage(storeRoot())
   yield* link(page.url)
-  return yield* waitForPage(page)
+  if (!listener) return yield* waitForPage(page)
+  return yield* Effect.raceFirst(waitForPage(page), Effect.andThen(listener.watch, Effect.never))
 })
 
 const t3Send = Effect.fn("Main.t3Send")(function* (options: Options) {

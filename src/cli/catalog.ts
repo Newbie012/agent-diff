@@ -911,13 +911,18 @@ const commands: ReadonlyArray<Written> = [
   {
     name: "t3 review",
     audience: "reviewer",
-    about: "Print the link to this worktree in T3 Code. Start the review page if needed",
+    about: "Print the review link and optionally wake this T3 Code thread on new comments",
     group: SET_UP,
     addresses: "none",
-    safety: "read",
-    options: [],
+    safety: "write",
+    options: [{
+      name: "listen",
+      required: false,
+      value: "flag",
+      about: "Keep listening for new comments until the action stops or a newer listener takes over",
+    }],
     dataKey: "",
-    example: "adiff t3 review",
+    example: "adiff t3 review --listen",
   },
   {
     name: "t3 send",

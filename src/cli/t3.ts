@@ -8,8 +8,10 @@ import { Effect } from "effect"
 import { T3Unavailable } from "./error.ts"
 import { worktreeAbove } from "./standing.ts"
 
+const LINK_ONLY = { name: "Review with adiff", command: "adiff t3 review", stopOnSettle: true }
+const REVIEW = { ...LINK_ONLY, command: "adiff t3 review --listen" }
 const ACTIONS = [
-  { name: "Review with adiff", command: "adiff t3 review", stopOnSettle: true },
+  REVIEW,
   { name: "Send review to agent", command: "adiff t3 send" },
 ]
 const MAX_ACTIONS = 50
@@ -35,7 +37,8 @@ const actionsIn = (value: unknown): ReadonlyArray<Record<string, unknown>> => {
 }
 
 const mergeActions = (project: Record<string, unknown>) => {
-  const scripts = actionsIn(project["scripts"])
+  const previous = actionsIn(project["scripts"])
+  const scripts = previous.map((script) => isDeepStrictEqual(script, LINK_ONLY) ? REVIEW : script)
   const additions = ACTIONS.filter((action) => {
     const named = scripts.filter((script) => script["name"] === action.name)
     if (named.length === 0) return true
@@ -43,7 +46,7 @@ const mergeActions = (project: Record<string, unknown>) => {
     throw new Error(`An action called "${action.name}" already exists in t3.json.`)
   })
   if (scripts.length + additions.length > MAX_ACTIONS) throw new Error("T3 Code allows up to 50 actions.")
-  if (additions.length === 0) return undefined
+  if (additions.length === 0 && isDeepStrictEqual(previous, scripts)) return undefined
   return { ...project, scripts: [...scripts, ...additions] }
 }
 
@@ -78,14 +81,20 @@ const cli = (): string => {
 const sameRoot = (folder: unknown, root: string) =>
   typeof folder === "string" && realpathSync(folder) === root
 
-const checkedThread = (body: string, id: string, root: string, branch: string): void => {
+const threadIn = (body: string, id: string) => {
   const response: unknown = JSON.parse(body)
   const thread = record(response) ? response["thread"] : undefined
   if (!record(thread) || thread["threadId"] !== id) throw new Error("T3 Code could not identify this thread.")
-  if (thread["pendingRequestCount"] !== 0) throw new Error("Answer the pending T3 Code request before sending a review.")
+  if (thread["settled"] || thread["archived"]) throw new Error("This T3 Code thread is no longer active.")
+  return thread
+}
+
+const checkedThread = (body: string, id: string, root: string, branch: string): boolean => {
+  const thread = threadIn(body, id)
   const folder = thread["worktreePath"] ?? process.env["T3CODE_PROJECT_ROOT"]
   if (!sameRoot(folder, root)) throw new Error("This thread belongs to a different worktree.")
   if (thread["branch"] !== branch) throw new Error("This thread belongs to a different branch.")
+  return thread["pendingRequestCount"] === 0
 }
 
 const MESSAGE = [
@@ -100,10 +109,19 @@ const runT3 = (args: string[]) =>
     catch: unavailable,
   })
 
-export const notifyT3 = Effect.fn("Cli.notifyT3")(function* (root: string, branch: string) {
+export const t3Session = Effect.fn("Cli.t3Session")(function* (root: string, branch: string) {
   const id = process.env["T3CODE_THREAD_ID"]?.trim()
-  if (!id) return yield* unavailable("Run Send review to agent from a T3 Code thread.")
-  const { stdout } = yield* runT3(["show", id, "--messages", "0", "--json"])
-  yield* Effect.try({ try: () => checkedThread(stdout, id, root, branch), catch: unavailable })
-  return yield* Effect.asVoid(runT3(["send", id, MESSAGE]))
+  if (!id) return yield* unavailable("Run the review action from a T3 Code thread.")
+  const ready = Effect.fn("Cli.ready")(function* () {
+    const { stdout } = yield* runT3(["show", id, "--messages", "0", "--json"])
+    return yield* Effect.try({ try: () => checkedThread(stdout, id, root, branch), catch: unavailable })
+  })
+  const send = Effect.asVoid(runT3(["send", id, MESSAGE]))
+  return { id, ready: ready(), send }
+})
+
+export const notifyT3 = Effect.fn("Cli.notifyT3")(function* (root: string, branch: string) {
+  const session = yield* t3Session(root, branch)
+  if (!(yield* session.ready)) return yield* unavailable("Answer the pending T3 Code request before sending a review.")
+  return yield* session.send
 })

@@ -139,6 +139,15 @@ export class AppTestDriver {
     return client
   }
 
+  t3Review(worktree: string, extra: Readonly<Record<string, string>>): StartedPage {
+    this.state.tracer.cannotReplay("a T3 Code review action")
+    const env = { ...process.env, HOME: this.state.workspace, ADIFF_ROOT: this.state.storeRoot, ...extra }
+    const args = [...NODE_FLAGS, ENTRY, "t3", "review", "--listen"]
+    const started = StartedPage.start(process.execPath, args, env, worktree)
+    this.state.onDispose(() => started.close())
+    return started
+  }
+
   async standInPage(page: StandIn = {}): Promise<string> {
     return writeStandIn(join(this.state.workspace, "page"), page)
   }
