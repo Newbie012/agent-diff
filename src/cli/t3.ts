@@ -8,12 +8,18 @@ import { Effect } from "effect"
 import { T3Unavailable } from "./error.ts"
 import { worktreeAbove } from "./standing.ts"
 
-const LINK_ONLY = { name: "Review with adiff", command: "adiff t3 review", stopOnSettle: true }
-const REVIEW = { ...LINK_ONLY, command: "adiff t3 review --listen" }
-const ACTIONS = [
-  REVIEW,
-  { name: "Send review to agent", command: "adiff t3 send" },
-]
+const REVIEW = { name: "adiff", command: "adiff t3 review --listen", stopOnSettle: true }
+const RETRY = { name: "Retry adiff", command: "adiff t3 send" }
+const ACTIONS = [REVIEW, RETRY]
+
+const upgradeAction = (script: Record<string, unknown>) => {
+  const old = { ...REVIEW, name: "Review with adiff" }
+  if (isDeepStrictEqual(script, old)) return REVIEW
+  if (isDeepStrictEqual(script, { ...old, command: "adiff t3 review" })) return REVIEW
+  if (isDeepStrictEqual(script, { ...RETRY, name: "Send review to agent" })) return RETRY
+  return script
+}
+
 const MAX_ACTIONS = 50
 const CLI_MS = 15_000
 const exec = promisify(execFile)
@@ -38,7 +44,7 @@ const actionsIn = (value: unknown): ReadonlyArray<Record<string, unknown>> => {
 
 const mergeActions = (project: Record<string, unknown>) => {
   const previous = actionsIn(project["scripts"])
-  const scripts = previous.map((script) => isDeepStrictEqual(script, LINK_ONLY) ? REVIEW : script)
+  const scripts = previous.map(upgradeAction)
   const additions = ACTIONS.filter((action) => {
     const named = scripts.filter((script) => script["name"] === action.name)
     if (named.length === 0) return true

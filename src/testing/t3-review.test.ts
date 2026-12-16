@@ -67,8 +67,8 @@ describe("when a reviewer installs adiff in T3 Code", () => {
     expect(second.envelope).toMatchObject({ ok: true, t3: { changed: false } })
     expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({
       defaultThreadEnvMode: "worktree",
-      scripts: [build, { name: "Review with adiff", command: "adiff t3 review --listen", stopOnSettle: true },
-        { name: "Send review to agent", command: "adiff t3 send" }],
+      scripts: [build, { name: "adiff", command: "adiff t3 review --listen", stopOnSettle: true },
+        { name: "Retry adiff", command: "adiff t3 send" }],
     })
   })
 
@@ -76,7 +76,7 @@ describe("when a reviewer installs adiff in T3 Code", () => {
     // ARRANGE
     await using driver = await TestDriver.create()
     const file = join(driver.repoPath, "t3.json")
-    const original = '{"scripts":[{"name":"Review with adiff","command":"mine"}]}'
+    const original = '{"scripts":[{"name":"adiff","command":"mine"}]}'
     const { worktree } = await driver.branch.create()
     await writeFile(file, original)
     const other = join(worktree, "settings")
@@ -186,14 +186,15 @@ describe("when a reviewer opens a review in T3 Code", () => {
     await using driver = await TestDriver.create()
     const file = join(driver.repoPath, "t3.json")
     const old = { name: "Review with adiff", command: "adiff t3 review", stopOnSettle: true }
-    await writeFile(file, JSON.stringify({ scripts: [old] }))
+    const retry = { name: "Send review to agent", command: "adiff t3 send" }
+    await writeFile(file, JSON.stringify({ scripts: [old, retry] }))
 
     // ACT
     await driver.app.run(install, {}, driver.repoPath)
 
     // ASSERT
     expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({
-      scripts: [{ ...old, command: "adiff t3 review --listen" }, { name: "Send review to agent" }],
+      scripts: [{ ...old, name: "adiff", command: "adiff t3 review --listen" }, { ...retry, name: "Retry adiff" }],
     })
   })
 
@@ -285,6 +286,37 @@ describe("when a reviewer opens a review in T3 Code", () => {
     // ASSERT
     expect((await review.ended()).code).toBe(0)
     expect(await requests(log)).toBe(0)
+  })
+
+  test("then two T3 Code threads receive only the comments for their own worktrees", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const first = await conversation(driver)
+    const other = await driver.branch.create({ name: "another-branch" })
+    const thread = { ...first.thread, threadId: "review-there", worktreePath: other.worktree, branch: other.name }
+    const state = join(driver.repoPath, "other-thread")
+    const log = join(driver.repoPath, "other-messages")
+    await writeFile(state, JSON.stringify({ thread }))
+    const env = { ...first.env, STATE: state, T3CODE_THREAD_ID: thread.threadId, MESSAGES: log }
+    const left = driver.app.t3Review(first.worktree, first.env)
+    const right = driver.app.t3Review(other.worktree, env)
+    expect(await left.printed()).toContain(encodeURIComponent(first.worktree))
+    expect(await right.printed()).toContain(encodeURIComponent(other.worktree))
+
+    // ACT
+    await first.comment()
+    await received(first.log, 1)
+    const before = await requests(log)
+    await driver.app.runComment({ branch: other.name, file: "src/api.ts", start: 4, end: 4, body: "Check the other branch" })
+    await received(log, 1)
+
+    // ASSERT
+    expect(before).toBe(0)
+    expect(await requests(first.log)).toBe(1)
+    expect(await readFile(first.log, "utf8")).toContain("review-here\n")
+    expect(await readFile(log, "utf8")).toContain("review-there\n")
+    expect((await driver.app.runTake(first.worktree)).envelope).toMatchObject({ comments: [{ body: "Check the empty response" }] })
+    expect((await driver.app.runTake(other.worktree)).envelope).toMatchObject({ comments: [{ body: "Check the other branch" }] })
   })
 
   test("then a different T3 Code worktree cannot subscribe to the review", async () => {

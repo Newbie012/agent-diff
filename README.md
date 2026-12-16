@@ -54,12 +54,16 @@ that skill, as before.
 ### Review in T3 Code
 
 Run `adiff install t3` in the project root. In the thread that made the change, choose
-**Review with adiff** and open the printed link in T3 Code's browser. Leave the action
-running. The page shows **An agent is listening** when the thread is connected.
+**adiff** and open the printed link in T3 Code's browser. The page shows **An agent is
+listening** when the thread is connected.
+
+Run the action once per thread. On macOS, hide the terminal with **⌘J** and toggle the
+browser with **⌘⇧J**. Leave the action running. For parallel reviews, open each worktree
+in its own thread. If two threads listen on the same branch, the newest listener takes over.
 
 Comment on a line and the same thread wakes up to answer. Replies reach the agent too.
 You decide when to settle each point. If T3 Code is waiting for you to answer a question,
-the action waits until you do. Stop the action to disconnect. **Send review to agent**
+the action waits until you do. Stop the action to disconnect. **Retry adiff**
 lets you retry a handoff manually.
 
 The installer adds the actions to `t3.json`. They use `t3 thread show` and `t3 thread send`.

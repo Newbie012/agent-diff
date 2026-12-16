@@ -87,12 +87,12 @@ takes either. With neither, the review is the worktree the command is run in.
 | `describe` | `[--command <name>]` | `{ok, commands: [...]}` |
 | `mcp` | `[--worktree <path>] [--push]` | speaks MCP, [PRD 015](015-an-mcp-server.md) |
 
-- **`adiff install t3` adds two actions to the worktree root's `t3.json`.** Review with
-  adiff starts `t3 review --listen` in the thread’s worktree. Send review to agent remains
-  available for a manual retry. Reinstalling upgrades the original link-only action and otherwise
-  leaves the file alone. Existing settings and actions survive. A file adiff cannot read as a
-  JSON object, a link, a conflicting action or more than 50 actions after installation stops
-  the install without changing the file.
+- **`adiff install t3` adds two actions to the worktree root's `t3.json`.** The short labels
+  fit in the thread panel. **adiff** runs `t3 review --listen` in the thread’s worktree.
+  **Retry adiff** sends a manual request. Reinstalling updates the original action names
+  and the link-only command without duplicating either action. Existing settings and actions
+  survive. A file adiff cannot read as a JSON object, a link, a conflicting action or more
+  than 50 actions after installation stops the install without changing the file.
 - **`adiff t3 review` prints a link the reviewer can open in T3 Code.** The path in the link is
   the worktree where the action runs, even when the action was installed elsewhere. The page
   starts on localhost if needed. Help describes the link as plain text. An existing page stays

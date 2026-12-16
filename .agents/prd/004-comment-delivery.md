@@ -93,13 +93,16 @@ State lives under a root — `~/.adiff` by default, `ADIFF_ROOT` to override:
   it until one exists. Taking with nothing owed returns an empty list and a zero exit. What taking
   writes is the time each comment was first picked up, which is how the review screen says a comment
   is waiting on the agent; taking again hands the same comments over and leaves that time alone.
-- **Review with adiff listens for the T3 Code thread that opened the review.** The page
+- **The adiff action listens for the T3 Code thread that opened the review.** The page
   shows an agent listening while the action runs. New comments and replies wake the thread
   without another click. One request covers all comments waiting together. The same comments
   cannot keep waking the thread while the agent works. Only the agent's take marks them picked
   up. The listener stays ready after each take and answer. Opening the same review again
   remembers which comments the thread heard about until collection. Reopening an unanswered
   point after collection wakes the thread again.
+- **Each T3 Code thread listens to its own worktree.** Two threads can review separate
+  worktrees of one repository at once. Each comment wakes only the thread listening on its
+  branch. A thread cannot subscribe to a second worktree while it belongs to the first.
 - **The newest listener owns the review.** A new T3 action replaces the previous listener on
   the same record as a wait. Changing branches ends the old subscription. While a question
   awaits an answer in T3, adiff defers the request and checks again. Each delivery checks the
