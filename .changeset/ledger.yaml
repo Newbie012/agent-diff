@@ -787,6 +787,10 @@
   dir: ""
   intents:
     - restart-web-after-upgrade
+"@eliya-oss/agent-diff@0.1.0-alpha.261":
+  dir: ""
+  intents:
+    - a-comment-box-closes-as-its-comment-shows
 "@eliya-oss/agent-diff@0.1.0-alpha.27":
   dir: ""
   intents:
