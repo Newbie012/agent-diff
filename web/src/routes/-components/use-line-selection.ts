@@ -76,6 +76,10 @@ const useLineSelection = () => {
       handleCancel: () => {
         setSelection(null)
       },
+      /** Opens the box on these lines again, unless the reviewer has picked other lines since. */
+      handleReopen: () => {
+        setSelection((now) => now ?? current)
+      },
       handleMark: (from: number, to: number) => {
         pick(from, to, { isDragging: false, isComposing: false })
       },

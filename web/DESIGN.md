@@ -115,7 +115,7 @@ Every control answers the pointer, and focus-visible shows the same change (or t
 - Composer: one box, `rounded-xl border bg-composer px-3 pt-2.5 pb-2`; the border lightens to `muted-foreground` on focus. A pointer down anywhere in the box but its buttons focuses the text with the caret at the end. The text grows with its content from one line to 176px, then scrolls; placeholder in `subtle`.
 - The send action is an `icon-sm` icon button (`CornerDownLeft`, ↵) at the box's bottom right, disabled until there is something to send. Thread replies add an × cancel icon button (Esc) beside it; no full-size buttons.
 - Enter sends, Shift+Enter breaks a line, Esc cancels a thread reply. On a phone Return breaks a line and the send button sends, and the keyboard shows Return.
-- The box keeps its text, its send button off, until adiff has what was sent; a send adiff turns down leaves the text to send again.
+- A box closes as what it sent shows, and keeps its text until adiff has it; a send adiff turns down opens the box again with the text.
 - A comment or an answer keeps its single line breaks, as the box showed them.
 
 ## Code diffs
