@@ -89,7 +89,10 @@ const useReviewComments = (input: ReviewCommentsInput) => {
     return {
       ...state,
       path,
-      /** The comment shows at once; its box stays, with the text, until adiff has it. */
+      /**
+       * The comment shows at once and its box closes with it. The text stays in the kept draft
+       * until adiff has the comment, so a send adiff turns down opens the box again with it.
+       */
       handlePost: async (body: string) => {
         const picked = state.selected ? getPicked(rows, state.selected, isNewOnly) : null
 
@@ -100,6 +103,8 @@ const useReviewComments = (input: ReviewCommentsInput) => {
         const refs = { from: toRefText(picked.from), to: toRefText(picked.to) }
 
         const writing = written({ ...getShownAt(picked), path, body }, reviewed.comments)
+
+        lines.clear()
 
         const { isSent } = await optimistic.write(
           writing,
@@ -113,8 +118,8 @@ const useReviewComments = (input: ReviewCommentsInput) => {
           `Your comment was not sent ("${body}")`,
         )
 
-        if (isSent) {
-          lines.clear()
+        if (!isSent) {
+          state.handleReopen()
         }
 
         return isSent
