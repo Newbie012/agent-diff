@@ -791,6 +791,10 @@
   dir: ""
   intents:
     - a-comment-box-closes-as-its-comment-shows
+"@eliya-oss/agent-diff@0.1.0-alpha.262":
+  dir: ""
+  intents:
+    - a-question-for-the-agent
 "@eliya-oss/agent-diff@0.1.0-alpha.27":
   dir: ""
   intents:
