@@ -22,11 +22,10 @@ const getNewCommentForm = (selection: FileSelection, picked: Picked) => {
     // Cancelling drops what was typed: it was not meant for any other lines.
     onCancel: () => {
       writeDraft(draftKey, '')
-      writeDraft(`reader:${draftKey}`, '')
       selection.handleCancel()
     },
     onSubmit: selection.handlePost,
-    placeholder: 'Comment on these lines',
+    placeholder: selection.isTheirs ? 'Draft for author or @agent…' : 'Comment on these lines',
     submitLabel: 'Comment',
   }
 }

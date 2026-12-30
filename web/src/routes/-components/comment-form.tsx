@@ -1,23 +1,19 @@
 import { ArrowUp, CornerDownLeft, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 
 import { IconButton } from '@/components/icon-button'
 import { isPhone, useIsPhone } from '@/hooks/use-is-phone'
-import { readDraft, writeDraft } from '@/lib/draft-store'
 import { SHORTCUTS } from '@/lib/shortcuts'
 
 import { useComposer } from './use-composer'
-
-const READERS = { author: 'Draft for the author', agent: 'Ask the agent' } as const
-
-type Reader = keyof typeof READERS
+import type { Reader } from './use-composer'
 
 interface CommentFormProps {
-  isTheirs?: boolean
   placeholder: string
   submitLabel: string
   isFocused?: boolean
+  isTheirs?: boolean
   /** True once adiff has what was sent; the box keeps its text until then, and when it fails. */
   onSubmit: (body: string, reader?: Reader) => Promise<boolean>
   onCancel?: () => void
@@ -28,6 +24,8 @@ interface CommentFormProps {
   /** `phone`: the text and a round send button on one row; the card around it closes it. */
   look?: 'card' | 'phone'
 }
+
+const READER_LABELS = { author: 'Draft for the author', agent: 'Ask the agent' }
 
 const MAX_TEXT_HEIGHT = 176
 
@@ -114,84 +112,29 @@ const answerKey =
     }
   }
 
-const useReader = (
-  { draftKey, isTheirs = false, submitLabel, onSubmit: handleSubmit }: CommentFormProps,
-  textRef: RefObject<HTMLTextAreaElement | null>,
-) => {
-  const readerKey = `reader:${draftKey ?? ''}`
-
-  const [reader, setReader] = useState<Reader>(() =>
-    readDraft(readerKey) === 'agent' ? 'agent' : 'author',
-  )
-
-  const send = async (body: string) => {
-    const sent = await handleSubmit(body, isTheirs ? reader : undefined)
-
-    if (sent && isTheirs) {
-      writeDraft(readerKey, '')
-    }
-
-    return sent
-  }
-
-  const choose = (option: Reader) => {
-    setReader(option)
-    writeDraft(readerKey, option)
-    textRef.current?.focus()
-  }
-
-  return {
-    choice: isTheirs ? <ReaderChoice reader={reader} onChoose={choose} /> : null,
-    label: isTheirs ? READERS[reader] : submitLabel,
-    send,
-  }
-}
-
-const ReaderChoice = ({
-  reader,
-  onChoose: handleChoose,
-}: {
-  reader: Reader
-  onChoose: (option: Reader) => void
-}) => (
-  <fieldset className='flex w-full gap-1 text-xs' aria-label='Who should read this comment?'>
-    {(['author', 'agent'] as const).map((option) => (
-      <button
-        key={option}
-        type='button'
-        aria-pressed={reader === option}
-        className='min-h-11 flex-1 rounded-lg px-2 text-muted-foreground hover:bg-wash aria-pressed:bg-accent aria-pressed:text-accent-foreground sm:min-h-8'
-        onClick={() => {
-          handleChoose(option)
-        }}
-      >
-        {READERS[option]}
-      </button>
-    ))}
-  </fieldset>
-)
-
-const CommentForm = (props: CommentFormProps) => {
-  const {
-    placeholder,
-    isFocused = false,
-    onCancel: handleCancel,
+const CommentForm = ({
+  placeholder,
+  submitLabel,
+  isFocused = false,
+  isTheirs = false,
+  onSubmit: handleSubmit,
+  onCancel: handleCancel,
+  draftKey,
+  initialText,
+  look = 'card',
+}: CommentFormProps) => {
+  const { text, setText, canSend, submit, paste, reader } = useComposer(handleSubmit, {
     draftKey,
     initialText,
-    look = 'card',
-  } = props
-
-  const textRef = useRef<HTMLTextAreaElement | null>(null)
-  const { choice, label, send } = useReader(props, textRef)
-
-  const { text, setText, canSend, submit, paste } = useComposer(send, {
-    draftKey,
-    initialText,
+    isTheirs,
   })
+
+  const label = reader === undefined ? submitLabel : READER_LABELS[reader]
 
   const isPhoneLook = look === 'phone'
   const isOnPhone = useIsPhone()
 
+  const textRef = useRef<HTMLTextAreaElement | null>(null)
   const actionsRef = useRef<HTMLDivElement | null>(null)
 
   return (
@@ -210,7 +153,6 @@ const CommentForm = (props: CommentFormProps) => {
         void submit()
       }}
     >
-      {choice}
       <textarea
         aria-label={placeholder}
         className={LOOKS[look].text}

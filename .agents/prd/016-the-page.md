@@ -106,10 +106,11 @@ everything it tells an agent to run is an adiff command.
   version than the review's, the file's header says "Reading the new version…", and the page asks
   for the new rows again with a growing wait until they come. After three failed reads the header
   says the new version did not read.
-- **The reviewer chooses who reads a line comment on somebody else's pull request.** On desktop
-  and phone the box starts on Draft for the author. Ask the agent opens a private thread instead.
-  The selection stays with the text through redraws and retries. Send keys use the visible choice.
-  On the reviewer's own branch the box sends to the agent as usual.
+- **Start a private question with `@agent` on somebody else's pull request.** The regular comment
+  box on desktop and phone hints at the prefix. A leading `@agent` sends the question to the agent
+  without the prefix. The prefix alone cannot send. Other notes stay drafts for the author.
+  The prefix stays with the text through redraws and retries. On the reviewer's own branch and
+  in replies, `@agent` stays part of the text.
 
 - **A file's new rows keep the reader's place.** When a file's rows change under the reader (an
   agent's edit, a commit, more context, an opened fold) or its lines wrap, the row at the top of
