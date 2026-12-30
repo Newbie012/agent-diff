@@ -313,3 +313,28 @@ describe("when a second client shows whether the agent has picked a comment up",
     expect(takenIn(after)).toEqual([true])
   })
 })
+
+describe("when the page writes on somebody else's pull request", () => {
+  test("then the agent takes a private question and only the agent's draft is unread", async () => {
+    // ARRANGE
+    await using driver = await TestDriver.create()
+    const { worktree } = await driver.branch.create()
+    const line = ["--worktree", worktree, "--file", "src/api.ts", "--from", "new:4", "--body"]
+
+    // ACT
+    await driver.app.run(["comment", "send", "--theirs", ...line, "Why three?"])
+    await driver.app.run(["draft", "add", "--reviewer", ...line, "Please explain three"])
+    await driver.app.run(["draft", "add", ...line, "Consider a constant"])
+    const taken = await driver.app.runTake(worktree)
+    const held = await driver.app.run(["draft", "list", "--worktree", worktree])
+
+    // ASSERT
+    expect(taken.envelope).toMatchObject({ comments: [{ body: "Why three?", theirs: true }] })
+    expect(held.envelope).toMatchObject({
+      drafts: [
+        { body: "Please explain three", wroteBy: "reviewer", unread: false },
+        { body: "Consider a constant", wroteBy: "agent", unread: true },
+      ],
+    })
+  })
+})

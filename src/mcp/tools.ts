@@ -35,7 +35,7 @@ const READ_FROM_PIPE = "-"
 const ADDRESS = "worktree"
 
 const offered = (command: CommandSpec): ReadonlyArray<OptionSpec> =>
-  command.options.filter((option) => !HOLDS_THE_TURN.has(option.name))
+  command.options.filter((option) => option.name !== "reviewer" && !HOLDS_THE_TURN.has(option.name))
 
 const shapeOf = (option: OptionSpec): Shape => {
   if (option.value === "flag") return { type: "boolean", description: option.about }

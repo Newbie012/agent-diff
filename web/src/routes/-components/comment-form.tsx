@@ -7,13 +7,15 @@ import { isPhone, useIsPhone } from '@/hooks/use-is-phone'
 import { SHORTCUTS } from '@/lib/shortcuts'
 
 import { useComposer } from './use-composer'
+import type { Reader } from './use-composer'
 
 interface CommentFormProps {
   placeholder: string
   submitLabel: string
   isFocused?: boolean
+  isTheirs?: boolean
   /** True once adiff has what was sent; the box keeps its text until then, and when it fails. */
-  onSubmit: (body: string) => Promise<boolean>
+  onSubmit: (body: string, reader?: Reader) => Promise<boolean>
   onCancel?: () => void
   /** Keeps what is typed across redraws (`draft-store`): the diff redraws as an agent works. */
   draftKey?: string
@@ -22,6 +24,8 @@ interface CommentFormProps {
   /** `phone`: the text and a round send button on one row; the card around it closes it. */
   look?: 'card' | 'phone'
 }
+
+const READER_LABELS = { author: 'Draft for the author', agent: 'Ask the agent' }
 
 const MAX_TEXT_HEIGHT = 176
 
@@ -112,16 +116,20 @@ const CommentForm = ({
   placeholder,
   submitLabel,
   isFocused = false,
+  isTheirs = false,
   onSubmit: handleSubmit,
   onCancel: handleCancel,
   draftKey,
   initialText,
   look = 'card',
 }: CommentFormProps) => {
-  const { text, setText, canSend, submit, paste } = useComposer(handleSubmit, {
+  const { text, setText, canSend, submit, paste, reader } = useComposer(handleSubmit, {
     draftKey,
     initialText,
+    isTheirs,
   })
+
+  const label = reader === undefined ? submitLabel : READER_LABELS[reader]
 
   const isPhoneLook = look === 'phone'
   const isOnPhone = useIsPhone()
@@ -160,7 +168,7 @@ const CommentForm = ({
         rows={1}
         value={text}
       />
-      {isPhoneLook ? <PhoneSend isDisabled={!canSend} label={submitLabel} /> : null}
+      {isPhoneLook ? <PhoneSend isDisabled={!canSend} label={label} /> : null}
       <div
         className={isPhoneLook ? 'hidden' : 'flex items-center justify-end gap-2'}
         ref={actionsRef}
@@ -178,7 +186,7 @@ const CommentForm = ({
         )}
         <IconButton
           disabled={!canSend}
-          label={submitLabel}
+          label={label}
           shortcut={SHORTCUTS.send}
           size='icon-tap'
           type='submit'

@@ -71,7 +71,15 @@ const echoOf = (acts: Acts, threads: Parameters<Acts['shown']>[0]['threads']) =>
 
 const useReviewPane = (props: ReviewPaneProps, paneRef: RefObject<HTMLElement | null>) => {
   const { place, block, state, setState } = props
-  const comments = useReviewComments({ place, block, state, refresh: props.refresh })
+
+  const comments = useReviewComments({
+    place,
+    block,
+    state,
+    isTheirs: props.extras.pull?.theirs === true,
+    refresh: props.refresh,
+  })
+
   const model = useReviewModel({ ...props, live: comments.live })
   const acts = useReviewActs({ place, branch: block.branch }, props.refresh)
 

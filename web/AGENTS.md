@@ -122,8 +122,8 @@ Line comments, replies, settling, removing and restoring, reviewed marks (`adiff
 layer with `--layer` for a file two layers share), remarks, drafts and the base all live in adiff,
 not in localStorage, so the terminal and the page show one review. Every write is
 optimistic: it shows at once, reconciles with adiff's answer, and rolls back with a line saying what
-did not happen. On somebody else's pull request (`adiff pull show` says `theirs`), a comment is held
-as a draft and `C` sends the held notes as one review. The agent collects comments with
+did not happen. On somebody else's pull request (`adiff pull show` says `theirs`), start a line comment
+with `@agent` to ask a private question. Other notes stay drafts for `C` to send together. The agent collects comments with
 `adiff comment take`.
 
 The file tree lists files in adiff's order (`order` in `patch show`), which the page never sorts;

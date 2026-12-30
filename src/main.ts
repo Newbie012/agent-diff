@@ -188,6 +188,7 @@ const commentSend = Effect.fn("Main.commentSend")(function* (options: Options) {
   const worktree = yield* basedIn(options)
   const range = yield* layerRange(options, worktree)
   const batch = yield* Comment.submit(worktree, {
+    theirs: options["theirs"] === "true",
     ...(yield* rangeIn(options, worktree, range)),
     body: yield* text(options, "body"),
     id: options["id"] ?? randomUUID(),
@@ -210,7 +211,7 @@ const draftAdd = Effect.fn("Main.draftAdd")(function* (options: Options) {
     body: yield* text(options, "body"),
     id: options["id"] ?? randomUUID(),
     at: stamp(options),
-    wroteBy: "agent",
+    wroteBy: options["reviewer"] === "true" ? "reviewer" : "agent",
     range,
   })
   yield* answer(options, { draft })

@@ -192,6 +192,10 @@ a draft of what you will say on that pull request. Nothing reaches GitHub until 
     adiff draft drop --repo . --branch their-change --id d1
     adiff draft send --repo . --branch their-change
 
+The review page uses `comment send --theirs` for a private question about somebody else's pull
+request and `draft add --reviewer` for a note you write to the author. An agent leaves off
+`--reviewer` so you can read its draft before sending.
+
 `draft add` anchors the same way `comment send` does, and `--id` for `edit` and `drop` is the one `list`
 reports. `draft list` also says whether each draft is `unread`, meaning the agent wrote or rewrote it
 and you have not opened it in the review. `draft send` posts every held comment to the pull request as

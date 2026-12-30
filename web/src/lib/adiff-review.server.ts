@@ -131,6 +131,7 @@ const addDraft = async (address: Address, draft: NewThread) => {
   await runAdiff([
     'draft',
     'add',
+    '--reviewer',
     ...based(address),
     '--file',
     draft.path,
