@@ -1,19 +1,25 @@
 import { ArrowUp, CornerDownLeft, X } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 
 import { IconButton } from '@/components/icon-button'
 import { isPhone, useIsPhone } from '@/hooks/use-is-phone'
+import { readDraft, writeDraft } from '@/lib/draft-store'
 import { SHORTCUTS } from '@/lib/shortcuts'
 
 import { useComposer } from './use-composer'
 
+const READERS = { author: 'Draft for the author', agent: 'Ask the agent' } as const
+
+type Reader = keyof typeof READERS
+
 interface CommentFormProps {
+  isTheirs?: boolean
   placeholder: string
   submitLabel: string
   isFocused?: boolean
   /** True once adiff has what was sent; the box keeps its text until then, and when it fails. */
-  onSubmit: (body: string) => Promise<boolean>
+  onSubmit: (body: string, reader?: Reader) => Promise<boolean>
   onCancel?: () => void
   /** Keeps what is typed across redraws (`draft-store`): the diff redraws as an agent works. */
   draftKey?: string
@@ -108,17 +114,77 @@ const answerKey =
     }
   }
 
-const CommentForm = ({
-  placeholder,
-  submitLabel,
-  isFocused = false,
-  onSubmit: handleSubmit,
-  onCancel: handleCancel,
-  draftKey,
-  initialText,
-  look = 'card',
-}: CommentFormProps) => {
-  const { text, setText, canSend, submit, paste } = useComposer(handleSubmit, {
+const useReader = (
+  { draftKey, isTheirs = false, submitLabel, onSubmit: handleSubmit }: CommentFormProps,
+  textRef: RefObject<HTMLTextAreaElement | null>,
+) => {
+  const readerKey = `reader:${draftKey ?? ''}`
+
+  const [reader, setReader] = useState<Reader>(() =>
+    readDraft(readerKey) === 'agent' ? 'agent' : 'author',
+  )
+
+  const send = async (body: string) => {
+    const sent = await handleSubmit(body, isTheirs ? reader : undefined)
+
+    if (sent && isTheirs) {
+      writeDraft(readerKey, '')
+    }
+
+    return sent
+  }
+
+  const choose = (option: Reader) => {
+    setReader(option)
+    writeDraft(readerKey, option)
+    textRef.current?.focus()
+  }
+
+  return {
+    choice: isTheirs ? <ReaderChoice reader={reader} onChoose={choose} /> : null,
+    label: isTheirs ? READERS[reader] : submitLabel,
+    send,
+  }
+}
+
+const ReaderChoice = ({
+  reader,
+  onChoose: handleChoose,
+}: {
+  reader: Reader
+  onChoose: (option: Reader) => void
+}) => (
+  <fieldset className='flex w-full gap-1 text-xs' aria-label='Who should read this comment?'>
+    {(['author', 'agent'] as const).map((option) => (
+      <button
+        key={option}
+        type='button'
+        aria-pressed={reader === option}
+        className='min-h-11 flex-1 rounded-lg px-2 text-muted-foreground hover:bg-wash aria-pressed:bg-accent aria-pressed:text-accent-foreground sm:min-h-8'
+        onClick={() => {
+          handleChoose(option)
+        }}
+      >
+        {READERS[option]}
+      </button>
+    ))}
+  </fieldset>
+)
+
+const CommentForm = (props: CommentFormProps) => {
+  const {
+    placeholder,
+    isFocused = false,
+    onCancel: handleCancel,
+    draftKey,
+    initialText,
+    look = 'card',
+  } = props
+
+  const textRef = useRef<HTMLTextAreaElement | null>(null)
+  const { choice, label, send } = useReader(props, textRef)
+
+  const { text, setText, canSend, submit, paste } = useComposer(send, {
     draftKey,
     initialText,
   })
@@ -126,7 +192,6 @@ const CommentForm = ({
   const isPhoneLook = look === 'phone'
   const isOnPhone = useIsPhone()
 
-  const textRef = useRef<HTMLTextAreaElement | null>(null)
   const actionsRef = useRef<HTMLDivElement | null>(null)
 
   return (
@@ -145,6 +210,7 @@ const CommentForm = ({
         void submit()
       }}
     >
+      {choice}
       <textarea
         aria-label={placeholder}
         className={LOOKS[look].text}
@@ -160,7 +226,7 @@ const CommentForm = ({
         rows={1}
         value={text}
       />
-      {isPhoneLook ? <PhoneSend isDisabled={!canSend} label={submitLabel} /> : null}
+      {isPhoneLook ? <PhoneSend isDisabled={!canSend} label={label} /> : null}
       <div
         className={isPhoneLook ? 'hidden' : 'flex items-center justify-end gap-2'}
         ref={actionsRef}
@@ -178,7 +244,7 @@ const CommentForm = ({
         )}
         <IconButton
           disabled={!canSend}
-          label={submitLabel}
+          label={label}
           shortcut={SHORTCUTS.send}
           size='icon-tap'
           type='submit'

@@ -85,6 +85,9 @@ State lives under a root — `~/.adiff` by default, `ADIFF_ROOT` to override:
   exited with an error. A reader now sees the old file or the new one.
 - **A submission is one line of JSON** carrying its id, timestamp, the HEAD it was written
   against, and its comments. Appending never rewrites what is there.
+- **A page question carries the same warning as a terminal question.** On somebody else's pull
+  request, `comment take` gives the agent `theirs: true` so the agent leaves the code alone.
+
 - **A comment says when it was written on somebody else's pull request**, and which draft it asks
   the agent to rewrite, and taking hands both through untouched. The agent reads the first as "do
   not change this code" and the second as "edit that draft and no other"

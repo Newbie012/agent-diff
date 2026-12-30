@@ -59,7 +59,7 @@ takes either. With neither, the review is the worktree the command is run in.
 | Command | Options | Answers |
 | --- | --- | --- |
 | `branch list` | `--repo` | `{ok, branches: [...]}` |
-| `comment send` | `<review> --file --start --end --body [--side] [--base] [--id] [--at]` | `{ok, batch}` |
+| `comment send` | `<review> --file --start --end --body [--side] [--base] [--id] [--at] [--theirs]` | `{ok, batch}` |
 | `comment take` | `<review> [--wait <seconds>]` | `{ok, comments: [...], branch}`, and `replaced: true` on a wait a newer wait ended |
 | `comment answer` | `<review> --id --body [--question] [--choice …]` | `{ok, answered}` |
 | `comment doing` | `<review> --id [--body]` | `{ok, doing}` |
@@ -264,6 +264,10 @@ takes either. With neither, the review is the worktree the command is run in.
   `--repo --branch`, four took `--worktree`, and an agent that took comments could not then list
   them. Every command that acts on a review now accepts either form and resolves the other itself.
   Neither is the primary; they are two ways to write the same identity.
+- **A review client can name the writer and the kind of review.** `comment send --theirs` marks
+  a question about somebody else's pull request. `draft add --reviewer` holds the reviewer's own
+  words as read. By default an agent's draft stays unread.
+
 - **There is one way to send a comment.** `comment send` sends one comment against a line range,
   and it goes at once. The surface used to carry a second way — stage several, then send them as
   one review — which meant two verbs, two shapes of answer and two states a comment could be in,

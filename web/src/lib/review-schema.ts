@@ -36,6 +36,7 @@ export const commentSchema = v.object({
 export const reviewCommentSchema = v.object({
   ...reviewTarget,
   path: v.string(),
+  reader: v.optional(v.picklist(['agent', 'author'])),
   from: rowRef,
   to: rowRef,
   body: v.pipe(v.string(), v.trim(), v.minLength(1)),

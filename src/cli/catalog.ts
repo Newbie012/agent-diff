@@ -342,6 +342,12 @@ const commands: ReadonlyArray<Written> = [
       ...based,
       ...picking,
       {
+        name: "theirs",
+        required: false,
+        value: "flag",
+        about: "Tell the agent this question concerns somebody else's pull request. Leave the code alone",
+      },
+      {
         name: "layer",
         required: false,
         value: "address",
@@ -521,6 +527,12 @@ const commands: ReadonlyArray<Written> = [
     options: [
       ...based,
       ...picking,
+      {
+        name: "reviewer",
+        required: false,
+        value: "flag",
+        about: "The reviewer wrote this note in a review client. Agents must omit this flag",
+      },
       {
         name: "layer",
         required: false,

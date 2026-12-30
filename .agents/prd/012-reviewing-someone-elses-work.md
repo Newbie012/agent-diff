@@ -115,6 +115,9 @@ file ([PRD 011](011-preferences.md)), which this PRD reuses rather than redefine
   says on its own actions row where what you write is going, and the footer offers both keys. There
   is no reader to flip and no default to remember.
 
+- **The page offers both readers in one box.** The author gets only the drafts the reviewer
+  sends together. The agent gets questions immediately.
+
 - **A note to the author is held, always.** Not a preference. Sending each comment the moment it
   is typed is right for an agent that is waiting to act and wrong for a person who is about to be
   told six things by a stranger. The `hold` preference governs comments to an agent on the

@@ -199,10 +199,11 @@ interface NewThread {
   layer?: string | undefined
 }
 
-const sendComment = async (address: Address, thread: NewThread) => {
+const sendComment = async (address: Address, thread: NewThread, theirs: boolean) => {
   const answer = await runAdiff([
     'comment',
     'send',
+    ...(theirs ? ['--theirs'] : []),
     ...based(address),
     '--file',
     thread.path,

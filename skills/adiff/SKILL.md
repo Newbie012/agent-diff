@@ -606,6 +606,8 @@ adiff draft edit --repo . --branch their-change --id d1 --body "…"
 adiff draft drop --repo . --branch their-change --id d1
 ```
 
+Leave `--reviewer` to the page. Your drafts stay unread until the reviewer opens them.
+
 `draft add` anchors the same way `comment send` does, so `--side old` is the version being replaced.
 In a stack, `--layer <address>` reads the lines in that layer's own diff, as `comment send --layer`
 does; `draft list` then gives the note's head lines plus `layerAt` and `layerLines`.

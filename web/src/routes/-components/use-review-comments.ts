@@ -12,6 +12,7 @@ import { useLineSelection } from './use-line-selection'
 import { useOptimisticReview, written } from './use-optimistic-review'
 
 interface ReviewCommentsInput {
+  isTheirs: boolean
   place: string
   block: RenderedReview
   refresh: () => Promise<void>
@@ -88,12 +89,13 @@ const useReviewComments = (input: ReviewCommentsInput) => {
 
     return {
       ...state,
+      isTheirs: input.isTheirs,
       path,
       /**
        * The comment shows at once and its box closes with it. The text stays in the kept draft
        * until adiff has the comment, so a send adiff turns down opens the box again with it.
        */
-      handlePost: async (body: string) => {
+      handlePost: async (body, reader) => {
         const picked = state.selected ? getPicked(rows, state.selected, isNewOnly) : null
 
         if (picked === null) {
@@ -110,7 +112,7 @@ const useReviewComments = (input: ReviewCommentsInput) => {
           writing,
           async () => {
             const posted = await postReviewComment({
-              data: { ...target, path, ...refs, body, ...writtenIn },
+              data: { ...target, path, ...refs, body, reader, ...writtenIn },
             })
 
             return posted.id

@@ -51,14 +51,16 @@ export const postReviewComment = createServerFn({ method: 'POST' })
     const address = findReviewAddress(data)
     const extras = await getExtras(address, { isFresh: false })
 
-    if (extras.pull?.theirs === true) {
+    if (data.reader === 'author') {
       await addDraft(address, data)
       forgetExtras(address)
 
       return { ok: true, id: null }
     }
 
-    return { ok: true, id: await sendComment(address, data) }
+    const theirs = data.reader === 'agent' || extras.pull?.theirs === true
+
+    return { ok: true, id: await sendComment(address, data, theirs) }
   })
 
 export const actOnReview = createServerFn({ method: 'POST' })

@@ -13,12 +13,13 @@ import { LineThread } from './thread-card'
 import type { SettledHere, ThreadActions } from './thread-card'
 
 interface FileSelection {
+  isTheirs: boolean
   selected: readonly [number, number] | null
   composerAt: number | null
   handleStart: (row: number) => void
   handleMove: (row: number) => void
   /** True once adiff has the comment. */
-  handlePost: (body: string) => Promise<boolean>
+  handlePost: (body: string, reader?: 'agent' | 'author') => Promise<boolean>
   handleCancel: () => void
   handleMark?: (from: number, to: number) => void
   handleCompose?: (from: number, to: number) => void

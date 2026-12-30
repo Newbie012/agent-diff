@@ -63,6 +63,10 @@ agent about src/api.ts:12`, and the actions row reads `hold it for the author` o
 A note to the agent tells the agent it came from a stranger's pull request, so the agent answers in
 prose and never edits the code.
 
+In the browser, the comment box opens on **Draft for the author**. Choose **Ask the agent**
+to start a private thread. The agent's answer appears under the same lines, and the question
+stays out of the review you send to the author.
+
 Held notes sit under their line marked `held for the author`, and in the panel under `Held for the
 author`. `X` on one drops it. `i` on one asks the agent to redraft it: the box quotes the note, you say
 what you want changed, and the agent rewrites the draft. A draft the agent wrote or rewrote reads

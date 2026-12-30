@@ -106,6 +106,11 @@ everything it tells an agent to run is an adiff command.
   version than the review's, the file's header says "Reading the new version…", and the page asks
   for the new rows again with a growing wait until they come. After three failed reads the header
   says the new version did not read.
+- **The reviewer chooses who reads a line comment on somebody else's pull request.** On desktop
+  and phone the box starts on Draft for the author. Ask the agent opens a private thread instead.
+  The selection stays with the text through redraws and retries. Send keys use the visible choice.
+  On the reviewer's own branch the box sends to the agent as usual.
+
 - **A file's new rows keep the reader's place.** When a file's rows change under the reader (an
   agent's edit, a commit, more context, an opened fold) or its lines wrap, the row at the top of
   the diff stays where it was on screen, in Safari too, which keeps no scroll anchor of its own.

@@ -17,10 +17,12 @@ const getNewCommentForm = (selection: FileSelection, picked: Picked) => {
 
   return {
     draftKey,
+    isTheirs: selection.isTheirs,
     isFocused: true,
     // Cancelling drops what was typed: it was not meant for any other lines.
     onCancel: () => {
       writeDraft(draftKey, '')
+      writeDraft(`reader:${draftKey}`, '')
       selection.handleCancel()
     },
     onSubmit: selection.handlePost,
